@@ -88,7 +88,7 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
     { date: "2026-09-12", rain_mm: 0.1 }, { date: "2026-09-13", rain_mm: 0 },
   ] }]);
   assert.match(html, /--bar-fraction:1" data-kind="rain" data-metric-value="0.1">&lt;0.01</);
-  assert.match(html, /--bar-fraction:0" data-kind="rain" data-metric-value="0">0.00</);
+  assert.match(html, /--bar-fraction:0" data-kind="rain" data-metric-value="0">0</);
   assert.match(html, /<span class="sr-only">No data<\/span>/);
   assert.doesNotMatch(html, /NaN|Infinity/);
 });

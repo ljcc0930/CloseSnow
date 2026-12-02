@@ -19,7 +19,7 @@
     return Number.isFinite(num) ? num : null;
   };
 
-  const formatMeasure = (metricValue, kind, mode) => {
+  const formatMeasure = (metricValue, kind, mode, { compact = false } = {}) => {
     const imperial = mode === "imperial";
     if (kind === "temp") return (imperial ? metricValue * 9 / 5 + 32 : metricValue).toFixed(1);
     const unitsPerInch = kind === "snow" ? 2.54 : 25.4;
@@ -27,7 +27,7 @@
     const digits = imperial && kind === "rain" ? 2 : 1;
     const label = amount.toFixed(digits);
     if (amount > 0 && Number(label) === 0) return digits === 2 ? "<0.01" : "<0.1";
-    return label;
+    return compact ? String(Number(label)) : label;
   };
 
   const formatTemp = (value) => {

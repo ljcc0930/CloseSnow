@@ -463,7 +463,8 @@ const renderUnitValues = (kind, mode) => {
   document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
-    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode);
+    const compact = cell.classList.contains("precip-bar-cell");
+    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { compact });
   });
 };
 

@@ -268,7 +268,7 @@
             return `<td class="precip-bar-cell${period}"><span aria-hidden="true">—</span><span class="sr-only">No data</span></td>`;
           }
           const fraction = maximum > 0 ? value / maximum : 0;
-          const label = formatters.formatMeasure(value, kind, state.unitModes?.[kind]);
+          const label = formatters.formatMeasure(value, kind, state.unitModes?.[kind], { compact: true });
           return `<td class="precip-bar-cell${period}" style="--bar-fraction:${fraction}" data-kind="${kind}" data-metric-value="${value}">${_escapeHtml(label)}</td>`;
         }).join("");
         return `<tr${_filterAttrs(report)}>${_precipResortCellHtml(report)}${cells}</tr>`;
