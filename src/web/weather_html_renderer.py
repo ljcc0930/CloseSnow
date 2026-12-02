@@ -13,7 +13,7 @@ _PAGE_SHELL_PLACEHOLDER = """
       <div class="skeleton skeleton-heading"></div>
       <div class="loading-card-grid"><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div></div>
     </section>
-    <section class="forecast-section forecast-section-loading"><h2>Daily Summary</h2><div class="skeleton skeleton-table"></div><p class="section-loading sr-only">Loading forecast...</p></section>
+    <section class="forecast-section forecast-section-loading"><h2>Snowfall</h2><div class="skeleton skeleton-table"></div><p class="section-loading sr-only">Loading forecast...</p></section>
 
 """
 

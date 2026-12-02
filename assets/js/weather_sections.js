@@ -13,7 +13,7 @@
     { key: "weather", label: "Weather" },
     { key: "daylight", label: "Daylight" },
   ]);
-  const resolveTab = (key) => FORECAST_TABS.some((tab) => tab.key === key) ? key : "summary";
+  const resolveTab = (key) => FORECAST_TABS.some((tab) => tab.key === key) ? key : "snowfall";
   const tabForKey = (activeTab, key) => {
     const index = FORECAST_TABS.findIndex((tab) => tab.key === resolveTab(activeTab));
     if (key === "Home") return FORECAST_TABS[0].key;
