@@ -247,7 +247,7 @@ def test_build_html_contains_meta_sections():
     assert 'id="page-title">Mountain forecast' in html
     assert "forecast-loading-overview" in html
     assert 'class="skeleton skeleton-table"' in html
-    assert "<h2>Daily Summary</h2>" in html
+    assert "<h2>Snowfall</h2>" in html
     assert html.count('class="skeleton skeleton-table"') == 1
     assert 'href="assets/css/design_system.css"' in html
     assert 'href="assets/css/forecast_tables.css"' in html

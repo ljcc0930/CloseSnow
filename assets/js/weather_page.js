@@ -54,6 +54,7 @@ const SUBREGION_OPTIONS = [
 const compactDailySummary = window.CloseSnowCompactDailySummary || {};
 const filterStateHelpers = window.CloseSnowFilterState || {};
 const unitSwitch = window.CloseSnowUnitSwitch;
+const weatherSections = window.CloseSnowWeatherSections;
 const COMPACT_SUMMARY_UNIT_KIND = "compact_summary";
 const SUN_TIME_TOGGLE_KIND = "sun_time";
 const appState = {
@@ -78,7 +79,7 @@ const appState = {
   compactSummaryUnitMode: "metric",
   sunTimeToggleMode: "metric",
   layoutMode: "desktop",
-  forecastTab: "summary",
+  forecastTab: weatherSections.resolveTab(),
 };
 
 const weatherPageFormatters = window.CloseSnowWeatherPageFormatters || {};
@@ -122,7 +123,6 @@ const _isDynamicApiDataUrl = () => {
 };
 
 const reportModel = window.CloseSnowWeatherReportModel;
-const weatherSections = window.CloseSnowWeatherSections;
 const sectionRenderer = weatherSections.createRenderer({
   state: appState,
   formatters: weatherPageFormatters,

@@ -13,7 +13,7 @@ for (const file of ["weather_colors.js", "weather_page_formatters.js", "compact_
 }
 const create = (overrides = {}) => {
   const state = {
-    payload: { forecast_days: 4 }, forecastTab: "summary", layoutMode: "desktop",
+    payload: { forecast_days: 4 }, layoutMode: "desktop",
     favoriteResortIds: new Set(), compactSummaryUnitMode: "metric", sunTimeToggleMode: "metric",
     ...overrides,
   };
@@ -49,7 +49,7 @@ test("tab navigation wraps and supports Home and End", () => {
   assert.equal(sections.tabForKey("rainfall", "Home"), "summary");
   assert.equal(sections.tabForKey("summary", "End"), "daylight");
   assert.equal(sections.tabForKey("summary", "Tab"), null);
-  assert.equal(sections.resolveTab("unknown"), "summary");
+  assert.equal(sections.resolveTab("unknown"), "snowfall");
 });
 
 test("rendering reads current explicit state while preserving selected view", () => {
@@ -65,9 +65,10 @@ test("rendering reads current explicit state while preserving selected view", ()
   assert.equal(state.forecastTab, "daylight");
 });
 
-test("mobile precipitation keeps one leading resort column and exact forecast metrics", () => {
-  const { renderer } = create({ forecastTab: "snowfall", layoutMode: "compact" });
+test("mobile defaults to snowfall with one leading resort column and exact forecast metrics", () => {
+  const { renderer } = create({ layoutMode: "compact" });
   const html = renderer.render(reports);
+  assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
   assert.match(html, /data-sticky-leading-cols="1"/);
   assert.match(html, /data-metric-value='12\.500000'/);
   assert.match(html, /data-metric-value='2\.500000'/);
