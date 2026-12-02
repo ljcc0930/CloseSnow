@@ -79,6 +79,8 @@ const appState = {
   compactSummaryUnitMode: "metric",
   sunTimeToggleMode: "metric",
   layoutMode: "desktop",
+  precipView: "chart",
+  previewDate: pageBootstrap.previewDate,
   forecastTab: weatherSections.resolveTab(),
 };
 
@@ -457,21 +459,11 @@ const renderSunTimeValues = () => {
   });
 };
 
-const formatMeasure = (metricValue, kind, mode) => {
-  if (mode === "imperial") {
-    if (kind === "snow") return (metricValue / 2.54).toFixed(1);
-    if (kind === "rain") return (metricValue / 25.4).toFixed(2);
-    if (kind === "temp") return ((metricValue * 9 / 5) + 32).toFixed(1);
-  }
-  if (kind === "rain") return metricValue.toFixed(1);
-  return metricValue.toFixed(1);
-};
-
 const renderUnitValues = (kind, mode) => {
   document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
-    cell.textContent = formatMeasure(metricValue, kind, mode);
+    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode);
   });
 };
 
@@ -889,6 +881,16 @@ const bindControls = () => {
     activateForecastTab(nextTab);
   });
   document.addEventListener("click", (event) => {
+    const viewButton = event.target.closest("[data-precip-view]");
+    if (viewButton) {
+      const view = viewButton.dataset.precipView;
+      if (appState.precipView !== view) {
+        appState.precipView = view;
+        renderPagePreservingScroll();
+        focusForecastControl(document.getElementById(viewButton.id));
+      }
+      return;
+    }
     const tab = event.target.closest("[data-forecast-tab]");
     if (tab) {
       activateForecastTab(tab.getAttribute("data-forecast-tab"));

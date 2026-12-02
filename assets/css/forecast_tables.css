@@ -141,7 +141,7 @@ th .day-label-weekday {
   outline-offset: -2px;
 }
 
-.compact-grid-mobile-wrap, .snowfall-sticky-wrap, .rain-sticky-wrap, .temperature-sticky-wrap, .weather-table-wrap, .sun-single-wrap, .table-wrap {
+.compact-grid-mobile-wrap, .snowfall-sticky-wrap, .rain-sticky-wrap, .precip-chart-wrap, .temperature-sticky-wrap, .weather-table-wrap, .sun-single-wrap, .table-wrap {
   max-width: 100%;
   overflow: auto;
   border: 1px solid var(--border);
@@ -292,6 +292,111 @@ col.col-favorite {
 .snowfall-sticky-wrap {
   --snowfall-query-w: 220px;
   --snowfall-week-w: 110px;
+}
+
+.precip-header {
+  flex-wrap: wrap;
+}
+
+.precip-header .precip-view-options {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-soft);
+}
+
+.precip-view-options button {
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-700);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.precip-view-options button[aria-pressed="true"] {
+  background: var(--ink-900);
+  color: var(--surface);
+  box-shadow: var(--shadow-control);
+  font-weight: 650;
+}
+
+.precip-chart {
+  --resort-width: clamp(120px, 35vw, 180px);
+  --plot-height: 36px;
+  --bar-color: var(--chart-snow);
+}
+
+.precip-chart-rain {
+  --bar-color: var(--chart-rain);
+}
+
+.precip-chart col {
+  width: 44px;
+}
+
+.precip-chart col.col-query, .precip-chart .query-col {
+  width: var(--resort-width);
+  max-width: var(--resort-width);
+}
+
+.precip-chart .resort-link-wrap > * {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.precip-chart th:not(.query-col) {
+  padding: 4px 2px;
+}
+
+.precip-chart .precip-period {
+  text-align: left;
+  padding-inline-start: 8px;
+}
+
+.precip-chart .precip-bar-cell {
+  --bar-height: calc(var(--bar-fraction, 0) * var(--plot-height));
+  position: relative;
+  height: 64px;
+  padding: 3px 2px calc(6px + var(--bar-height));
+  text-align: center;
+  vertical-align: bottom;
+  border-right: 0;
+  color: var(--ink-800);
+}
+
+.precip-chart .precip-bar-cell[data-metric-value]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 25%;
+  width: 50%;
+  height: var(--bar-height);
+  border-radius: 2px 2px 0 0;
+  background: var(--bar-color);
+}
+
+.precip-chart .precip-past::after {
+  opacity: 0.62;
+}
+
+.precip-chart .precip-bar-cell:not([data-metric-value]), .precip-chart .precip-bar-cell[data-metric-value="0"] {
+  color: var(--ink-500);
+}
+
+.precip-chart th.precip-today, .precip-chart td.precip-today {
+  background: var(--today-heading);
+  border-inline: 1px solid var(--today-border);
+  font-weight: 700;
 }
 
 .rain-sticky-wrap {

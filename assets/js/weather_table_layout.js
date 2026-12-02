@@ -293,6 +293,16 @@
         if (typeof stickySingleTableLayout.applyFromDom === "function") {
           stickySingleTableLayout.applyFromDom({ root: scope });
         }
+        const chart = scope.querySelector(".precip-chart-wrap");
+        if (chart && !chart.dataset.positioned) {
+          const today = chart.querySelector('th[aria-current="date"]').getBoundingClientRect();
+          const bounds = chart.getBoundingClientRect();
+          if (today.right > bounds.right) {
+            const resortWidth = chart.querySelector(".query-col").getBoundingClientRect().width;
+            chart.scrollLeft += today.left - bounds.left - resortWidth - (chart.clientWidth - resortWidth) / 3;
+          }
+          chart.dataset.positioned = "true";
+        }
       });
     };
 

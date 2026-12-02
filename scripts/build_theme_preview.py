@@ -175,6 +175,10 @@ def label_mock_page(path: Path) -> None:
     html = html.replace("<!-- Google tag (gtag.js) -->", "")
     html = html.replace("</head>", '<meta name="robots" content="noindex, nofollow" />\n</head>')
     html = html.replace("CloseSnow · Mountain forecast</title>", "CloseSnow · Mock theme preview</title>")
+    html = html.replace(
+        "window.CLOSESNOW_INITIAL_PAYLOAD =",
+        f'window.CLOSESNOW_PAGE_BOOTSTRAP.previewDate = "{START.isoformat()}";\n    window.CLOSESNOW_INITIAL_PAYLOAD =',
+    )
     html = re.sub(
         r'<div class="report-powered">.*?</div>',
         '<div class="report-powered">Synthetic data · Fixed January 2026 scenarios</div>',

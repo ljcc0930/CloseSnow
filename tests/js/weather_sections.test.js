@@ -13,7 +13,7 @@ for (const file of ["weather_colors.js", "weather_page_formatters.js", "compact_
 }
 const create = (overrides = {}) => {
   const state = {
-    payload: { forecast_days: 4 }, layoutMode: "desktop",
+    payload: { forecast_days: 4 }, previewDate: "2026-09-12", layoutMode: "desktop",
     favoriteResortIds: new Set(), compactSummaryUnitMode: "metric", sunTimeToggleMode: "metric",
     ...overrides,
   };
@@ -65,14 +65,32 @@ test("rendering reads current explicit state while preserving selected view", ()
   assert.equal(state.forecastTab, "daylight");
 });
 
-test("mobile defaults to snowfall with one leading resort column and exact forecast metrics", () => {
-  const { renderer } = create({ layoutMode: "compact" });
+test("mobile opens on the snowfall chart and can show the original weekly and daily table", () => {
+  const { state, renderer } = create({ layoutMode: "compact" });
   const html = renderer.render(reports);
   assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
   assert.match(html, /data-sticky-leading-cols="1"/);
-  assert.match(html, /data-metric-value='12\.500000'/);
-  assert.match(html, /data-metric-value='2\.500000'/);
+  assert.match(html, /data-precip-view="chart" aria-pressed="true"/);
+  assert.match(html, /class="precip-bar-cell precip-today"[^>]*data-metric-value="2.5"/);
+  assert.equal((html.match(/class="precip-bar-cell\b/g) || []).length, 22);
   assert.match(html, /data-favorite-all='1'/);
+  state.precipView = "table";
+  const table = renderer.render(reports);
+  assert.match(table, /data-precip-view="table" aria-pressed="true"/);
+  assert.match(table, /data-metric-value='12\.500000'/);
+  assert.match(table, /data-metric-value='2\.500000'/);
+  assert.doesNotMatch(table, /precip-bar-cell/);
+});
+
+test("rain charts distinguish trace amounts, dry days, and missing days in inches", () => {
+  const { renderer } = create({ forecastTab: "rainfall", unitModes: { rain: "imperial" } });
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", rain_mm: 0.1 }, { date: "2026-09-13", rain_mm: 0 },
+  ] }]);
+  assert.match(html, /--bar-fraction:1" data-kind="rain" data-metric-value="0.1">&lt;0.01</);
+  assert.match(html, /--bar-fraction:0" data-kind="rain" data-metric-value="0">0.00</);
+  assert.match(html, /<span class="sr-only">No data<\/span>/);
+  assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
 test("all unit selectors expose one native keyboard button with a named binary state", () => {

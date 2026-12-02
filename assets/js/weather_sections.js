@@ -38,7 +38,6 @@
       dayLabelHtml: _dayLabelHtml,
       escapeHtml: _escapeHtml,
       formatDayLabel: _formatDayLabel,
-      formatMetric: _formatMetric,
       formatTemp: _formatTemp,
       metricCellHtml: _metricCellHtml,
       rainColor: _rainColor,
@@ -101,15 +100,15 @@
       return `<td class='favorite-col'>${_favoriteButtonHtml(report)}</td><td class='query-col'><div class='resort-cell'><div class='resort-link-wrap'>${linkHtml}</div></div></td>`;
     };
 
-    const _mobilePrecipResortHeadHtml = (favoriteAllButton) => `
+    const _precipResortHeadHtml = (favoriteAllButton) => `
       <th rowspan='2' class='query-col mobile-precip-resort-head'>
         <div class='mobile-precip-resort-content'>${favoriteAllButton}<span class='mobile-precip-resort-label'>Resort</span></div>
       </th>`;
 
-    const _mobilePrecipResortCellHtml = (report) => `
-      <td class='query-col mobile-precip-resort-cell'>
+    const _precipResortCellHtml = (report) => `
+      <th scope='row' class='query-col mobile-precip-resort-cell'>
         <div class='mobile-precip-resort-content'>${_favoriteButtonHtml(report)}<div class='resort-cell'><div class='resort-link-wrap'>${_resortLinkHtml(report)}</div></div></div>
-      </td>`;
+      </th>`;
 
     const _displayDays = () => {
       const raw = state.payload && Number(state.payload.forecast_days);
@@ -225,82 +224,78 @@
         </section>`;
     };
 
-    const _renderPrecipSection = (title, kind, metricUnit, imperialUnit, reports, options, emptyMessage = "No resorts match the current filters.") => {
+    const _renderPrecipTable = (kind, reports, options, emptyMessage) => {
       const displayDays = _displayDays();
       const dayLabels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
         : _fallbackDayLabels(displayDays);
-      const weeklyHeaders = ["week 1", "week 2"];
+      const compact = state.layoutMode === "compact";
       const favoriteAllButton = _favoriteAllButtonHtml(reports);
-      const stickySectionKey = options.sectionKey || options.prefix;
-      if (state.layoutMode === "compact") {
-        const mobileRows = reports.length ? reports.map((report) => {
-          const attrs = _filterAttrs(report);
-          const weeklyValues = [
-            options.week1(report),
-            options.week2(report),
-          ].map((value) => _metricCellHtml(_formatMetric(value), kind, options.color(value), "week-col-cell"));
-          const dailyValues = Array.from({ length: displayDays }, (_, idx) => {
-            const value = options.daily(_dailyAt(report, idx));
-            return _metricCellHtml(_formatMetric(value), kind, options.color(value), "day-col-cell");
-          });
-          return `<tr${attrs}>${_mobilePrecipResortCellHtml(report)}${weeklyValues.join("")}${dailyValues.join("")}</tr>`;
-        }).join("") : _emptyStateRow(3 + Math.max(1, displayDays), emptyMessage);
-        return `
-          <section class="forecast-section forecast-section-precip">
-            <div class="section-header">
-              <h2>${title}</h2>
-              ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
-            </div>
-            <div
-              class="${options.prefix}-sticky-wrap mobile-only"
-              id="${options.prefix}-sticky-wrap-mobile"
-              data-sticky-single-table-section="${_escapeHtml(stickySectionKey)}"
-              data-sticky-leading-cols="1"
-              data-sticky-header-rows="2"
-              data-sticky-max-visible-rows="10"
-            >
-              <table class="${options.prefix}-sticky-table ${options.prefix}-mobile-sticky-table">
-                <colgroup><col class='col-query'><col class='col-week'><col class='col-week'>${Array.from({ length: displayDays }, () => "<col class='col-day'>").join("")}</colgroup>
-                <thead><tr>${_mobilePrecipResortHeadHtml(favoriteAllButton)}<th colspan='2' class='week-group'>Weekly</th><th colspan='${displayDays}'>Daily</th></tr><tr><th class='week-col-cell'>${weeklyHeaders[0]}</th><th class='week-col-cell'>${weeklyHeaders[1]}</th>${dayLabels.map((label) => `<th class='day-col-cell'>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
-                <tbody>${mobileRows}</tbody>
-              </table>
-            </div>
-          </section>`;
-      }
-      const desktopRows = reports.length ? reports.map((report) => {
-        const attrs = _filterAttrs(report);
-        const weeklyValues = [
-          options.week1(report),
-          options.week2(report),
-        ].map((value) => _metricCellHtml(_formatMetric(value), kind, options.color(value), "week-col-cell"));
-        const dailyValues = Array.from({ length: displayDays }, (_, idx) => {
-          const value = options.daily(_dailyAt(report, idx));
-          return _metricCellHtml(_formatMetric(value), kind, options.color(value), "day-col-cell");
+      const resortHeader = compact ? _precipResortHeadHtml(favoriteAllButton)
+        : `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
+      const rows = reports.map((report) => {
+        const weekly = [options.week1(report), options.week2(report)].map((value) =>
+          _metricCellHtml(value, kind, options.color(value), "week-col-cell"));
+        const daily = dayLabels.map((_, index) => {
+          const value = options.daily(_dailyAt(report, index));
+          return _metricCellHtml(value, kind, options.color(value), "day-col-cell");
+        });
+        const resort = compact ? _precipResortCellHtml(report) : _resortCellHtml(report);
+        return `<tr${_filterAttrs(report)}>${resort}${weekly.join("")}${daily.join("")}</tr>`;
+      }).join("");
+      return `<div class="${options.prefix}-sticky-wrap ${compact ? "mobile-only" : "desktop-only"}" id="${options.prefix}-sticky-wrap${compact ? "-mobile" : ""}"
+          data-sticky-single-table-section="${options.sectionKey}" data-sticky-leading-cols="${compact ? 1 : 4}" data-sticky-header-rows="2" data-sticky-max-visible-rows="10">
+        <table class="${options.prefix}-sticky-table${compact ? ` ${options.prefix}-mobile-sticky-table` : ""}">
+          <colgroup>${compact ? "" : "<col class='col-favorite'>"}<col class='col-query'><col class='col-week'><col class='col-week'>${"<col class='col-day'>".repeat(displayDays)}</colgroup>
+          <thead><tr>${resortHeader}<th colspan='2' class='week-group'>Weekly</th><th colspan='${displayDays}'>Daily</th></tr>
+            <tr><th class='week-col-cell'>week 1</th><th class='week-col-cell'>week 2</th>${dayLabels.map((label) => `<th class='day-col-cell'>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
+          <tbody>${rows || _emptyStateRow((compact ? 3 : 4) + displayDays, emptyMessage)}</tbody>
+        </table>
+      </div>`;
+    };
+
+    const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
+      const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
+      const { dates, rows, maximum } = reportModel.precipitationTimeline(reports, options.daily, today);
+      const headers = dates.map(({ date, offset }) =>
+        `<th scope="col"${offset === 0 ? ' aria-current="date" class="precip-today"' : ""}>${_dayLabelHtml(_formatDayLabel(date))}</th>`
+      ).join("");
+      const chartRows = rows.map(({ report, amounts }) => {
+        const cells = amounts.map((value, index) => {
+          const offset = dates[index].offset;
+          const period = offset === 0 ? " precip-today" : offset < 0 ? " precip-past" : "";
+          if (value === null) {
+            return `<td class="precip-bar-cell${period}"><span aria-hidden="true">—</span><span class="sr-only">No data</span></td>`;
+          }
+          const fraction = maximum > 0 ? value / maximum : 0;
+          const label = formatters.formatMeasure(value, kind, state.unitModes?.[kind]);
+          return `<td class="precip-bar-cell${period}" style="--bar-fraction:${fraction}" data-kind="${kind}" data-metric-value="${value}">${_escapeHtml(label)}</td>`;
         }).join("");
-        return `<tr${attrs}>${_resortCellHtml(report)}${weeklyValues.join("")}${dailyValues}</tr>`;
-      }).join("") : _emptyStateRow(4 + Math.max(1, displayDays), emptyMessage);
-      return `
-        <section class="forecast-section forecast-section-precip">
-          <div class="section-header">
-            <h2>${title}</h2>
-            ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
+        return `<tr${_filterAttrs(report)}>${_precipResortCellHtml(report)}${cells}</tr>`;
+      }).join("");
+      return `<div class="precip-chart-wrap" data-sticky-single-table-section="${kind}-chart" data-sticky-leading-cols="1" data-sticky-header-rows="2" tabindex="0" role="region" aria-label="${title} chart by resort">
+        <table class="precip-chart precip-chart-${kind}">
+          <colgroup><col class="col-query">${"<col>".repeat(dates.length)}</colgroup>
+          <thead><tr>${_precipResortHeadHtml(_favoriteAllButtonHtml(reports))}<th colspan="7" class="precip-period">Past 7 days</th><th class="precip-today">Today</th><th colspan="14" class="precip-period">Next 14 days</th></tr>
+            <tr>${headers}</tr></thead>
+          <tbody>${chartRows || _emptyStateRow(dates.length + 1, emptyMessage)}</tbody>
+        </table>
+      </div>`;
+    };
+
+    const _renderPrecipSection = (title, kind, metricUnit, imperialUnit, reports, options, emptyMessage) => {
+      const tableView = state.precipView === "table";
+      return `<section class="forecast-section forecast-section-precip">
+        <div class="section-header precip-header">
+          <h2>${title}</h2>
+          <div class="precip-view-options" role="group" aria-label="${title} view">
+            <button type="button" id="${kind}-view-chart" data-precip-view="chart" aria-pressed="${!tableView}">Bar chart</button>
+            <button type="button" id="${kind}-view-table" data-precip-view="table" aria-pressed="${tableView}">Table</button>
           </div>
-          <div
-            class="${options.prefix}-sticky-wrap desktop-only"
-            id="${options.prefix}-sticky-wrap"
-            data-sticky-single-table-section="${_escapeHtml(stickySectionKey)}"
-            data-sticky-leading-cols="4"
-            data-sticky-header-rows="2"
-            data-sticky-max-visible-rows="10"
-          >
-            <table class="${options.prefix}-sticky-table">
-              <colgroup><col class='col-favorite'><col class='col-query'><col class='col-week'><col class='col-week'>${Array.from({ length: displayDays }, () => "<col class='col-day'>").join("")}</colgroup>
-              <thead><tr><th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th><th colspan='2' class='week-group'>Weekly</th><th colspan='${displayDays}'>Daily</th></tr><tr><th class='week-col-cell'>${weeklyHeaders[0]}</th><th class='week-col-cell'>${weeklyHeaders[1]}</th>${dayLabels.map((label) => `<th class='day-col-cell'>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
-              <tbody>${desktopRows}</tbody>
-            </table>
-          </div>
-        </section>`;
+          ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
+        </div>
+        ${tableView ? _renderPrecipTable(kind, reports, options, emptyMessage) : _renderPrecipChart(title, kind, reports, options, emptyMessage)}
+      </section>`;
     };
 
     const _renderTemperatureSection = (reports, emptyMessage = "No resorts match the current filters.") => {

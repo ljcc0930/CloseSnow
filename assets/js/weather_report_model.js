@@ -17,6 +17,32 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
+  const precipitationTimeline = (reports, dailyValue, today = new Date()) => {
+    // Advance civil dates in UTC so DST never skips or duplicates a column.
+    const dates = Array.from({ length: 22 }, (_, index) => {
+      const offset = index - 7;
+      const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+      return { date: day.toISOString().slice(0, 10), offset };
+    });
+    let maximum = 0;
+    const rows = reports.map((report) => {
+      const byDate = new Map();
+      for (const days of [report.past_14d_daily, report.daily]) {
+        if (!Array.isArray(days)) continue;
+        for (const day of days) {
+          if (day?.date) byDate.set(day.date, asNumber(dailyValue(day)));
+        }
+      }
+      const amounts = dates.map(({ date }) => {
+        const value = byDate.get(date);
+        if (value == null || value < 0) return null;
+        maximum = Math.max(maximum, value);
+        return value;
+      });
+      return { report, amounts };
+    });
+    return { dates, rows, maximum };
+  };
   const weeklySnowfall = (report) => asNumber(report?.week1_total_snowfall_cm);
   const nextWeekSnowfall = (report) => asNumber(report?.week2_total_snowfall_cm);
   const twoWeekSnowfall = (report) => {
@@ -104,5 +130,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { dailyAt, displayName, weeklySnowfall, precipitationTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));
