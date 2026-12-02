@@ -328,7 +328,7 @@ col.col-favorite {
 
 .precip-chart {
   --resort-width: clamp(120px, 35vw, 180px);
-  --plot-height: 36px;
+  --plot-height: 64px;
   --bar-color: var(--chart-snow);
 }
 
@@ -366,7 +366,7 @@ col.col-favorite {
 .precip-chart .precip-bar-cell {
   --bar-height: calc(var(--bar-fraction, 0) * var(--plot-height));
   position: relative;
-  height: 64px;
+  height: calc(var(--plot-height) + 24px);
   padding: 3px 2px calc(6px + var(--bar-height));
   text-align: center;
   vertical-align: bottom;
@@ -378,8 +378,9 @@ col.col-favorite {
   content: "";
   position: absolute;
   bottom: 4px;
-  left: 25%;
-  width: 50%;
+  inset-inline: 0;
+  width: min(24%, 12px);
+  margin-inline: auto;
   height: var(--bar-height);
   border-radius: 2px 2px 0 0;
   background: var(--bar-color);
