@@ -120,24 +120,6 @@ test("desktop precipitation tabs keep the weekly and daily tables", () => {
   }
 });
 
-test("phone temperature charts and tables have an independent view and preserve freezing readings", () => {
-  const { state, renderer } = create({ forecastTab: "temperature", layoutMode: "compact", precipView: "table", unitModes: { temp: "imperial" } });
-  const html = renderer.render([{ ...reports[0], daily: [
-    { date: "2026-09-12", temperature_min_c: 0, temperature_max_c: 0 },
-    { date: "2026-09-13", temperature_min_c: -5, temperature_max_c: null },
-  ] }]);
-  assert.match(html, /Temperature table view" aria-checked="false"/);
-  assert.match(html, /32° freezing/);
-  assert.match(html, /Low: 32°F · High: 32°F/);
-  assert.match(html, /Low: 23°F · High: No data/);
-  assert.equal((html.match(/class="temp-range-bar"/g) || []).length, 1);
-  assert.equal((html.match(/class="temp-point"/g) || []).length, 1);
-  assert.equal((html.match(/class="temp-missing"/g) || []).length, 20);
-  assert.doesNotMatch(html, /NaN|Infinity/);
-  state.temperatureView = "table";
-  assert.match(renderer.render(reports), /id="temperature-single-table"/);
-});
-
 test("all unit selectors expose one native keyboard button with a named binary state", () => {
   for (const forecastTab of ["summary", "snowfall", "rainfall", "temperature", "daylight"]) {
     for (const mode of ["metric", "imperial"]) {
@@ -158,4 +140,22 @@ test("all unit selectors expose one native keyboard button with a named binary s
       assert.doesNotMatch(html, /class="unit-btn/);
     }
   }
+});
+
+test("phone temperature charts and tables have an independent view and preserve freezing readings", () => {
+  const { state, renderer } = create({ forecastTab: "temperature", layoutMode: "compact", precipView: "table", unitModes: { temp: "imperial" } });
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", temperature_min_c: 0, temperature_max_c: 0 },
+    { date: "2026-09-13", temperature_min_c: -5, temperature_max_c: null },
+  ] }]);
+  assert.match(html, /Temperature table view" aria-checked="false"/);
+  assert.match(html, /32° freezing/);
+  assert.match(html, /Low: 32°F · High: 32°F/);
+  assert.match(html, /Low: 23°F · High: No data/);
+  assert.equal((html.match(/class="temp-range-bar"/g) || []).length, 1);
+  assert.equal((html.match(/class="temp-point"/g) || []).length, 1);
+  assert.equal((html.match(/class="temp-missing"/g) || []).length, 20);
+  assert.doesNotMatch(html, /NaN|Infinity/);
+  state.temperatureView = "table";
+  assert.match(renderer.render(reports), /id="temperature-single-table"/);
 });
