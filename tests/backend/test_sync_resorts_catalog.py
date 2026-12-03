@@ -133,3 +133,25 @@ def test_merge_entries_skips_skibig3_aggregate():
     merged = sync_catalog.merge_entries(existing, sources)
     assert all(entry["resort_id"] != "skibig3-ab" for entry in merged)
     assert any(entry["resort_id"] == "sunshine-village-ab" for entry in merged)
+
+
+def test_merge_entries_preserves_curated_location_when_updating_passes():
+    existing = {
+        "resort_id": "cypress-mountain-bc",
+        "query": "Cypress Mountain, BC",
+        "name": "Cypress Mountain",
+        "state": "BC",
+        "country": "CA",
+        "region": "west",
+        "subregion": "west-coast",
+        "pass_types": ["ikon"],
+        "default_enabled": False,
+        "display_name": "Cypress, BC",
+        "website": "https://www.cypressmountain.com/",
+        "city": "West Vancouver",
+        "address": "6000 Cypress Bowl Road, West Vancouver, BC",
+        "latitude": 49.396,
+        "longitude": -123.2046,
+    }
+    source = sync_catalog.CatalogResort("Cypress Mountain, BC", "Cypress Mountain", "BC", "CA", "west", "indy")
+    assert sync_catalog.merge_entries([existing], [source]) == [{**existing, "pass_types": ["ikon", "indy"]}]
