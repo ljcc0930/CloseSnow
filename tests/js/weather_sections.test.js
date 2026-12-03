@@ -156,7 +156,7 @@ test("phone tables share a multi-day calendar and group rows by resort", () => {
   state.forecastTab = "snowfall";
   const html = renderer.render([...reports, shifted]);
   assert.match(html, /<td[^>]+data-metric-value='2.500000'[^>]*>2.5<\/td><td>—<\/td>/);
-  assert.match(html, /<td>—<\/td><td[^>]+data-metric-value='7.000000'/);
+  assert.match(html, /<td class='mobile-today'>—<\/td><td[^>]+data-metric-value='7.000000'/);
   assert.match(html, /class="mobile-week-totals"><span>Week 1 <b/);
   assert.match(html, /<span>Week 2 <b/);
   assert.match(renderer.render([], "No favorites."), /class="mobile-table-empty">No favorites\./);
@@ -168,6 +168,25 @@ test("one undated forecast still compares high and low and distinguishes zero fr
   assert.match(html, />Day 1<\/th>/);
   assert.match(html, />High<\/th><td[^>]+data-metric-value='0.000000'/);
   assert.match(html, />Low<\/th><td>—<\/td>/);
+});
+
+test("all six phone tables label the past and start at today with forecast-only week totals", () => {
+  const { state, renderer } = create({ layoutMode: "compact", precipView: "table", temperatureView: "table" });
+  const data = [{ ...reports[0], past_14d_daily: [{ date: "2026-09-11", snowfall_cm: 80 }] }];
+  for (const { key } of sections.FORECAST_TABS) {
+    state.forecastTab = key;
+    const html = renderer.render(data);
+    assert.match(html, /History <b>Sep 11<\/b>/);
+    assert.match(html, /Forecast <b>Sep 12<\/b>/);
+    assert.match(html, /class="mobile-history-day"/);
+    assert.match(html, /data-table-anchor aria-current="date"/);
+    const paired = key === "temperature" || key === "daylight";
+    assert.equal((html.match(/<td class=["'][^"']*mobile-today/g) || []).length, paired ? 2 : 1);
+    if (key === "snowfall") {
+      assert.match(html, /Week 1 <b[^>]+data-metric-value='12\.500000'/);
+      assert.match(html, /<td[^>]+data-metric-value='80\.000000'/);
+    }
+  }
 });
 
 test("phone temperature charts and tables have an independent view and preserve freezing readings", () => {
@@ -186,4 +205,19 @@ test("phone temperature charts and tables have an independent view and preserve 
   assert.doesNotMatch(html, /NaN|Infinity/);
   state.temperatureView = "table";
   assert.match(renderer.render(reports), /class="mobile-forecast-table"/);
+});
+
+test("mobile summary hides repeated labels and dry amounts, and keeps mixed precipitation and trace amounts", () => {
+  const summary = browser.window.CloseSnowCompactDailySummary.mobileDayHtml;
+  const dry = summary({ weather_code: 0, temperature_max_c: 0, temperature_min_c: -4, snowfall_cm: 0, rain_mm: 0 }, "metric");
+  assert.match(dry, /aria-label="Clear sky"/);
+  assert.match(dry, /class="sr-only">High /);
+  assert.match(dry, />0<\/span>°/);
+  assert.doesNotMatch(dry, /summary-amount/);
+  const mixed = summary({ weather_code: 73, snowfall_cm: 2.54, rain_mm: 0.01 }, "imperial");
+  assert.equal((mixed.match(/class="summary-amount"/g) || []).length, 2);
+  assert.match(mixed, /data-compact-metric-value="2.540000">1<\/span>/);
+  assert.match(mixed, /&lt;0.01/);
+  assert.doesNotMatch(mixed, /summary-temperatures/);
+  assert.match(summary({}, "metric"), /aria-label="No data">—/);
 });

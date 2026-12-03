@@ -411,6 +411,10 @@ const renderCompactSummaryValues = () => {
         : String(Math.round(metricValue));
       return;
     }
+    if (el.closest(".summary-amount")) {
+      el.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { compact: true });
+      return;
+    }
     if (kind === "snow") {
       el.textContent = mode === "imperial"
         ? (metricValue / 2.54).toFixed(1)

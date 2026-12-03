@@ -182,46 +182,41 @@
     const _mobileForecastTable = (reports, emptyMessage, rowDefs, groupTotals = () => "") => {
       if (!reports.length) return `<p class="mobile-table-empty">${_escapeHtml(emptyMessage)}</p>`;
       const count = Math.max(1, _displayDays());
-      const dates = new Set();
-      for (const report of reports) {
-        if (!Array.isArray(report.daily)) continue;
-        for (const day of report.daily.slice(0, count)) {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(day?.date) && Number.isFinite(Date.parse(day.date))) dates.add(day.date);
-        }
-      }
-      // Match dated rows by calendar day even when a resort starts late or skips an observation.
-      const calendar = dates.size ? [...dates].sort() : Array.from({ length: count }, () => null);
       const now = new Date();
       const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+      const { history, forecast, rows } = reportModel.forecastTableTimeline(reports, count, today);
+      const calendar = history.concat(forecast);
+      const todayIndex = calendar.indexOf(today);
+      const startIndex = todayIndex >= 0 ? todayIndex : Math.min(history.length, calendar.length - 1);
       const headings = calendar.map((date, index) => {
-        if (!date) return `<th scope="col">Day ${index + 1}</th>`;
+        const anchor = index === startIndex ? " data-table-anchor" : "";
+        if (!date) return `<th scope="col"${anchor}>Day ${index - history.length + 1}</th>`;
         const day = new Date(date);
         const weekday = calendarWeekday.format(day);
         const monthDay = calendarMonthDay.format(day);
+        const past = index < history.length;
         const current = date === today;
-        return `<th scope="col" aria-label="${weekday}, ${monthDay}"${current ? ' aria-current="date"' : ""}>
+        return `<th scope="col" aria-label="${past ? "History" : "Forecast"}, ${weekday}, ${monthDay}"${past ? ' class="mobile-history-day"' : ''}${anchor}${current ? ' aria-current="date"' : ""}>
           <span class="day-label-weekday">${current ? "Today" : weekday}</span>
           <time datetime="${date}">${day.getUTCDate() === 1 ? monthDay : day.getUTCDate()}</time></th>`;
       }).join("");
       const paired = rowDefs.length > 1;
       const span = calendar.length + (paired ? 1 : 0);
-      const groups = reports.map(report => {
-        const daily = Array.isArray(report.daily) ? report.daily : [];
-        const byDate = new Map(daily.filter(day => day?.date).map(day => [day.date, day]));
-        const days = calendar.map((date, i) => byDate.size ? byDate.get(date) || {} : _dailyAt(report, i));
-        const rows = rowDefs.map(({ label, cell }) => `<tr>${paired ? `<th scope="row" class="mobile-metric-label">${label}</th>` : ""}${days.map(day => cell(day)).join("")}</tr>`).join("");
+      const groups = rows.map(({ report, days }) => {
+        const readings = rowDefs.map(({ label, cell }) => `<tr>${paired ? `<th scope="row" class="mobile-metric-label">${label}</th>` : ""}${days.map((day, index) => cell(day, index === todayIndex ? "mobile-today" : "")).join("")}</tr>`).join("");
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${span}" class="mobile-resort-heading"><div class="mobile-resort-line">
             <div class="mobile-resort-info"><span class="mobile-resort-name">${_resortLinkHtml(report)}</span>${groupTotals(report)}</div>
             ${_favoriteButtonHtml(report)}
-          </div></th></tr>${rows}
+          </div></th></tr>${readings}
         </tbody>`;
       }).join("");
-      const range = dates.size
-        ? calendarMonthDay.formatRange(new Date(calendar[0]), new Date(calendar[calendar.length - 1]))
-        : `${count} forecast days`;
-      return `<div class="mobile-forecast-tools"><span>${range}</span>${_favoriteAllButtonHtml(reports)}</div>
-        <div class="mobile-forecast-wrap" tabindex="0" role="region" aria-label="Daily forecasts by resort">
+      const range = dates => calendarMonthDay.formatRange(new Date(dates[0]), new Date(dates[dates.length - 1]));
+      const pastRange = history.length ? `<span>History <b>${range(history)}</b></span>` : "";
+      const forecastRange = !forecast.length ? "" : forecast[0]
+        ? `<span>${history.length ? "Forecast " : ""}<b>${range(forecast)}</b></span>` : `<span>${count} forecast days</span>`;
+      return `<div class="mobile-forecast-tools"><span class="mobile-date-ranges">${pastRange}${forecastRange}</span>${_favoriteAllButtonHtml(reports)}</div>
+        <div class="mobile-forecast-wrap" tabindex="0" role="region" aria-label="Daily weather by resort">
           <table class="mobile-forecast-table" style="--days:${calendar.length};--label-width:${paired ? "48px" : "0px"}">
             ${paired ? `<colgroup><col class="mobile-metric-col"><col span="${calendar.length}"></colgroup>` : ""}
             <thead><tr>${paired ? '<th scope="col" class="mobile-metric-label"><span class="sr-only">Metric</span></th>' : ""}${headings}</tr></thead>
@@ -236,15 +231,15 @@
       </section>`;
 
     const _renderCompactGridTable = (reports, emptyMessage) => {
-      const dayCell = (day) => {
-        if (state.layoutMode === "compact" && [day.weather_code, day.temperature_max_c, day.temperature_min_c, day.snowfall_cm, day.rain_mm].every(value => _asFiniteNumber(value) === null)) {
-          return '<td class="mobile-no-data">No data</td>';
-        }
+      if (state.layoutMode === "compact") {
+        const cell = (day, dateClass) => `<td class="mobile-summary-day ${dateClass}">${compactDailySummary.mobileDayHtml(day, state.compactSummaryUnitMode)}</td>`;
+        return _mobileForecastTable(reports, emptyMessage, [{ cell }]);
+      }
+      const dayCell = day => {
         const style = compactDailySummary.dayStyle(day);
         const styleAttr = style ? ` style='${style}'` : "";
-        return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode, showUnits: state.layoutMode === "compact" })}</td>`;
+        return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode })}</td>`;
       };
-      if (state.layoutMode === "compact") return _mobileForecastTable(reports, emptyMessage, [{ cell: dayCell }]);
       const displayDays = _displayDays();
       const labels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => compactDailySummary.dayLabelFor(_dailyAt(reports[0], idx), idx))
@@ -272,9 +267,9 @@
 
     const _renderPrecipTable = (kind, reports, options, emptyMessage) => {
       if (state.layoutMode === "compact") {
-        const daily = day => {
+        const daily = (day, dateClass) => {
           const value = options.daily(day);
-          return _metricHtml(value, kind, options.color(value), "", { missing: "—" });
+          return _metricHtml(value, kind, options.color(value), dateClass, { missing: "—" });
         };
         const totals = report => {
           const amount = value => _metricHtml(value, kind, "", "", { tag: "b", missing: "—" });
@@ -436,11 +431,11 @@
     };
 
     const _renderTemperatureTable = (reports, emptyMessage) => {
-      const tempCell = value => _metricHtml(_formatTemp(value), "temp", _tempColor(value), "", { missing: state.layoutMode === "compact" ? "—" : "" });
+      const tempCell = (value, dateClass = "") => _metricHtml(_formatTemp(value), "temp", _tempColor(value), dateClass, { missing: state.layoutMode === "compact" ? "—" : "" });
       if (state.layoutMode === "compact") {
         return _mobileForecastTable(reports, emptyMessage, [
-          { label: "High", cell: day => tempCell(day.temperature_max_c) },
-          { label: "Low", cell: day => tempCell(day.temperature_min_c) },
+          { label: "High", cell: (day, dateClass) => tempCell(day.temperature_max_c, dateClass) },
+          { label: "Low", cell: (day, dateClass) => tempCell(day.temperature_min_c, dateClass) },
         ]);
       }
       const cellsForDay = day => tempCell(day.temperature_min_c) + tempCell(day.temperature_max_c);
@@ -483,11 +478,11 @@
 
     const _renderWeatherTable = (reports, emptyMessage = "No resorts match the current filters.") => {
       if (state.layoutMode === "compact") {
-        const condition = day => {
+        const condition = (day, dateClass) => {
           const code = day.weather_code;
           const title = weatherCode.descriptionForWeatherCode?.(code) || "Weather unavailable";
-          if (_asFiniteNumber(code) === null) return '<td aria-label="Weather unavailable">—</td>';
-          return `<td class="mobile-condition"><span aria-hidden="true">${_weatherEmoji(code)}</span>${_escapeHtml(title)}</td>`;
+          if (_asFiniteNumber(code) === null) return `<td class="${dateClass}" aria-label="Weather unavailable">—</td>`;
+          return `<td class="mobile-condition ${dateClass}"><span aria-hidden="true">${_weatherEmoji(code)}</span>${_escapeHtml(title)}</td>`;
         };
         return _mobileForecastTable(reports, emptyMessage, [{ cell: condition }]);
       }
@@ -532,13 +527,14 @@
         const hour12 = hour24 % 12 || 12;
         return `${hour12}:${minute} ${suffix}`;
       };
-      const timeCell = time => {
+      const timeCell = (time, dateClass) => {
+        const classAttr = dateClass ? ` class="${dateClass}"` : "";
         const raw = hhmm(time);
-        if (!raw && state.layoutMode === "compact") return "<td>—</td>";
-        return `<td data-sun-time-raw="${_escapeHtml(raw)}">${_escapeHtml(hhmm(raw, state.sunTimeToggleMode))}</td>`;
+        if (!raw && state.layoutMode === "compact") return `<td${classAttr}>—</td>`;
+        return `<td${classAttr} data-sun-time-raw="${_escapeHtml(raw)}">${_escapeHtml(hhmm(raw, state.sunTimeToggleMode))}</td>`;
       };
-      const sunrise = day => timeCell(day.sunrise_local_hhmm || day.sunrise_iso);
-      const sunset = day => timeCell(day.sunset_local_hhmm || day.sunset_iso);
+      const sunrise = (day, dateClass) => timeCell(day.sunrise_local_hhmm || day.sunrise_iso, dateClass);
+      const sunset = (day, dateClass) => timeCell(day.sunset_local_hhmm || day.sunset_iso, dateClass);
       if (state.layoutMode === "compact") {
         return _mobileForecastTable(reports, emptyMessage, [
           { label: "Sunrise", cell: sunrise }, { label: "Sunset", cell: sunset },

@@ -726,6 +726,17 @@ body.mobile-simple .mobile-only {
   font-weight: 550;
 }
 
+.mobile-date-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-block: 4px;
+  font-weight: 400;
+}
+
+.mobile-date-ranges > span { white-space: nowrap; }
+.mobile-date-ranges b { font-weight: 600; }
+
 .mobile-forecast-tools .favorite-btn, .mobile-resort-line .favorite-btn {
   flex: 0 0 40px;
   height: 36px;
@@ -746,7 +757,7 @@ body.mobile-simple .mobile-only {
   width: max(100%, calc(var(--days) * var(--day-width) + var(--label-width)));
 }
 
-.forecast-section-daily .mobile-forecast-table { --day-width: 88px; }
+.forecast-section-daily .mobile-forecast-table { --day-width: 66px; }
 .forecast-section-sun .mobile-forecast-table { --day-width: 68px; }
 .forecast-section-weather .mobile-forecast-table { --day-width: 66px; }
 
@@ -762,7 +773,7 @@ body.mobile-simple .mobile-only {
   box-shadow: none;
 }
 
-.mobile-forecast-table td[data-kind], .mobile-forecast-table .compact-day-cell {
+.mobile-forecast-table td[data-kind] {
   outline: 2px solid var(--surface);
   outline-offset: -2px;
   border-radius: var(--radius-sm);
@@ -802,14 +813,25 @@ body.mobile-simple .mobile-only {
   font-weight: 650;
 }
 
+.mobile-forecast-table thead .mobile-history-day {
+  background: var(--surface);
+  color: var(--ink-700);
+}
+
 .mobile-forecast-table thead [aria-current="date"] {
-  color: var(--glacier-600);
-  background: var(--today-heading);
-  box-shadow: inset 0 -2px var(--glacier-500);
+  color: var(--on-accent);
+  background: var(--glacier-600);
 }
 
 .mobile-forecast-table [aria-current="date"] .day-label-weekday {
   color: inherit;
+}
+
+.mobile-forecast-table tbody td.mobile-today {
+  border-inline: 2px solid var(--glacier-500);
+  border-radius: 0;
+  outline: 0;
+  background-color: var(--today-heading);
 }
 
 .mobile-forecast-table .mobile-resort-heading {
@@ -914,53 +936,52 @@ body.mobile-simple .mobile-only {
   line-height: 22px;
 }
 
-.mobile-forecast-table .compact-day-cell {
-  height: auto;
-  padding: 7px 6px;
+.mobile-forecast-table .mobile-summary-day {
+  vertical-align: top;
+  padding: 8px 2px;
+  font-variant-numeric: tabular-nums;
 }
 
-.mobile-forecast-table .compact-day-card { gap: 4px; }
-.mobile-forecast-table .compact-row-primary { grid-template-columns: 20px 1fr; gap: 0; }
-.mobile-forecast-table .compact-weather { font-size: 19px; }
-
-.mobile-forecast-table .compact-temp-stack {
-  grid-template-columns: 1fr;
-  gap: 0;
+.summary-condition {
+  display: block;
+  font-size: 20px;
+  line-height: 24px;
 }
 
-.mobile-forecast-table .compact-temp-label {
-  padding-right: 3px;
-  color: var(--heat-ink-muted);
-  font-size: 10px;
-  font-weight: 400;
-}
-
-.mobile-forecast-table .compact-row-secondary {
-  grid-template-columns: 1fr;
+.summary-temperatures, .summary-amount {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
   gap: 2px;
+  white-space: nowrap;
 }
 
-.mobile-forecast-table .compact-pair {
-  justify-self: stretch;
-  justify-content: flex-start;
-  flex-direction: row;
-  font-size: 11px;
+.summary-temperatures {
+  gap: 1px;
+  font-size: 13px;
+  color: var(--ink-700);
 }
-.mobile-forecast-table .compact-pair-label { font-size: 10px; }
-.mobile-forecast-table .compact-pair-value { margin-left: auto; }
-.mobile-forecast-table .compact-pair small { font-size: 10px; }
+
+.summary-temperatures > :first-child {
+  color: var(--ink-950);
+  font-weight: 650;
+}
+
+.summary-temperatures > [aria-hidden] { color: var(--placeholder); }
+
+.summary-amount {
+  color: var(--ink-700);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.summary-amount small { font-size: inherit; }
 
 .mobile-table-empty {
   margin: 0;
   padding: 16px 10px;
   background: var(--surface-soft);
   color: var(--ink-700);
-}
-
-.mobile-forecast-table .mobile-no-data {
-  color: var(--ink-500);
-  font-size: 11px;
-  vertical-align: middle;
 }
 
 body.mobile-simple .forecast-section .unit-toggle { min-height: 38px; align-items: center; }

@@ -130,6 +130,14 @@
           chart.scrollLeft += today.left - bounds.left - today.width;
           chart.dataset.positioned = "true";
         }
+        const wrap = scope.querySelector(".mobile-forecast-wrap");
+        const anchor = wrap && !wrap.dataset.positioned && wrap.querySelector("[data-table-anchor]");
+        if (anchor) {
+          const label = wrap.querySelector("thead .mobile-metric-label");
+          const left = wrap.getBoundingClientRect().left + wrap.clientLeft + (label?.getBoundingClientRect().width || 0);
+          wrap.scrollLeft += anchor.getBoundingClientRect().left - left;
+          wrap.dataset.positioned = "true";
+        }
       });
     };
 
