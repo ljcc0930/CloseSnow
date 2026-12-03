@@ -463,7 +463,7 @@ const renderUnitValues = (kind, mode) => {
   document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
-    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode);
+    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { showTrace: appState.layoutMode === "compact" });
   });
 };
 
