@@ -109,6 +109,22 @@ test("the daily mean curve levels off at the peak and stops at an incomplete day
   assert.equal((html.match(/class="precip-mean-dot"/g) || []).length, 4);
 });
 
+test("desktop charts center each day's three bars and leave a wider gap between dates", () => {
+  const { renderer } = create();
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", snowfall_cm: 6, snowfall_8h_cm: [1, 2, 3] },
+  ] }]);
+  const [, cellWidth, bars] = html.match(/<svg class="precip-bars" viewBox="0 0 (\d+) 72"[^>]*>(<rect[^<]+<rect[^<]+<rect[^<]+)<\/svg>/);
+  const [first, middle, last] = Array.from(bars.matchAll(/ x="([\d.]+)"[^>]* width="([\d.]+)"/g), match => ({
+    x: Number(match[1]), width: Number(match[2]),
+  }));
+  const innerGap = middle.x - first.x - first.width;
+  const rightMargin = Number(cellWidth) - last.x - last.width;
+  assert.equal(first.x, rightMargin);
+  assert.equal(last.x - middle.x - middle.width, innerGap);
+  assert.ok(innerGap > 0 && innerGap < first.width && innerGap < rightMargin);
+});
+
 test("all unit selectors expose one native keyboard button with a named binary state", () => {
   for (const forecastTab of ["summary", "snowfall", "rainfall", "temperature", "daylight"]) {
     for (const mode of ["metric", "imperial"]) {
