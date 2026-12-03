@@ -283,11 +283,12 @@ def load_resort_catalog(path: str) -> List[Dict[str, Any]]:
     return [item for item in entries if not (item["query"] in seen or seen.add(item["query"]))]
 
 
+def catalog_queries(entries: List[Dict[str, Any]], *, include_all: bool = False) -> List[str]:
+    return [item["query"] for item in entries if include_all or item.get("default_enabled", True)]
+
+
 def read_resort_queries(path: str, *, include_all: bool = False) -> List[str]:
-    entries = load_resort_catalog(path)
-    if include_all:
-        return [item["query"] for item in entries]
-    return [item["query"] for item in entries if bool(item.get("default_enabled", True))]
+    return catalog_queries(load_resort_catalog(path), include_all=include_all)
 
 
 def validate_resort_catalog(entries: List[Dict[str, Any]]) -> List[str]:
