@@ -882,14 +882,11 @@ const bindControls = () => {
     activateForecastTab(nextTab);
   });
   document.addEventListener("click", (event) => {
-    const viewButton = event.target.closest("[data-precip-view]");
+    const viewButton = event.target.closest(".precip-view-toggle");
     if (viewButton) {
-      const view = viewButton.dataset.precipView;
-      if (appState.precipView !== view) {
-        appState.precipView = view;
-        renderPagePreservingScroll();
-        focusForecastControl(document.getElementById(viewButton.id));
-      }
+      appState.precipView = appState.precipView === "table" ? "chart" : "table";
+      renderPagePreservingScroll();
+      focusForecastControl(document.getElementById(viewButton.id));
       return;
     }
     const tab = event.target.closest("[data-forecast-tab]");

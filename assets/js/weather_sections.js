@@ -288,10 +288,9 @@
       return `<section class="forecast-section forecast-section-precip">
         <div class="section-header precip-header">
           <h2>${title}</h2>
-          <div class="precip-view-options" role="group" aria-label="${title} view">
-            <button type="button" id="${kind}-view-chart" data-precip-view="chart" aria-pressed="${!tableView}">Bar chart</button>
-            <button type="button" id="${kind}-view-table" data-precip-view="table" aria-pressed="${tableView}">Table</button>
-          </div>
+          <button type="button" id="${kind}-view-toggle" class="precip-view-toggle" role="switch" aria-label="${title} table view" aria-checked="${tableView}">
+            <span aria-hidden="true">Bar chart</span><span aria-hidden="true">Table</span>
+          </button>
           ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
         </div>
         ${tableView ? _renderPrecipTable(kind, reports, options, emptyMessage) : _renderPrecipChart(title, kind, reports, options, emptyMessage)}

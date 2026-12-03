@@ -298,28 +298,29 @@ col.col-favorite {
   flex-wrap: wrap;
 }
 
-.precip-header .precip-view-options {
+.precip-view-toggle {
   display: inline-flex;
   margin-left: auto;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface-soft);
-}
-
-.precip-view-options button {
-  min-height: 26px;
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
   color: var(--ink-700);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
-.precip-view-options button[aria-pressed="true"] {
+.precip-view-toggle span {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+
+.precip-view-toggle[aria-checked="false"] span:first-child,
+.precip-view-toggle[aria-checked="true"] span:last-child {
   background: var(--ink-900);
   color: var(--surface);
   box-shadow: var(--shadow-control);

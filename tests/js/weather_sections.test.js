@@ -70,13 +70,13 @@ test("mobile opens on the snowfall chart and can show the original weekly and da
   const html = renderer.render(reports);
   assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
   assert.match(html, /data-sticky-leading-cols="1"/);
-  assert.match(html, /data-precip-view="chart" aria-pressed="true"/);
+  assert.match(html, /role="switch" aria-label="Snowfall table view" aria-checked="false"/);
   assert.match(html, /class="precip-bar-cell precip-today"[^>]*data-metric-value="2.5"/);
   assert.equal((html.match(/class="precip-bar-cell\b/g) || []).length, 22);
   assert.match(html, /data-favorite-all='1'/);
   state.precipView = "table";
   const table = renderer.render(reports);
-  assert.match(table, /data-precip-view="table" aria-pressed="true"/);
+  assert.match(table, /role="switch" aria-label="Snowfall table view" aria-checked="true"/);
   assert.match(table, /data-metric-value='12\.500000'/);
   assert.match(table, /data-metric-value='2\.500000'/);
   assert.doesNotMatch(table, /precip-bar-cell/);
