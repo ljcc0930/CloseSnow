@@ -327,11 +327,6 @@ col.col-favorite {
   font-weight: 650;
 }
 
-.precip-chart-section {
-  max-width: 968px;
-  margin-inline: auto;
-}
-
 .precip-chart-section .section-header {
   margin-bottom: 6px;
 }
@@ -347,16 +342,23 @@ col.col-favorite {
 }
 
 .precip-chart {
-  --date-width: 35px;
+  --min-date-width: 35px;
   --resort-width: 198px;
   --plot-height: 76px;
   table-layout: fixed;
-  width: calc(var(--resort-width) + var(--date-count) * var(--date-width));
+  width: 100%;
+  min-width: calc(var(--resort-width) + var(--date-count) * var(--min-date-width));
 }
 
-.precip-chart-snow { --bar-color: var(--chart-snow); }
-.precip-chart-rain { --bar-color: var(--chart-rain); }
-.precip-chart col { width: var(--date-width); }
+.precip-chart-snow {
+  --bar-color: var(--chart-snow);
+  --mean-color: var(--glacier-600);
+}
+
+.precip-chart-rain {
+  --bar-color: var(--chart-rain);
+  --mean-color: var(--chart-depth);
+}
 .precip-chart col.col-query { width: var(--resort-width); }
 
 .precip-chart th, .precip-chart td {
@@ -444,7 +446,7 @@ col.col-favorite {
 .precip-chart .precip-bar-cell { padding: 0; }
 
 .precip-day {
-  display: block;
+  display: grid;
   width: 100%;
   min-height: 44px;
   padding: 6px 0;
@@ -464,10 +466,16 @@ col.col-favorite {
 }
 
 .precip-day svg {
+  grid-area: 1 / 1;
   display: block;
   width: 100%;
   height: var(--plot-height);
   pointer-events: none;
+}
+
+.precip-day .precip-bars {
+  width: var(--min-date-width);
+  justify-self: center;
 }
 
 .precip-baseline, .precip-missing, .precip-mean-line {
@@ -477,8 +485,8 @@ col.col-favorite {
 
 .precip-baseline { stroke: var(--border); }
 .precip-missing { stroke: var(--ink-500); stroke-width: 2px; }
-.precip-mean-line { stroke: var(--ink-950); stroke-width: 1.5px; }
-.precip-mean-dot { fill: var(--ink-950); }
+.precip-mean-line { stroke: var(--mean-color); stroke-width: 1.6px; }
+.precip-mean-dot { fill: var(--mean-color); }
 .precip-band { fill: var(--bar-color); }
 .precip-band.band-0 { opacity: 0.5; }
 .precip-band.band-1 { opacity: 0.78; }
@@ -520,7 +528,7 @@ col.col-favorite {
 .precip-line-key {
   width: 15px;
   height: 2px;
-  background: var(--ink-950);
+  background: var(--mean-color);
 }
 
 .precip-pinned {
@@ -564,7 +572,7 @@ body.mobile-simple .precip-reading > div:first-child {
 body.mobile-simple .precip-chart-wrap { max-height: none; }
 
 body.mobile-simple .precip-chart {
-  --date-width: 30px;
+  --min-date-width: 30px;
   --resort-width: 0px;
 }
 

@@ -260,22 +260,42 @@
       const labels = [`${precipDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
       return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
     };
-    const _precipDayPlot = (day, previous, next, maximum) => {
-      const y = value => 68 - (maximum > 0 ? value / maximum * 64 : 0);
+    const _precipMeanCurves = (days, y) => {
+      const heights = days.map(day => day.mean === null ? null : y(day.mean));
+      // Use a shared tangent at each date and level off at peaks and troughs.
+      const slopes = heights.map((height, i) => {
+        if (height === null) return 0;
+        const before = heights[i - 1];
+        const after = heights[i + 1];
+        if (before == null) return after == null ? 0 : after - height;
+        if (after == null) return height - before;
+        const incoming = height - before;
+        const outgoing = after - height;
+        return incoming * outgoing > 0 ? 2 * incoming * outgoing / (incoming + outgoing) : 0;
+      });
+      const segment = (i, x) => {
+        const startControl = heights[i] + slopes[i] / 3;
+        const endControl = heights[i + 1] - slopes[i + 1] / 3;
+        return `M${x} ${heights[i]} C${x + 20} ${startControl} ${x + 40} ${endControl} ${x + 60} ${heights[i + 1]}`;
+      };
+      return heights.map((height, i) => {
+        if (height === null) return "";
+        // Each cell clips the same connecting curve at its edge.
+        const left = heights[i - 1] != null ? segment(i - 1, -30) : "";
+        const right = heights[i + 1] != null ? segment(i, 30) : "";
+        const path = left || right ? `<path class="precip-mean-line" d="${left}${right}"/>` : "";
+        return `${path}<circle class="precip-mean-dot" cx="30" cy="${height}" r="1.8"/>`;
+      });
+    };
+    const _precipDayPlot = (day, y, curve) => {
       const bars = day.amounts.map((value, index) => {
-        const x = 10 + index * 20;
+        // Center the three bars on their date, with a 2-unit gap inside each group.
+        const x = 30 + (index - 1) * 12;
         if (value === null) return `<path class="precip-missing" d="M${x - 3} 68h6"/>`;
-        return `<rect class="precip-band band-${index}" x="${x - 4}" y="${y(value)}" width="8" height="${68 - y(value)}" rx="1"/>`;
+        return `<rect class="precip-band band-${index}" x="${x - 5}" y="${y(value)}" width="10" height="${68 - y(value)}" rx="1"/>`;
       }).join("");
-      let line = "";
-      if (day.mean !== null) {
-        const center = y(day.mean);
-        // Adjacent cells meet at the midpoint between their two daily means.
-        const left = previous?.mean != null ? `M0 ${(center + y(previous.mean)) / 2} L30 ${center}` : `M30 ${center}`;
-        const right = next?.mean != null ? ` L60 ${(center + y(next.mean)) / 2}` : "";
-        line = `<path class="precip-mean-line" d="${left}${right}"/><circle class="precip-mean-dot" cx="30" cy="${center}" r="2.2"/>`;
-      }
-      return `<svg viewBox="0 0 60 72" preserveAspectRatio="none" aria-hidden="true"><path class="precip-baseline" d="M0 68h60"/>${bars}${line}</svg>`;
+      return `<svg class="precip-bars" viewBox="0 0 60 72" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>
+        <svg viewBox="0 0 60 72" preserveAspectRatio="none" aria-hidden="true"><path class="precip-baseline" d="M0 68h60"/>${curve}</svg>`;
     };
 
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
@@ -293,7 +313,9 @@
       });
       const headers = dates.map(({ date, offset }, index) => `<th scope="col" aria-label="${date}"${offset === 0 ? ' class="precip-today" aria-current="date"' : ""}>${calendar[index]}</th>`).join("");
       const colCount = dates.length + (compact ? 0 : 1);
+      const y = value => 68 - (maximum > 0 ? value / maximum * 64 : 0);
       const chartRows = rows.map(({ report, days }) => {
+        const curves = showTotals ? [] : _precipMeanCurves(days, y);
         const name = report.resort_id || _displayName(report);
         const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
         let reading = "";
@@ -312,7 +334,7 @@
             const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
             plot = `<span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(label)}</span></span>`;
           } else {
-            plot = _precipDayPlot(day, days[index - 1], days[index + 1], maximum);
+            plot = _precipDayPlot(day, y, curves[index]);
           }
           return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
             <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
