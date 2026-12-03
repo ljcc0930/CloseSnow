@@ -445,7 +445,7 @@
   {
     "resort_id": "big-bear-mountain-resort-ca",
     "query": "Big Bear Mountain Resort, CA",
-    "name": "Big Bear Mountain Resort",
+    "name": "Bear Mountain",
     "city": "Big Bear Lake",
     "address": "43101 Goldmine Drive, Big Bear Lake, CA 92315",
     "state": "CA",
@@ -455,7 +455,7 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Big Bear, CA",
+    "display_name": "Bear Mountain, CA",
     "website": "https://www.bigbearmountainresort.com/",
     "subregion": "west-coast",
     "latitude": 34.229094,
@@ -538,7 +538,7 @@
   {
     "resort_id": "boston-mills-brandywine-oh",
     "query": "Boston Mills Brandywine Resort, OH",
-    "name": "Boston Mills Brandywine Resort",
+    "name": "Boston Mills",
     "city": "Peninsula",
     "address": "7100 Riverview Road, Peninsula, OH 44264",
     "state": "OH",
@@ -548,7 +548,7 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Boston Mills / Brandywine, OH",
+    "display_name": "Boston Mills, OH",
     "website": "https://www.bmbw.com/",
     "subregion": "midwest",
     "latitude": 41.2641,
@@ -1979,7 +1979,8 @@
     "website": "https://www.sunvalley.com/",
     "subregion": "rockies",
     "latitude": 43.67033,
-    "longitude": -114.36795
+    "longitude": -114.36795,
+    "display_name": "Sun Valley (Bald Mountain), ID"
   },
   {
     "resort_id": "sunday-river-me",
@@ -2311,5 +2312,919 @@
     "subregion": "europe",
     "latitude": 46.01474,
     "longitude": 7.74299
+  },
+  {
+    "resort_id": "cranmore-mountain-resort-nh",
+    "query": "Cranmore Mountain Resort, NH",
+    "name": "Cranmore Mountain Resort",
+    "city": "North Conway",
+    "address": "239 Skimobile Road, North Conway, NH 03860",
+    "state": "NH",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://cranmore.com/",
+    "latitude": 44.0575,
+    "longitude": -71.10925,
+    "subregion": "northeast",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "ski-butternut-ma",
+    "query": "Ski Butternut, MA",
+    "name": "Ski Butternut",
+    "city": "Great Barrington",
+    "address": "380 State Road, Great Barrington, MA 01230",
+    "state": "MA",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://skibutternut.com/",
+    "latitude": 42.18274,
+    "longitude": -73.31943,
+    "subregion": "northeast",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "jiminy-peak-ma",
+    "query": "Jiminy Peak, MA",
+    "name": "Jiminy Peak",
+    "city": "Hancock",
+    "address": "37 Corey Road, Hancock, MA 01237",
+    "state": "MA",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.jiminypeak.com/",
+    "latitude": 42.55442,
+    "longitude": -73.28917,
+    "subregion": "northeast",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "caberfae-peaks-mi",
+    "query": "Caberfae Peaks, MI",
+    "name": "Caberfae Peaks",
+    "city": "Cadillac",
+    "address": "1 Caberfae Lane, Cadillac, MI 49601",
+    "state": "MI",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://caberfaepeaks.com/",
+    "latitude": 44.24294,
+    "longitude": -85.7208,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "crystal-ridge-wi",
+    "query": "Crystal Ridge, WI",
+    "name": "Crystal Ridge",
+    "city": "Franklin",
+    "address": "7011 South Ballpark Drive, Franklin, WI 53132",
+    "state": "WI",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://crystalridge.com/",
+    "latitude": 42.92307,
+    "longitude": -88.01759,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "devil-s-head-resort-wi",
+    "query": "Devil's Head Resort, WI",
+    "name": "Devil's Head Resort",
+    "city": "Merrimac",
+    "address": "S6330 Bluff Road, Merrimac, WI 53561",
+    "state": "WI",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.devilsheadresort.com/",
+    "latitude": 43.41912,
+    "longitude": -89.62654,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "little-switzerland-wi",
+    "query": "Little Switzerland, WI",
+    "name": "Little Switzerland",
+    "city": "Slinger",
+    "address": "105 Cedar Creek Road, Slinger, WI 53086",
+    "state": "WI",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.littleswitz.com/",
+    "latitude": 43.33772,
+    "longitude": -88.27935,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "nordic-mountain-wi",
+    "query": "Nordic Mountain, WI",
+    "name": "Nordic Mountain",
+    "city": "Wild Rose",
+    "address": "W5806 County Road W, Wild Rose, WI 54984",
+    "state": "WI",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.nordicmountain.com/",
+    "latitude": 44.12104,
+    "longitude": -89.18148,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "wild-mountain-mn",
+    "query": "Wild Mountain, MN",
+    "name": "Wild Mountain",
+    "city": "Taylors Falls",
+    "address": "37200 Wild Mountain Road, Taylors Falls, MN 55084",
+    "state": "MN",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://wildmountain.com/",
+    "latitude": 45.4887,
+    "longitude": -92.70583,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "buck-hill-mn",
+    "query": "Buck Hill, MN",
+    "name": "Buck Hill",
+    "city": "Burnsville",
+    "address": "15400 Buck Hill Road, Burnsville, MN 55306",
+    "state": "MN",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://buckhill.com/",
+    "latitude": 44.7237,
+    "longitude": -93.28305,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "giants-ridge-recreation-area-mn",
+    "query": "Giants Ridge Recreation Area, MN",
+    "name": "Giants Ridge Recreation Area",
+    "city": "Biwabik",
+    "address": "6329 Wynne Creek Drive, Biwabik, MN 55708",
+    "state": "MN",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.giantsridge.com/",
+    "latitude": 47.57769,
+    "longitude": -92.30482,
+    "subregion": "midwest",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "snowy-range-ski-area-wy",
+    "query": "Snowy Range Ski Area, WY",
+    "name": "Snowy Range Ski Area",
+    "city": "Centennial",
+    "address": "3254 Wyoming Highway 130, Centennial, WY 82055",
+    "state": "WY",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://snowyrangeski.com/",
+    "latitude": 41.33671,
+    "longitude": -106.1659,
+    "subregion": "rockies",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "tamarack-resort-id",
+    "query": "Tamarack Resort, ID",
+    "name": "Tamarack Resort",
+    "city": "Tamarack",
+    "address": "311 Village Drive, Tamarack, ID 83615",
+    "state": "ID",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "ikon",
+      "indy"
+    ],
+    "default_enabled": false,
+    "website": "https://tamarackidaho.com/",
+    "latitude": 44.67319,
+    "longitude": -116.12224,
+    "subregion": "rockies",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "grouse-mountain-bc",
+    "query": "Grouse Mountain, BC",
+    "name": "Grouse Mountain",
+    "city": "North Vancouver",
+    "address": "6400 Nancy Greene Way, North Vancouver, BC V7R 4K9, Canada",
+    "state": "BC",
+    "country": "CA",
+    "region": "west",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.grousemountain.com/",
+    "latitude": 49.38195,
+    "longitude": -123.08036,
+    "subregion": "west-coast",
+    "search_terms": [
+      "Ikon Bonus Mountain"
+    ]
+  },
+  {
+    "resort_id": "beidahu-ski-resort-china",
+    "query": "Beidahu Ski Resort, China",
+    "name": "Beidahu Ski Resort",
+    "city": "吉林市",
+    "address": "吉林省吉林市永吉县北大湖镇，北大湖滑雪度假区",
+    "state": "",
+    "country": "CN",
+    "region": "intl",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.beidahu.com/",
+    "latitude": 43.41415,
+    "longitude": 126.62674,
+    "subregion": "asia",
+    "search_terms": [
+      "Beidahu",
+      "北大湖"
+    ]
+  },
+  {
+    "resort_id": "lake-songhua-resort-china",
+    "query": "Lake Songhua Resort, China",
+    "name": "Lake Songhua Resort",
+    "city": "吉林市",
+    "address": "吉林省吉林市丰满区青山大街888号，松花湖度假区",
+    "state": "",
+    "country": "CN",
+    "region": "intl",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.seibuprince.com/lake-songhua-ski-resort",
+    "latitude": 43.68288,
+    "longitude": 126.6198,
+    "subregion": "asia",
+    "search_terms": [
+      "松花湖",
+      "万科松花湖"
+    ]
+  },
+  {
+    "resort_id": "madarao-mountain-resort-japan",
+    "query": "Madarao Mountain Resort, Japan",
+    "name": "Madarao Mountain Resort",
+    "city": "飯山市",
+    "address": "Madarao Kogen, Iiyama, Nagano, Japan",
+    "state": "",
+    "country": "JP",
+    "region": "intl",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.madarao.jp/en/",
+    "latitude": 36.85142,
+    "longitude": 138.28486,
+    "subregion": "asia",
+    "search_terms": [
+      "斑尾高原"
+    ]
+  },
+  {
+    "resort_id": "snow-summit-ca",
+    "query": "Snow Summit, CA",
+    "name": "Snow Summit",
+    "city": "Big Bear Lake",
+    "address": "880 Summit Boulevard, Big Bear Lake, CA 92315",
+    "state": "CA",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.bigbearmountainresort.com/",
+    "latitude": 34.23549,
+    "longitude": -116.88883,
+    "subregion": "west-coast",
+    "search_terms": [
+      "Big Bear Mountain Resort"
+    ]
+  },
+  {
+    "resort_id": "dollar-mountain-id",
+    "query": "Dollar Mountain, ID",
+    "name": "Dollar Mountain",
+    "city": "Sun Valley",
+    "address": "82 Elkhorn Road, Sun Valley, ID 83353",
+    "state": "ID",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.sunvalley.com/the-mountain/dollar-mountain/",
+    "latitude": 43.68983,
+    "longitude": -114.34584,
+    "subregion": "rockies",
+    "search_terms": [
+      "Sun Valley"
+    ]
+  },
+  {
+    "resort_id": "alpental-wa",
+    "query": "Alpental, WA",
+    "name": "Alpental",
+    "city": "Snoqualmie Pass",
+    "address": "Alpental Access Road, Snoqualmie Pass, WA 98068",
+    "state": "WA",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "ikon"
+    ],
+    "default_enabled": false,
+    "website": "https://www.summitatsnoqualmie.com/",
+    "latitude": 47.44488,
+    "longitude": -121.42637,
+    "subregion": "west-coast",
+    "search_terms": [
+      "The Summit at Snoqualmie"
+    ]
+  },
+  {
+    "resort_id": "brandywine-oh",
+    "query": "Brandywine, OH",
+    "name": "Brandywine",
+    "city": "Sagamore Hills",
+    "address": "1146 West Highland Road, Sagamore Hills, OH 44067",
+    "state": "OH",
+    "country": "US",
+    "region": "east",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.bmbw.com/",
+    "latitude": 41.28325,
+    "longitude": -81.55015,
+    "subregion": "midwest",
+    "search_terms": [
+      "Boston Mills / Brandywine"
+    ]
+  },
+  {
+    "resort_id": "telluride-ski-resort-co",
+    "query": "Telluride Ski Resort, CO",
+    "name": "Telluride Ski Resort",
+    "city": "Mountain Village",
+    "address": "Heritage Plaza, Mountain Village, CO 81435",
+    "state": "CO",
+    "country": "US",
+    "region": "west",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://tellurideskiresort.com/",
+    "latitude": 37.93617,
+    "longitude": -107.84551,
+    "subregion": "rockies"
+  },
+  {
+    "resort_id": "fernie-alpine-resort-bc",
+    "query": "Fernie Alpine Resort, BC",
+    "name": "Fernie Alpine Resort",
+    "city": "Fernie",
+    "address": "5339 Ski Hill Road, Fernie, BC V0B 1M6, Canada",
+    "state": "BC",
+    "country": "CA",
+    "region": "west",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://skifernie.com/",
+    "latitude": 49.46516,
+    "longitude": -115.08703,
+    "subregion": "rockies"
+  },
+  {
+    "resort_id": "kicking-horse-mountain-resort-bc",
+    "query": "Kicking Horse Mountain Resort, BC",
+    "name": "Kicking Horse Mountain Resort",
+    "city": "Golden",
+    "address": "1500 Kicking Horse Trail, Golden, BC V0A 1H0, Canada",
+    "state": "BC",
+    "country": "CA",
+    "region": "west",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://kickinghorseresort.com/",
+    "latitude": 51.29754,
+    "longitude": -117.04867,
+    "subregion": "rockies"
+  },
+  {
+    "resort_id": "kimberley-alpine-resort-bc",
+    "query": "Kimberley Alpine Resort, BC",
+    "name": "Kimberley Alpine Resort",
+    "city": "Kimberley",
+    "address": "301 North Star Boulevard, Kimberley, BC V1A 2Y5, Canada",
+    "state": "BC",
+    "country": "CA",
+    "region": "west",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://skikimberley.com/",
+    "latitude": 49.68872,
+    "longitude": -116.00556,
+    "subregion": "rockies"
+  },
+  {
+    "resort_id": "nakiska-ski-area-ab",
+    "query": "Nakiska Ski Area, AB",
+    "name": "Nakiska Ski Area",
+    "city": "Kananaskis",
+    "address": "2 Mount Allan Drive, Kananaskis, AB T0L 2H0, Canada",
+    "state": "AB",
+    "country": "CA",
+    "region": "west",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://skinakiska.com/",
+    "latitude": 50.94529,
+    "longitude": -115.14752,
+    "subregion": "rockies"
+  },
+  {
+    "resort_id": "mont-sainte-anne-qc",
+    "query": "Mont-Sainte-Anne, QC",
+    "name": "Mont-Sainte-Anne",
+    "city": "Beaupré",
+    "address": "2000 Boulevard du Beau-Pré, Beaupré, QC G0A 1E0, Canada",
+    "state": "QC",
+    "country": "CA",
+    "region": "east",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://mont-sainte-anne.com/en/",
+    "latitude": 47.07438,
+    "longitude": -70.90849,
+    "subregion": "northeast"
+  },
+  {
+    "resort_id": "stoneham-mountain-resort-qc",
+    "query": "Stoneham Mountain Resort, QC",
+    "name": "Stoneham Mountain Resort",
+    "city": "Stoneham-et-Tewkesbury",
+    "address": "600 Chemin du Hibou, Stoneham-et-Tewkesbury, QC G3C 1T3, Canada",
+    "state": "QC",
+    "country": "CA",
+    "region": "east",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://ski-stoneham.com/en/",
+    "latitude": 47.02795,
+    "longitude": -71.38472,
+    "subregion": "northeast"
+  },
+  {
+    "resort_id": "perisher-australia",
+    "query": "Perisher, Australia",
+    "name": "Perisher",
+    "city": "Perisher Valley",
+    "address": "Perisher Centre, Kosciuszko Road, Perisher Valley, NSW 2624, Australia",
+    "state": "",
+    "country": "AU",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.perisher.com.au/",
+    "latitude": -36.40592,
+    "longitude": 148.40922,
+    "subregion": "australia-new-zealand"
+  },
+  {
+    "resort_id": "falls-creek-australia",
+    "query": "Falls Creek, Australia",
+    "name": "Falls Creek",
+    "city": "Falls Creek",
+    "address": "Slalom Plaza, Falls Creek, VIC 3699, Australia",
+    "state": "",
+    "country": "AU",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.skifalls.com.au/",
+    "latitude": -36.86397,
+    "longitude": 147.28203,
+    "subregion": "australia-new-zealand"
+  },
+  {
+    "resort_id": "hotham-australia",
+    "query": "Hotham, Australia",
+    "name": "Hotham",
+    "city": "Mount Hotham",
+    "address": "Hotham Central, Great Alpine Road, Mount Hotham, VIC 3741, Australia",
+    "state": "",
+    "country": "AU",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.mthotham.com.au/",
+    "latitude": -36.98078,
+    "longitude": 147.14139,
+    "subregion": "australia-new-zealand"
+  },
+  {
+    "resort_id": "hakuba-valley-japan",
+    "query": "Hakuba Valley, Japan",
+    "name": "Hakuba Valley",
+    "city": "白馬村",
+    "address": "Happo-One gondola, Hokujo, Hakuba, Nagano 399-9301, Japan",
+    "state": "",
+    "country": "JP",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.hakubavalley.com/en/",
+    "latitude": 36.70183,
+    "longitude": 137.83702,
+    "subregion": "asia",
+    "search_terms": [
+      "Hakuba Happo-One",
+      "白馬八方尾根"
+    ]
+  },
+  {
+    "resort_id": "rusutsu-resort-japan",
+    "query": "Rusutsu Resort, Japan",
+    "name": "Rusutsu Resort",
+    "city": "留寿都村",
+    "address": "13 Izumikawa, Rusutsu, Hokkaido 048-1711, Japan",
+    "state": "",
+    "country": "JP",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://rusutsu.com/en/",
+    "latitude": 42.74923,
+    "longitude": 140.89957,
+    "subregion": "asia"
+  },
+  {
+    "resort_id": "andermatt-sedrun-disentis-switzerland",
+    "query": "Andermatt-Sedrun-Disentis, Switzerland",
+    "name": "Andermatt-Sedrun-Disentis",
+    "city": "Andermatt",
+    "address": "Gütsch-Express, Gotthardstrasse 2, 6490 Andermatt, Switzerland",
+    "state": "",
+    "country": "CH",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.andermatt-sedrun-disentis.ch/en/",
+    "latitude": 46.63781,
+    "longitude": 8.59542,
+    "subregion": "europe",
+    "search_terms": [
+      "Andermatt + Sedrun + Disentis"
+    ]
+  },
+  {
+    "resort_id": "crans-montana-switzerland",
+    "query": "Crans-Montana, Switzerland",
+    "name": "Crans-Montana",
+    "city": "Crans-Montana",
+    "address": "Crans–Cry d'Er gondola, Crans-Montana, Valais, Switzerland",
+    "state": "",
+    "country": "CH",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.crans-montana.ch/en/",
+    "latitude": 46.30858,
+    "longitude": 7.46731,
+    "subregion": "europe"
+  },
+  {
+    "resort_id": "verbier-4-vallees-switzerland",
+    "query": "Verbier 4 Vallées, Switzerland",
+    "name": "Verbier 4 Vallées",
+    "city": "Verbier",
+    "address": "Rue de Médran 41, 1936 Verbier, Switzerland",
+    "state": "",
+    "country": "CH",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://verbier4vallees.ch/en/",
+    "latitude": 46.09362,
+    "longitude": 7.23359,
+    "subregion": "europe",
+    "search_terms": [
+      "Verbier 4 Valleys"
+    ]
+  },
+  {
+    "resort_id": "skirama-dolomiti-italy",
+    "query": "Skirama Dolomiti, Italy",
+    "name": "Skirama Dolomiti",
+    "city": "Madonna di Campiglio",
+    "address": "Cabinovia Spinale, Madonna di Campiglio TN, Italy",
+    "state": "",
+    "country": "IT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.skirama.it/en",
+    "latitude": 46.22841,
+    "longitude": 10.82942,
+    "subregion": "europe",
+    "search_terms": [
+      "Madonna di Campiglio"
+    ]
+  },
+  {
+    "resort_id": "les-3-vallees-france",
+    "query": "Les 3 Vallées, France",
+    "name": "Les 3 Vallées",
+    "city": "Méribel",
+    "address": "La Chaudanne, 73550 Méribel, France",
+    "state": "",
+    "country": "FR",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.les3vallees.com/en/",
+    "latitude": 45.39088,
+    "longitude": 6.56802,
+    "subregion": "europe",
+    "search_terms": [
+      "Les Trois Vallées",
+      "Three Valleys"
+    ]
+  },
+  {
+    "resort_id": "ski-arlberg-austria",
+    "query": "Ski Arlberg, Austria",
+    "name": "Ski Arlberg",
+    "city": "St. Anton am Arlberg",
+    "address": "Galzigbahn, 6580 St. Anton am Arlberg, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.skiarlberg.at/en/",
+    "latitude": 47.12814,
+    "longitude": 10.26297,
+    "subregion": "europe",
+    "search_terms": [
+      "St Anton"
+    ]
+  },
+  {
+    "resort_id": "skicircus-saalbach-hinterglemm-leogang-fieberbrunn-austria",
+    "query": "Skicircus Saalbach Hinterglemm Leogang Fieberbrunn, Austria",
+    "name": "Skicircus Saalbach Hinterglemm Leogang Fieberbrunn",
+    "city": "Saalbach",
+    "address": "Schattberg X-press, Glemmtaler Landesstraße 306, 5753 Saalbach, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.saalbach.com/en/",
+    "latitude": 47.39031,
+    "longitude": 12.63528,
+    "subregion": "europe",
+    "search_terms": [
+      "Saalbach & Zell am See-Kaprun",
+      "Alpin Card"
+    ]
+  },
+  {
+    "resort_id": "zillertal-austria",
+    "query": "Zillertal, Austria",
+    "name": "Zillertal",
+    "city": "Mayrhofen",
+    "address": "Penkenbahn, Hauptstraße, 6290 Mayrhofen, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.zillertal.at/en/",
+    "latitude": 47.16342,
+    "longitude": 11.86064,
+    "subregion": "europe",
+    "search_terms": [
+      "Mayrhofen"
+    ]
+  },
+  {
+    "resort_id": "silvretta-montafon-austria",
+    "query": "Silvretta Montafon, Austria",
+    "name": "Silvretta Montafon",
+    "city": "St. Gallenkirch",
+    "address": "Valisera Bahn, Valiserabahnstraße, 6791 St. Gallenkirch, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.silvretta-montafon.at/en/",
+    "latitude": 47.0222,
+    "longitude": 9.96458,
+    "subregion": "europe"
+  },
+  {
+    "resort_id": "soelden-austria",
+    "query": "Sölden, Austria",
+    "name": "Sölden",
+    "city": "Sölden",
+    "address": "Giggijochstraße 18, 6450 Sölden, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.soelden.com/en/",
+    "latitude": 46.9725,
+    "longitude": 11.00868,
+    "subregion": "europe",
+    "search_terms": [
+      "Soelden"
+    ]
+  },
+  {
+    "resort_id": "schmittenhohe-austria",
+    "query": "Schmittenhöhe, Austria",
+    "name": "Schmittenhöhe",
+    "city": "Zell am See",
+    "address": "Schmittenstraße 119, 5700 Zell am See, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.schmitten.at/en/",
+    "latitude": 47.32637,
+    "longitude": 12.77231,
+    "subregion": "europe",
+    "search_terms": [
+      "Saalbach & Zell am See-Kaprun",
+      "Alpin Card"
+    ]
+  },
+  {
+    "resort_id": "kitzsteinhorn-austria",
+    "query": "Kitzsteinhorn, Austria",
+    "name": "Kitzsteinhorn",
+    "city": "Kaprun",
+    "address": "Kesselfallstraße 60, 5710 Kaprun, Austria",
+    "state": "",
+    "country": "AT",
+    "region": "intl",
+    "pass_types": [
+      "epic"
+    ],
+    "default_enabled": false,
+    "website": "https://www.kitzsteinhorn.at/en/",
+    "latitude": 47.22898,
+    "longitude": 12.72598,
+    "subregion": "europe",
+    "search_terms": [
+      "Saalbach & Zell am See-Kaprun",
+      "Alpin Card"
+    ]
   }
 ]
