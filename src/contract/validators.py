@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import Any, Mapping
 
 from src.contract.weather_payload_v1 import (
@@ -39,6 +40,15 @@ def _validate_daily_row(row: Any, path: str) -> None:
     _require_optional_type(row, "date", (str,), path)
     for key in DAILY_NUMBER_FIELDS:
         _require_optional_number(row, key, path)
+    for key in ("snowfall_8h_cm", "rain_8h_mm"):
+        if key in row:
+            values = row[key]
+            if (
+                not isinstance(values, list)
+                or len(values) != 3
+                or any(v is not None and (type(v) not in (int, float) or not math.isfinite(v) or v < 0) for v in values)
+            ):
+                raise ContractValidationError(f"Invalid {path}.{key}: expected three nonnegative amounts or nulls")
     _require_optional_type(row, "weather_code", (int,), path)
     for key in DAILY_TIME_FIELDS:
         _require_optional_type(row, key, (str,), path)

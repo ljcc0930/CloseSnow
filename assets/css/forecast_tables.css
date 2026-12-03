@@ -294,6 +294,253 @@ col.col-favorite {
   --snowfall-week-w: 110px;
 }
 
+.precip-header {
+  flex-wrap: wrap;
+}
+
+.precip-view-toggle {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--ink-700);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.precip-view-toggle span {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+
+.precip-view-toggle[aria-checked="false"] span:first-child,
+.precip-view-toggle[aria-checked="true"] span:last-child {
+  background: var(--ink-900);
+  color: var(--surface);
+  box-shadow: var(--shadow-control);
+  font-weight: 650;
+}
+
+.precip-chart-section .section-header {
+  margin-bottom: 6px;
+}
+
+.precip-chart-wrap {
+  position: relative;
+  container-type: inline-size;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) var(--surface);
+  border-block: 1px solid var(--border);
+}
+
+.precip-chart-track {
+  min-width: calc(var(--date-count) * 30px);
+}
+
+.precip-chart-group {
+  /* Let the browser skip distant resorts while reserving space for their header and bars. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 128px;
+}
+
+.precip-chart-group + .precip-chart-group {
+  border-top: 1px solid var(--border);
+}
+
+.precip-chart {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.precip-chart-snow {
+  --bar-color: var(--chart-snow);
+}
+
+.precip-chart-rain {
+  --bar-color: var(--chart-rain);
+}
+
+.precip-chart th, .precip-chart td {
+  border: 0;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.precip-chart tbody tr:hover td { box-shadow: none; }
+
+.precip-weekday, .precip-date {
+  display: block;
+  text-align: center;
+}
+
+.precip-weekday {
+  color: var(--ink-500);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 15px;
+}
+
+.precip-date {
+  color: var(--ink-800);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.precip-today :is(.precip-date, .precip-weekday) {
+  color: var(--glacier-600);
+  font-weight: 700;
+}
+
+.precip-chart .resort-link {
+  color: var(--ink-950);
+  font-weight: 650;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.precip-chart .resort-link:hover {
+  color: var(--glacier-600);
+  text-decoration: underline;
+}
+
+.precip-chart .precip-bar-cell { padding: 0; }
+
+.precip-day {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.precip-chart .precip-today { background: var(--accent-soft); }
+
+.precip-day:is(:hover, [aria-pressed="true"]) { background: var(--today-heading); }
+.precip-day[aria-pressed="true"] { box-shadow: inset 0 -2px var(--glacier-500); }
+
+.precip-day:focus-visible {
+  outline: 2px solid var(--glacier-500);
+  outline-offset: -2px;
+}
+
+.precip-legend, .precip-reading {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-700);
+}
+
+.precip-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 28px;
+  margin-bottom: 8px;
+  color: var(--ink-700);
+}
+
+.precip-legend strong {
+  margin-right: 4px;
+  color: var(--ink-900);
+}
+
+.precip-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.precip-pinned {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.precip-detail-row td { padding: 0; }
+
+.precip-reading {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  gap: 6px 4px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--surface-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.precip-reading dt { font-size: 11px; }
+.precip-reading dd { margin: 1px 0 0; font-weight: 650; color: var(--ink-950); }
+.precip-reading > div:first-child dd { font-size: 16px; }
+
+.precip-reading > div:first-child {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.precip-chart .precip-resort-heading { padding: 0; }
+
+.precip-resort-heading .precip-pinned {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 5px 0;
+  font-size: 14px;
+}
+
+.precip-legend .favorite-all-btn { margin-left: auto; }
+
+.precip-calendar {
+  display: block;
+  padding: 3px 0 6px;
+  border-top: 1px solid var(--border);
+}
+
+.precip-daily-mark {
+  --bar-height: calc(40px * var(--fraction));
+  position: relative;
+  display: block;
+  height: 54px;
+}
+
+.precip-daily-mark::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  margin: auto;
+  width: 7px;
+  height: var(--bar-height);
+  border-radius: 2px 2px 0 0;
+  background: var(--bar-color);
+}
+
+.precip-daily-mark span {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--bar-height) + 1px);
+  color: var(--ink-700);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 13px;
+}
+
 .rain-sticky-wrap {
   --rain-query-w: 220px;
   --rain-week-w: 110px;

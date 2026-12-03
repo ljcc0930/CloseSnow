@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import math
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from src.backend.constants import DAYS_PER_WEEK, ECMWF_MODEL, FORECAST_DAYS, HISTORY_DAYS
 from src.backend.models import ResortLocation
@@ -90,11 +93,46 @@ def build_daily_rows(daily: Dict[str, Any]) -> List[DailyForecastRow]:
     return rows
 
 
+def _attach_precipitation_blocks(rows: List[DailyForecastRow], weather: Dict[str, Any]) -> None:
+    hourly = weather.get("hourly") or {}
+    if not hourly.get("time"):
+        return
+    # Open-Meteo ISO timestamps use one UTC offset throughout the response.
+    # Convert local 00/08/16/24 boundaries to that clock, including DST changes.
+    source_zone = timezone(timedelta(seconds=weather.get("utc_offset_seconds", 0)))
+    local_zone = ZoneInfo(weather["timezone"]) if weather.get("timezone") else source_zone
+    hourly_indices = {stamp: index for index, stamp in enumerate(hourly["time"])}
+    series = {key: as_float_list(hourly.get(key, [])) for key in ("snowfall", "rain")}
+    for row in rows:
+        if not row.get("date"):
+            continue
+        start = datetime.fromisoformat(row["date"]).replace(tzinfo=local_zone)
+        bounds = [(start + timedelta(hours=h)).astimezone(source_zone) for h in (0, 8, 16, 24)]
+        row["snowfall_8h_cm"], row["rain_8h_mm"] = [], []
+        for left, right in zip(bounds, bounds[1:]):
+            # Each value covers the preceding hour. Include the right endpoint.
+            hours = int((right - left).total_seconds() // 3600)
+            indices = [
+                hourly_indices.get((left + timedelta(hours=i)).replace(tzinfo=None).isoformat(timespec="minutes"))
+                for i in range(1, hours + 1)
+            ]
+            for source, target in (("snowfall", "snowfall_8h_cm"), ("rain", "rain_8h_mm")):
+                values = series[source]
+                samples = [values[i] for i in indices if i is not None and i < len(values)]
+                complete = (
+                    right - left == timedelta(hours=hours)
+                    and len(samples) == hours
+                    and all(v is not None and math.isfinite(v) and v >= 0 for v in samples)
+                )
+                row[target].append(round(sum(samples), 6) if complete else None)
+
+
 def build_report(
     location: ResortLocation, forecast: Dict[str, Any], history: Optional[Dict[str, Any]] = None
 ) -> WeatherReport:
     daily = forecast.get("daily", {})
-    rows = build_daily_rows(daily)
+    rows = build_daily_rows(daily)[:FORECAST_DAYS]
+    _attach_precipitation_blocks(rows, forecast)
 
     snow_w1 = [row.get("snowfall_cm") for row in rows[0:DAYS_PER_WEEK]]
     snow_w2 = [row.get("snowfall_cm") for row in rows[DAYS_PER_WEEK:FORECAST_DAYS]]
@@ -103,6 +141,7 @@ def build_report(
 
     history_daily = (history or {}).get("daily", {})
     history_rows = build_daily_rows(history_daily)[:HISTORY_DAYS]
+    _attach_precipitation_blocks(history_rows, history or {})
 
     return {
         "query": location.query,
