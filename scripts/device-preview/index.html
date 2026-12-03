@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>CloseSnow device preview</title>
+  <link rel="stylesheet" href="../assets/css/design_system.css" />
+  <script src="../assets/js/theme.js"></script>
+  <style>
+    body { margin: 0; background: var(--surface-soft); }
+    iframe { display: block; border: 0; margin: 0 auto; width: 1280px; height: 100vh; height: 100dvh; }
+    iframe.mobile { width: min(390px, 100%); }
+  </style>
+</head>
+<body>
+  <iframe title="CloseSnow forecast"></iframe>
+  <noscript><a href="../">Open the forecast</a></noscript>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mobile = params.get("view") === "mobile";
+    const mock = params.get("data") === "mock";
+    const page = new URL(mock ? "../theme-preview/" : "../", location.href);
+    // Let reviewers compare a companion PR while the two changes are under review.
+    const pr = params.get("pr");
+    if (/^[1-9]\d*$/.test(pr) && /^deploy-preview-\d+--[a-z0-9-]+\.netlify\.app$/.test(page.hostname)) {
+      page.hostname = page.hostname.replace(/^deploy-preview-\d+--/, `deploy-preview-${pr}--`);
+    }
+    const frame = document.querySelector("iframe");
+    frame.classList.toggle("mobile", mobile);
+    frame.title = `CloseSnow ${mobile ? "mobile" : "desktop"} ${mock ? "mock weather" : "forecast"}`;
+    document.title = frame.title;
+    frame.src = page.href;
+  </script>
+</body>
+</html>
