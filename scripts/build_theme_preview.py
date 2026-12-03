@@ -42,6 +42,13 @@ CASES = (
 )
 
 
+def mock_blocks(total: float | None, day_index: int, partial: bool) -> list[float | None]:
+    if total is None:
+        return [None, None, None]
+    weights = (0.15, 0.25, 0.6)
+    return [None if partial and band == 1 else round(total * weights[(band + day_index) % 3], 4) for band in range(3)]
+
+
 def daily_rows(case: tuple, *, history: bool = False) -> list[dict]:
     _, _, snow_values, rain_values, temp_values = case
     rows = []
@@ -57,6 +64,8 @@ def daily_rows(case: tuple, *, history: bool = False) -> list[dict]:
                 "date": day.isoformat(),
                 "snowfall_cm": snow,
                 "rain_mm": rain,
+                "snowfall_8h_cm": mock_blocks(snow, index, case[0] == "partial"),
+                "rain_8h_mm": mock_blocks(rain, index, case[0] == "partial"),
                 "precipitation_mm": None if missing else round((snow or 0) + (rain or 0), 1),
                 "temperature_max_c": high,
                 "temperature_min_c": None if high is None else high - 7,
@@ -123,13 +132,16 @@ def hourly_for(report: dict) -> dict:
     start = datetime.combine(START, datetime.min.time())
     depth = 1.2
     for index in range(HOURS):
-        day = report["daily"][index // 24]
+        hour = (index - 1) % 24
+        day = report["daily"][(index - 1) // 24] if index else report["past_14d_daily"][-1]
         missing = report["resort_id"] == "mock-missing" or (
             report["resort_id"] == "mock-partial" and index % 24 in (0, 1, 9, 10, 11)
         )
-        snow = round((day["snowfall_cm"] or 0) * max(0, math.sin(index / 6)) / 8, 2)
-        rain = round((day["rain_mm"] or 0) * max(0, math.sin(index / 5 + 1)) / 8, 2)
-        depth += snow / 100
+        weight = (1, 2, 3, 4, 3, 2, 1, 0)[hour % 8] / 16
+        snow_block, rain_block = day["snowfall_8h_cm"][hour // 8], day["rain_8h_mm"][hour // 8]
+        snow = None if snow_block is None else snow_block * weight
+        rain = None if rain_block is None else rain_block * weight
+        depth += (snow or 0) / 100
         values = {
             "snowfall": snow,
             "rain": rain,
@@ -137,11 +149,11 @@ def hourly_for(report: dict) -> dict:
             "snow_depth": round(depth, 2),
             "wind_speed_10m": round(15 + 12 * math.sin(index / 8), 1),
             "wind_direction_10m": (index * 13 + 40) % 360,
-            "visibility": round(max(150, 14000 - snow * 1600 - rain * 1100 - 2500 * math.sin(index / 9))),
+            "visibility": round(max(150, 14000 - (snow or 0) * 1600 - (rain or 0) * 1100 - 2500 * math.sin(index / 9))),
         }
         series["time"].append((start + timedelta(hours=index)).isoformat(timespec="minutes"))
         for metric in HOURLY_METRIC_KEYS:
-            series[metric].append(None if missing else values[metric])
+            series[metric].append(None if missing and metric not in ("snowfall", "rain") else values[metric])
     return {
         key: report[key]
         for key in (
@@ -175,6 +187,10 @@ def label_mock_page(path: Path) -> None:
     html = html.replace("<!-- Google tag (gtag.js) -->", "")
     html = html.replace("</head>", '<meta name="robots" content="noindex, nofollow" />\n</head>')
     html = html.replace("CloseSnow · Mountain forecast</title>", "CloseSnow · Mock theme preview</title>")
+    html = html.replace(
+        "window.CLOSESNOW_INITIAL_PAYLOAD =",
+        f'window.CLOSESNOW_PAGE_BOOTSTRAP.previewDate = "{START.isoformat()}";\n    window.CLOSESNOW_INITIAL_PAYLOAD =',
+    )
     html = re.sub(
         r'<div class="report-powered">.*?</div>',
         '<div class="report-powered">Synthetic data · Fixed January 2026 scenarios</div>',

@@ -68,6 +68,8 @@ class DailyForecastRow(TypedDict, total=False):
     date: Optional[str]
     snowfall_cm: Optional[JsonNumber]
     rain_mm: Optional[JsonNumber]
+    snowfall_8h_cm: List[Optional[JsonNumber]]
+    rain_8h_mm: List[Optional[JsonNumber]]
     precipitation_mm: Optional[JsonNumber]
     temperature_max_c: Optional[JsonNumber]
     temperature_min_c: Optional[JsonNumber]

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
+import pytest
 from src.backend.models import ResortLocation
 from src.backend.report_builder import as_float_list, build_daily_rows, build_report, extract_hhmm, safe_sum
 
@@ -43,6 +46,29 @@ def test_extract_hhmm():
     assert extract_hhmm("07:11:59") == "07:11"
     assert extract_hhmm("bad") is None
     assert extract_hhmm(None) is None
+
+
+@pytest.mark.parametrize(("date", "offset", "first_hours"), [("2026-03-08", -7, 7), ("2026-11-01", -6, 9)])
+def test_eight_hour_local_windows_include_midnight_and_preserve_missing_values(date, offset, first_hours):
+    start = datetime.fromisoformat(date)
+    hourly = {
+        "time": [(start + timedelta(hours=i)).isoformat(timespec="minutes") for i in range(26)],
+        "snowfall": [100] + [1] * 25,
+        "rain": [0] * 26,
+    }
+    hourly["rain"][12] = None
+    hourly["snowfall"][first_hours + 16] = 5
+    forecast = {
+        "timezone": "America/Denver",
+        "utc_offset_seconds": offset * 3600,
+        "hourly": hourly,
+        "daily": {"time": [date]},
+    }
+    location = ResortLocation(query="Test", name="Test", latitude=40, longitude=-110, country=None, admin1=None)
+    report = build_report(location, forecast, history=forecast)
+    for row in (report["daily"][0], report["past_14d_daily"][0]):
+        assert row["snowfall_8h_cm"] == [first_hours, 8, 12]
+        assert row["rain_8h_mm"] == [0, None, 0]
 
 
 def test_build_report_contains_totals_and_history():

@@ -307,6 +307,9 @@ def test_async_apis_use_async_transport(monkeypatch):
     assert hourly == {"namespace": "hourly_ecmwf_unified"}
     assert captured["geocode_openmeteo"]["name"] == "Snowbird, UT"
     assert "weather_code" in captured["forecast_ecmwf_unified"]["daily"]
+    assert captured["forecast_ecmwf_unified"]["hourly"] == "snowfall,rain"
+    assert captured["forecast_ecmwf_unified"]["forecast_days"] == open_meteo.FORECAST_DAYS + 1
+    assert captured["history_ecmwf_unified"]["hourly"] == "snowfall,rain"
     assert captured["history_ecmwf_unified"]["past_days"] == open_meteo.HISTORY_DAYS
     assert captured["hourly_ecmwf_unified"]["forecast_days"] == 3
 
