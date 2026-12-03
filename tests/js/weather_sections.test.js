@@ -95,14 +95,18 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
-test("desktop precipitation tabs keep the weekly and daily tables", () => {
-  for (const forecastTab of ["snowfall", "rainfall"]) {
-    const { renderer } = create({ forecastTab, layoutMode: "desktop" });
-    const html = renderer.render(reports);
-    assert.match(html, /data-sticky-leading-cols="4"/);
-    assert.match(html, /class='week-group'>Weekly/);
-    assert.doesNotMatch(html, /class="precip-chart|class="precip-view-toggle"/);
-  }
+test("the daily mean curve levels off at the peak and stops at an incomplete day", () => {
+  const { renderer } = create();
+  const daily = [0, 16, 0, null, 8].map((value, i) => ({
+    date: `2026-09-${12 + i}`,
+    snowfall_8h_cm: [value, value, value],
+  }));
+  const html = renderer.render([{ ...reports[0], daily }]);
+  const paths = Array.from(html.matchAll(/class="precip-mean-line" d="([^"]+)"/g), match => match[1]);
+  assert.equal(paths.length, 3);
+  // At the peak both control points touching the sample have its y coordinate.
+  assert.match(paths[1], /10 4 30 4M30 4 C50 4 /);
+  assert.equal((html.match(/class="precip-mean-dot"/g) || []).length, 4);
 });
 
 test("all unit selectors expose one native keyboard button with a named binary state", () => {
