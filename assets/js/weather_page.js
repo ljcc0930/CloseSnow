@@ -569,6 +569,7 @@ const renderPage = () => {
 };
 
 const _SCROLLABLE_WRAP_SELECTORS = [
+  ".precip-chart-wrap",
   ".compact-grid-mobile-wrap",
   ".snowfall-sticky-wrap.desktop-only",
   ".snowfall-sticky-wrap.mobile-only",
@@ -902,10 +903,14 @@ const bindControls = () => {
       appState.precipReading = day.dataset.readingKey;
       const chart = day.closest(".forecast-section-precip");
       chart.querySelector('.precip-day[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      const previousDetail = chart.querySelector(".precip-detail-row:not([hidden])");
+      if (previousDetail) previousDetail.hidden = true;
       day.closest("tr").querySelector('.precip-day[tabindex="0"]').tabIndex = -1;
       day.tabIndex = 0;
       day.setAttribute("aria-pressed", "true");
-      chart.querySelector(".precip-reading").textContent = day.getAttribute("aria-label");
+      const detail = day.closest("tbody").querySelector(".precip-detail-row");
+      detail.hidden = false;
+      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, day.dataset.amounts.split("|"));
       return;
     }
     const viewButton = event.target.closest(".precip-view-toggle");

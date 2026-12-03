@@ -69,7 +69,8 @@ test("mobile opens on the snowfall chart and can show the original weekly and da
   const { state, renderer } = create({ layoutMode: "compact" });
   const html = renderer.render(reports);
   assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
-  assert.match(html, /data-sticky-leading-cols="1"/);
+  assert.match(html, /<th scope="rowgroup" colspan="22" class="precip-resort-heading">/);
+  assert.equal((html.match(/class="precip-calendar"/g) || []).length, 22);
   assert.match(html, /role="switch" aria-label="Snowfall table view" aria-checked="false"/);
   assert.match(html, /class="precip-daily-mark"[^>]*><span>2\.5<\/span>/);
   assert.doesNotMatch(html, /class="precip-mean-line"/);

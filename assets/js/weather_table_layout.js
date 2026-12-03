@@ -294,12 +294,13 @@
           stickySingleTableLayout.applyFromDom({ root: scope });
         }
         const chart = scope.querySelector(".precip-chart-wrap");
-        if (chart && !chart.dataset.positioned) {
-          const today = chart.querySelector('th[aria-current="date"]').getBoundingClientRect();
+        const todayCell = chart && !chart.dataset.positioned && chart.querySelector('[aria-current="date"]');
+        if (todayCell) {
+          const today = todayCell.getBoundingClientRect();
           const bounds = chart.getBoundingClientRect();
-          if (today.right > bounds.right) {
-            const resortWidth = chart.querySelector(".query-col").getBoundingClientRect().width;
-            chart.scrollLeft += today.left - bounds.left - resortWidth - (chart.clientWidth - resortWidth) / 3;
+          if (isCompactLayout() || today.right > bounds.right) {
+            const leadingWidth = chart.querySelector(".query-col")?.offsetWidth || 0;
+            chart.scrollLeft += today.left - bounds.left - leadingWidth - today.width;
           }
           chart.dataset.positioned = "true";
         }
