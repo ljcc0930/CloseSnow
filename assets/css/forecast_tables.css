@@ -503,6 +503,66 @@ col.col-favorite {
   border-top: 1px solid var(--border);
 }
 
+.temp-range-chart {
+  --label-surface: var(--surface);
+  min-width: calc(var(--date-count) * 38px);
+}
+
+.temp-range-chart .precip-today { --label-surface: var(--accent-soft); }
+
+.temp-range-track {
+  position: relative;
+  height: 78px;
+  margin: 17px 0;
+}
+
+.temp-range-track::before, .temp-freeze-key {
+  border-top: 1px dashed var(--ink-500);
+}
+
+.temp-range-track::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--freezing);
+}
+
+.temp-freeze-key { width: 12px; }
+
+.temp-range-bar, .temp-point {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  border-radius: 2px;
+}
+
+.temp-range-bar {
+  bottom: var(--low);
+  height: max(2px, calc(var(--high) - var(--low)));
+  background: linear-gradient(to top, var(--glacier-500) var(--cold), var(--chart-temp-warm) var(--cold));
+}
+
+.temp-point { height: 2px; background: var(--ink-700); }
+
+.temp-end, .temp-missing {
+  position: absolute;
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding-inline: 2px;
+  background: var(--label-surface);
+  color: var(--ink-800);
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.temp-high { padding-bottom: 2px; font-weight: 650; }
+.temp-low { padding-top: 2px; transform: translateY(100%); }
+.temp-missing { top: 35%; color: var(--ink-500); }
+
 .precip-daily-mark {
   --bar-height: calc(40px * var(--fraction));
   position: relative;

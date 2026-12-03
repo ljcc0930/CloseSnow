@@ -50,6 +50,7 @@
   --heat-hot: #fff2e8;
   --chart-snow: #2563eb;
   --chart-rain: #298453;
+  --chart-temp-warm: #b36824;
   --chart-probability: #7c3aed;
   --chart-depth: #0f766e;
   --chart-wind: #b45309;
@@ -113,6 +114,7 @@
   --heat-hot: #49362d;
   --chart-snow: #82b5ff;
   --chart-rain: #94ccb5;
+  --chart-temp-warm: #efb273;
   --chart-probability: #c1a0ff;
   --chart-depth: #6fd5bf;
   --chart-wind: #efb273;
