@@ -307,6 +307,8 @@ Catalog fields:
 - `name`
 - `display_name`
 - `website`
+- `city` and `address` identify a visitor access point for the ski area
+- `latitude` and `longitude` locate the forecast on the mountain or at a representative lift for multi-area destinations
 - `state`
 - `country`
 - `region`
@@ -316,6 +318,7 @@ Catalog fields:
 
 Notes:
 
+- Visitor locations come from resort operators and the [Ikon destination directory](https://www.ikonpass.com/en/destinations). Lift locations used for the coordinate audit come from [OpenSkiData / OpenSkiMap](https://www.openskidata.org/#license), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), [Skimap.org](https://skimap.org/), [Who's On First](https://whosonfirst.org/) and © [Mapterhorn](https://mapterhorn.com/).
 - Sync tooling manages Ikon/Epic/Indy metadata; independent entries are manually curated
 - Main page filter controls currently expose Ikon/Epic toggles
 - Runtime API/filter scope currently includes resorts that have Epic, Ikon, or independent pass types
@@ -354,7 +357,7 @@ Contract types are defined in `src/contract/weather_payload_v1.py`.
 
 - Base cache path: `.cache/open_meteo_cache.json`
 - Runtime date-suffixed cache: `.cache/open_meteo_cache_YYYY-MM-DD.json`
-- Coordinate cache: `.cache/resort_coordinates.json`
+- Daily and hourly forecasts seed their coordinates from `resorts.yml`. Geocoded locations for custom queries are cached locally in `.cache/runtime_resort_coordinates.json`.
 - Default TTL:
   - Geocode: `720` hours
   - Forecast/hourly: `3` hours
@@ -463,6 +466,10 @@ https://deploy-preview-<pr-number>--<site-name>.netlify.app
 ```
 
 No Netlify token, account id, or site id is required in this repository. App authorization and project ownership remain in Netlify and GitHub settings.
+
+Each PR preview also serves `/device-preview/?view=desktop` (1280px) and `/device-preview/?view=mobile` (up to 390px). These pages open the existing site in a sized viewport. Add `&data=mock` for the synthetic weather scenarios or `&pr=NUMBER` to review another Netlify deploy preview of this project.
+
+After Netlify successfully deploys the current PR commit, GitHub Actions maintains a separate PR comment with desktop and mobile links for both the current forecast and mock weather. The links follow the latest preview for that PR.
 
 ### Day/Night visual QA
 
