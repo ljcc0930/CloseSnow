@@ -340,10 +340,23 @@ col.col-favorite {
   border-block: 1px solid var(--border);
 }
 
+.precip-chart-track {
+  min-width: calc(var(--date-count) * 30px);
+}
+
+.precip-chart-group {
+  /* Let the browser skip distant resorts while reserving space for their header and bars. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 128px;
+}
+
+.precip-chart-group + .precip-chart-group {
+  border-top: 1px solid var(--border);
+}
+
 .precip-chart {
   table-layout: fixed;
   width: 100%;
-  min-width: calc(var(--date-count) * 30px);
 }
 
 .precip-chart-snow {
@@ -361,10 +374,6 @@ col.col-favorite {
 }
 
 .precip-chart tbody tr:hover td { box-shadow: none; }
-
-.precip-chart tbody + tbody > tr:first-child > * {
-  border-top: 1px solid var(--border);
-}
 
 .precip-weekday, .precip-date {
   display: block;

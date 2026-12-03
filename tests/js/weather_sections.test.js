@@ -95,6 +95,21 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
+test("mobile precipitation charts share one horizontal scroller across independently rendered resorts", () => {
+  const pair = [...reports, { ...reports[0], resort_id: "second", query: "Second Mountain" }];
+  for (const forecastTab of ["snowfall", "rainfall"]) {
+    const { renderer } = create({ layoutMode: "compact", forecastTab });
+    const html = renderer.render(pair);
+    assert.equal((html.match(/class="precip-chart-wrap"/g) || []).length, 1);
+    const groups = [...html.matchAll(/class="precip-chart-group">([\s\S]*?)<\/table>/g)];
+    assert.equal(groups.length, pair.length);
+    for (const [, group] of groups) {
+      assert.equal((group.match(/class="precip-resort-heading"/g) || []).length, 1);
+      assert.equal((group.match(/class="precip-day"/g) || []).length, 22);
+    }
+  }
+});
+
 test("desktop precipitation tabs keep the weekly and daily tables", () => {
   for (const forecastTab of ["snowfall", "rainfall"]) {
     const { renderer } = create({ forecastTab, layoutMode: "desktop" });
