@@ -125,6 +125,21 @@ test("desktop charts center each day's three bars and leave a wider gap between 
   assert.ok(innerGap > 0 && innerGap < first.width && innerGap < rightMargin);
 });
 
+test("mobile precipitation charts share one horizontal scroller across independently rendered resorts", () => {
+  const pair = [...reports, { ...reports[0], resort_id: "second", query: "Second Mountain" }];
+  for (const forecastTab of ["snowfall", "rainfall"]) {
+    const { renderer } = create({ layoutMode: "compact", forecastTab });
+    const html = renderer.render(pair);
+    assert.equal((html.match(/class="precip-chart-wrap"/g) || []).length, 1);
+    const groups = [...html.matchAll(/class="precip-chart-group">([\s\S]*?)<\/table>/g)];
+    assert.equal(groups.length, pair.length);
+    for (const [, group] of groups) {
+      assert.equal((group.match(/class="precip-resort-heading"/g) || []).length, 1);
+      assert.equal((group.match(/class="precip-day"/g) || []).length, 22);
+    }
+  }
+});
+
 test("all unit selectors expose one native keyboard button with a named binary state", () => {
   for (const forecastTab of ["summary", "snowfall", "rainfall", "temperature", "daylight"]) {
     for (const mode of ["metric", "imperial"]) {

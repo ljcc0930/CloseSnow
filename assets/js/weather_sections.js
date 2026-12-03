@@ -314,7 +314,7 @@
       const headers = dates.map(({ date, offset }, index) => `<th scope="col" aria-label="${date}"${offset === 0 ? ' class="precip-today" aria-current="date"' : ""}>${calendar[index]}</th>`).join("");
       const colCount = dates.length + (compact ? 0 : 1);
       const y = value => 68 - (maximum > 0 ? value / maximum * 64 : 0);
-      const chartRows = rows.map(({ report, days }) => {
+      const chartBodies = rows.map(({ report, days }) => {
         const curves = showTotals ? [] : _precipMeanCurves(days, y);
         const name = report.resort_id || _displayName(report);
         const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
@@ -348,11 +348,22 @@
           <tr class="precip-detail-row"${reading ? "" : " hidden"}><td colspan="${colCount}">
             <dl class="precip-pinned precip-reading" aria-live="polite">${reading}</dl>
           </td></tr></tbody>`;
-      }).join("");
+      });
+      if (!chartBodies.length) chartBodies.push(`<tbody>${_emptyStateRow(colCount, emptyMessage)}</tbody>`);
       const legend = PRECIP_PERIODS.map((period, index) => `<span><i class="precip-band band-${index}"></i>${period}</span>`).join("");
       const favoriteAll = _favoriteAllButtonHtml(reports);
-      const tableHead = compact ? "" : `<thead><tr>${_precipResortHeadHtml(favoriteAll, 2)}
-        <th colspan="7" class="precip-period">Past 7 days</th><th colspan="15" class="precip-period">Forecast</th></tr><tr>${headers}</tr></thead>`;
+      const chart = compact
+        ? `<div class="precip-chart-track" style="--date-count:${dates.length}">
+            ${chartBodies.map(body => `<div class="precip-chart-group">
+              <table class="precip-chart precip-chart-${kind}">${body}</table>
+            </div>`).join("")}
+          </div>`
+        : `<table class="precip-chart precip-chart-${kind} precip-chart-desktop" style="--date-count:${dates.length}">
+            <colgroup><col class="col-query">${"<col>".repeat(dates.length)}</colgroup>
+            <thead><tr>${_precipResortHeadHtml(favoriteAll, 2)}
+              <th colspan="7" class="precip-period">Past 7 days</th><th colspan="15" class="precip-period">Forecast</th></tr><tr>${headers}</tr></thead>
+            ${chartBodies.join("")}
+          </table>`;
       return `<div class="precip-legend precip-chart-${kind}">
           <strong>${_escapeHtml(range)}</strong>
           ${showTotals ? `<span>Daily total (${unit})</span>` : `<span>Local time</span>${legend}<span><i class="precip-line-key"></i>Mean per 8h</span>
@@ -360,10 +371,7 @@
           ${compact ? favoriteAll : ""}
         </div>
         <div class="precip-chart-wrap" tabindex="0" role="region" aria-label="${title} chart by resort">
-          <table class="precip-chart precip-chart-${kind}" style="--date-count:${dates.length}">
-            <colgroup>${compact ? "" : '<col class="col-query">'}${"<col>".repeat(dates.length)}</colgroup>
-            ${tableHead}${chartRows || `<tbody>${_emptyStateRow(colCount, emptyMessage)}</tbody>`}
-          </table>
+          ${chart}
         </div>`;
     };
 

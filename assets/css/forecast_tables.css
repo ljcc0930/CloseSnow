@@ -341,12 +341,29 @@ col.col-favorite {
   border-block: 1px solid var(--border);
 }
 
+.precip-chart-track {
+  min-width: calc(var(--date-count) * 30px);
+}
+
+.precip-chart-group {
+  /* Let the browser skip distant resorts while reserving space for their header and bars. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 128px;
+}
+
+.precip-chart-group + .precip-chart-group {
+  border-top: 1px solid var(--border);
+}
+
 .precip-chart {
   --min-date-width: 35px;
   --resort-width: 198px;
   --plot-height: 76px;
   table-layout: fixed;
   width: 100%;
+}
+
+.precip-chart-desktop {
   min-width: calc(var(--resort-width) + var(--date-count) * var(--min-date-width));
 }
 
@@ -570,11 +587,6 @@ body.mobile-simple .precip-reading > div:first-child {
 }
 
 body.mobile-simple .precip-chart-wrap { max-height: none; }
-
-body.mobile-simple .precip-chart {
-  --min-date-width: 30px;
-  --resort-width: 0px;
-}
 
 .precip-chart .precip-resort-heading { padding: 0; }
 
