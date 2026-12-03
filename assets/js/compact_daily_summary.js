@@ -93,18 +93,25 @@
     const lowTemp = _formatCompactTempValue(day?.temperature_min_c, unitMode);
     const snowValue = _formatCompactSnowValue(day?.snowfall_cm, unitMode);
     const rainValue = _formatCompactRainValue(day?.rain_mm, unitMode);
+    const tempLabelClass = options.showUnits ? "compact-temp-label" : "sr-only";
+    const unit = (kind, raw) => {
+      if (!options.showUnits || _asFiniteNumber(raw) === null) return "";
+      if (kind === "temp") return "°";
+      const label = unitMode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
+      return `<small data-compact-unit-label="${kind}">${label}</small>`;
+    };
     return `
       <div class="compact-day-card">
         <div class="compact-row compact-row-primary">
           <div class="compact-weather" title="${_escapeHtml(window.CloseSnowWeatherCode?.descriptionForWeatherCode?.(weatherCode) || "Weather unavailable")}">${weatherEmoji}</div>
           <div class="compact-temp-stack">
-            <div class="compact-temp-high">${_compactValueSpan("temp", day?.temperature_max_c, highTemp)}</div>
-            <div class="compact-temp-low">${_compactValueSpan("temp", day?.temperature_min_c, lowTemp)}</div>
+            <div class="compact-temp-high"><span class="${tempLabelClass}">High </span>${_compactValueSpan("temp", day?.temperature_max_c, highTemp)}${unit("temp", day?.temperature_max_c)}</div>
+            <div class="compact-temp-low"><span class="${tempLabelClass}">Low </span>${_compactValueSpan("temp", day?.temperature_min_c, lowTemp)}${unit("temp", day?.temperature_min_c)}</div>
           </div>
         </div>
         <div class="compact-row compact-row-secondary">
-          <div class="compact-pair compact-snow"><span class="compact-pair-icon">❄</span>${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}</div>
-          <div class="compact-pair compact-rain"><span class="compact-pair-icon">☔</span>${_compactValueSpan("rain", day?.rain_mm, rainValue)}</div>
+          <div class="compact-pair compact-snow"><span class="sr-only">Snow </span><span class="compact-pair-icon" aria-hidden="true">❄</span>${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}${unit("snow", day?.snowfall_cm)}</div>
+          <div class="compact-pair compact-rain"><span class="sr-only">Rain </span><span class="compact-pair-icon" aria-hidden="true">☔</span>${_compactValueSpan("rain", day?.rain_mm, rainValue)}${unit("rain", day?.rain_mm)}</div>
         </div>
       </div>`;
   };
@@ -118,7 +125,7 @@
     );
     if (!days.length) return `<p class='daily-summary-empty'>${_escapeHtml(emptyText)}</p>`;
     return `
-      <div class="resort-daily-summary-wrap">
+      <div class="resort-daily-summary-wrap" tabindex="0" role="region" aria-label="Daily weather timeline">
         <table class="resort-daily-summary-table">
           <colgroup>${days.map(() => "<col class='col-compact-day'>").join("")}</colgroup>
           <thead><tr>${days.map((day, index) => {

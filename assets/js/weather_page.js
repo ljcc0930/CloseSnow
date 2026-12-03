@@ -460,7 +460,7 @@ const renderSunTimeValues = () => {
 };
 
 const renderUnitValues = (kind, mode) => {
-  document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
+  document.querySelectorAll(`[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
     cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { showTrace: appState.layoutMode === "compact" });
@@ -570,11 +570,10 @@ const renderPage = () => {
 
 const _SCROLLABLE_WRAP_SELECTORS = [
   ".precip-chart-wrap",
+  ".mobile-forecast-wrap",
   ".compact-grid-mobile-wrap",
   ".snowfall-sticky-wrap.desktop-only",
-  ".snowfall-sticky-wrap.mobile-only",
   ".rain-sticky-wrap.desktop-only",
-  ".rain-sticky-wrap.mobile-only",
   ".temperature-sticky-wrap",
   ".weather-table-wrap",
   ".sun-single-wrap",

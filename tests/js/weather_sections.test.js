@@ -141,3 +141,30 @@ test("all unit selectors expose one native keyboard button with a named binary s
     }
   }
 });
+
+test("phone tables share a multi-day calendar and group rows by resort", () => {
+  const shifted = { ...reports[0], resort_id: "later", daily: [{ date: "2026-09-13", snowfall_cm: 7 }] };
+  const { renderer, state } = create({ layoutMode: "compact", precipView: "table" });
+  for (const { key } of sections.FORECAST_TABS) {
+    state.forecastTab = key;
+    const html = renderer.render([...reports, shifted]);
+    assert.equal((html.match(/class="mobile-forecast-wrap"/g) || []).length, 1, key);
+    assert.equal((html.match(/scope="rowgroup"/g) || []).length, 2, key);
+    assert.match(html, /--days:2/);
+    assert.match(html, /aria-current="date"/);
+  }
+  state.forecastTab = "snowfall";
+  const html = renderer.render([...reports, shifted]);
+  assert.match(html, /<td[^>]+data-metric-value='2.500000'[^>]*>2.5<\/td><td>—<\/td>/);
+  assert.match(html, /<td>—<\/td><td[^>]+data-metric-value='7.000000'/);
+  assert.match(html, /class="mobile-week-totals"/);
+  assert.match(renderer.render([], "No favorites."), /class="mobile-table-empty">No favorites\./);
+});
+
+test("one undated forecast still compares high and low and distinguishes zero from missing", () => {
+  const { renderer } = create({ layoutMode: "compact", forecastTab: "temperature", payload: { forecast_days: 1 } });
+  const html = renderer.render([{ ...reports[0], daily: [{ temperature_max_c: 0 }] }]);
+  assert.match(html, />Day 1<\/th>/);
+  assert.match(html, />High<\/th><td[^>]+data-metric-value='0.000000'/);
+  assert.match(html, />Low<\/th><td>—<\/td>/);
+});
