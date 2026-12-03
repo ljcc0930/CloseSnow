@@ -21,10 +21,11 @@ from src.backend.services.resort_selection_service import (
     apply_catalog_filters,
     available_filters,
     build_empty_payload,
+    catalog_filter_metadata,
     catalog_item_with_display_name,
     load_supported_resort_catalog,
+    parse_catalog_filters,
     select_resorts_from_query,
-    split_query_values,
 )
 from src.shared.cli_options import add_cache_runtime_options, add_server_bind_options
 from src.shared.config import DEFAULT_RESORTS_FILE
@@ -106,34 +107,20 @@ def make_handler(
                 self._write_json(200, result)
                 return
             if parsed.path == "/api/resorts":
-                search_text = (qs.get("search", [""])[0] or "").strip()
                 try:
                     catalog = load_supported_resort_catalog(DEFAULT_RESORTS_FILE)
                 except Exception as exc:
                     self._write_json(500, {"error": f"Failed to load resort catalog: {exc}"})
                     return
-                pass_types = split_query_values(qs.get("pass_type", []))
-                region = (qs.get("region", [""])[0] or "").strip().lower()
-                subregions = split_query_values(qs.get("subregion", []))
-                countries = split_query_values(qs.get("country", []), to_upper=True)
-                items = apply_catalog_filters(
-                    catalog,
-                    pass_types=pass_types,
-                    region=region,
-                    subregions=subregions,
-                    countries=countries,
-                    search=search_text,
-                )
+                filters = parse_catalog_filters(qs)
+                items = apply_catalog_filters(catalog, **filters)
                 self._write_json(
                     200,
                     {
                         "source_file": DEFAULT_RESORTS_FILE,
-                        "search": search_text,
+                        "search": filters["search"],
                         "applied_filters": {
-                            "pass_type": pass_types,
-                            "region": region,
-                            "subregion": subregions,
-                            "country": countries,
+                            **catalog_filter_metadata(filters),
                             "search_all": True,
                             "include_default": False,
                             "include_all": False,

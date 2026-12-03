@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, TypedDict
 
 from src.backend.compute.payload_metadata import build_payload_metadata
 from src.backend.constants import API_RETRY_TIMES
@@ -19,8 +19,34 @@ def split_query_values(values: List[str], *, to_upper: bool = False) -> List[str
             val = part.strip().upper() if to_upper else part.strip().lower()
             if val:
                 out.append(val)
-    seen = set()
-    return [x for x in out if not (x in seen or seen.add(x))]
+    return list(dict.fromkeys(out))
+
+
+class CatalogFilterParams(TypedDict):
+    pass_types: List[str]
+    region: str
+    subregions: List[str]
+    countries: List[str]
+    search: str
+
+
+def parse_catalog_filters(qs: dict) -> CatalogFilterParams:
+    return {
+        "pass_types": split_query_values(qs.get("pass_type", [])),
+        "region": (qs.get("region", [""])[0] or "").strip().lower(),
+        "subregions": split_query_values(qs.get("subregion", [])),
+        "countries": split_query_values(qs.get("country", []), to_upper=True),
+        "search": (qs.get("search", [""])[0] or "").strip(),
+    }
+
+
+def catalog_filter_metadata(filters: CatalogFilterParams) -> dict:
+    return {
+        "pass_type": filters["pass_types"],
+        "region": filters["region"],
+        "subregion": filters["subregions"],
+        "country": filters["countries"],
+    }
 
 
 def to_bool_flag(raw: str) -> bool:
@@ -139,22 +165,13 @@ def default_applied_filters() -> Dict[str, object]:
 
 def select_resorts_from_query(qs: dict) -> tuple[List[str], str, dict, dict, bool]:
     resorts = [x.strip() for x in qs.get("resort", []) if x.strip()]
-    pass_types = split_query_values(qs.get("pass_type", []))
-    region = (qs.get("region", [""])[0] or "").strip().lower()
-    subregions = split_query_values(qs.get("subregion", []))
-    countries = split_query_values(qs.get("country", []), to_upper=True)
-    search_text = (qs.get("search", [""])[0] or "").strip()
-    has_search_all = "search_all" in qs
-    search_all = to_bool_flag((qs.get("search_all", [""])[0] or "")) if has_search_all else True
-    has_include_default = "include_default" in qs
-    include_default = to_bool_flag((qs.get("include_default", [""])[0] or "")) if has_include_default else False
-    include_all = to_bool_flag((qs.get("include_all", [""])[0] or ""))
+    filters = parse_catalog_filters(qs)
+    search_all = to_bool_flag(qs.get("search_all", ["1"])[0])
+    include_default = to_bool_flag(qs.get("include_default", [""])[0])
+    include_all = to_bool_flag(qs.get("include_all", [""])[0])
     applied = {
-        "pass_type": pass_types,
-        "region": region,
-        "subregion": subregions,
-        "country": countries,
-        "search": search_text,
+        **catalog_filter_metadata(filters),
+        "search": filters["search"],
         "search_all": search_all,
         "include_default": include_default,
         "include_all": include_all,
@@ -162,54 +179,23 @@ def select_resorts_from_query(qs: dict) -> tuple[List[str], str, dict, dict, boo
 
     catalog = load_supported_resort_catalog(DEFAULT_RESORTS_FILE)
     available = available_filters(catalog)
-    has_filters = bool(
-        pass_types
-        or region
-        or subregions
-        or countries
-        or search_text
-        or include_all
-        or has_include_default
-        or has_search_all
-    )
-    if not has_filters:
-        applied["search_all"] = True
+    has_scope = include_all or "include_default" in qs or "search_all" in qs
+    if not has_scope and not any(filters.values()):
         applied["include_default"] = not bool(resorts)
-        applied["include_all"] = False
         resorts_file = "" if resorts else DEFAULT_RESORTS_FILE
         return resorts, resorts_file, applied, available, False
 
-    if search_text and search_all:
-        # Search-all mode ignores pass/region/country/default scope and searches full supported catalog.
-        filtered_catalog = search_resort_catalog(catalog, search_text)
-    elif include_default:
-        default_catalog = [item for item in catalog if bool(item.get("default_enabled", False))]
-        filtered_catalog = apply_catalog_filters(
-            default_catalog,
-            pass_types=pass_types,
-            region=region,
-            subregions=subregions,
-            countries=countries,
-            search=search_text,
-        )
-    elif include_all and not (pass_types or region or subregions or countries or search_text):
-        filtered_catalog = list(catalog)
+    if filters["search"] and search_all:
+        filtered_catalog = search_resort_catalog(catalog, filters["search"])
     else:
-        filtered_catalog = apply_catalog_filters(
-            catalog,
-            pass_types=pass_types,
-            region=region,
-            subregions=subregions,
-            countries=countries,
-            search=search_text,
-        )
+        if include_default:
+            catalog = [item for item in catalog if item.get("default_enabled")]
+        filtered_catalog = apply_catalog_filters(catalog, **filters)
 
-    allowed_queries = {
-        str(item.get("query", "")).strip() for item in filtered_catalog if str(item.get("query", "")).strip()
-    }
+    selected = [str(item.get("query", "")).strip() for item in filtered_catalog]
     if resorts:
+        allowed_queries = set(selected)
         selected = [r for r in resorts if r in allowed_queries]
     else:
-        selected = [str(item["query"]).strip() for item in filtered_catalog if str(item.get("query", "")).strip()]
-    no_match = len(selected) == 0
-    return selected, "", applied, available, no_match
+        selected = [query for query in selected if query]
+    return selected, "", applied, available, not selected
