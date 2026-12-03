@@ -28,7 +28,6 @@ env/
 *.xlsx
 *.html
 site/
-!.cache/resort_coordinates.json
 !src/web/templates/*.html
 
 # Large local temp files

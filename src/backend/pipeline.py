@@ -12,7 +12,6 @@ from src.backend.compute import run_pipeline_async as _run_pipeline_async
 from src.backend.constants import (
     API_RETRY_TIMES,
     COORDINATES_CACHE_FILE,
-    CURATED_COORDINATES_CACHE_FILE,
     DEFAULT_FORECAST_CACHE_HOURS,
     DEFAULT_GEOCODE_CACHE_HOURS,
     DEFAULT_MAX_WORKERS,
@@ -24,7 +23,6 @@ from src.backend.constants import (
 from src.backend.export.payload_exporter import export_payload_artifacts
 from src.backend.io import (
     seed_coordinate_cache_from_catalog,
-    seed_coordinate_cache_from_coordinate_cache_file,
     seed_coordinate_cache_from_unified,
 )
 from src.backend.resort_catalog import load_resort_catalog, read_resort_queries
@@ -158,12 +156,11 @@ def compute_pipeline_payload_for_request(request: WeatherPayloadBuildRequest) ->
     cache_path = dated_cache_path(runtime.cache_file)
     cache = JsonCache(cache_path)
     coord_cache = ResortCoordinateCache(COORDINATES_CACHE_FILE)
-    seed_coordinate_cache_from_coordinate_cache_file(coord_cache, CURATED_COORDINATES_CACHE_FILE)
     seed_coordinate_cache_from_unified(coord_cache, DEFAULT_UNIFIED_PAYLOAD_FILE)
     if request.output_json != DEFAULT_UNIFIED_PAYLOAD_FILE:
         seed_coordinate_cache_from_unified(coord_cache, request.output_json)
     seed_coordinate_cache_from_catalog(coord_cache, DEFAULT_RESORTS_FILE)
-    if request.resorts_file:
+    if request.resorts_file and request.resorts_file != DEFAULT_RESORTS_FILE:
         seed_coordinate_cache_from_catalog(coord_cache, request.resorts_file)
     geocode_ttl = runtime.geocode_cache_hours * 3600
     forecast_ttl = runtime.forecast_cache_hours * 3600
