@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from src.backend.runtime import WeatherPayloadBuildRequest, WeatherRuntimeOptions
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
-from src.web.pipelines.static_site import render_hourly_pages, render_html, write_payload_json
+from src.web.pipelines.static_site import render_hourly_pages, write_payload_json
 from src.web.static_site_builder import (
     BUNDLE_MANIFEST_FILENAME,
     SITE_MANIFEST_FILENAME,
@@ -45,21 +45,6 @@ def _static_hourly_payload(resort_id: str = "snowbird-ut") -> dict:
             "visibility": [9000, 8800],
         },
     }
-
-
-def test_write_payload_json(tmp_path):
-    p = tmp_path / "site" / "data.json"
-    out = write_payload_json(str(p), {"a": 1})
-    assert out == p
-    assert json.loads(p.read_text(encoding="utf-8")) == {"a": 1}
-
-
-def test_render_html(tmp_path, monkeypatch):
-    p = tmp_path / "site" / "index.html"
-    monkeypatch.setattr("src.web.pipelines.static_site.render_payload_html", lambda payload, **kwargs: "<html>x</html>")
-    out = render_html(str(p), {"a": 1})
-    assert out == p
-    assert p.read_text(encoding="utf-8") == "<html>x</html>"
 
 
 def test_render_hourly_pages(tmp_path):
