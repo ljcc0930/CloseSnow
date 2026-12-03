@@ -300,6 +300,8 @@ This keeps static and dynamic page behavior aligned.
 
 Default source is `resorts.yml` (JSON-compatible list format). The old repo-root `resorts.txt` sample file is no longer part of the workflow; if needed, pass any custom plain-text file explicitly via `--resorts-file`.
 
+The 2026–27 catalog covers lift access on the full Ikon and Epic passes, including limited-day partners. Ikon Bonus Mountains can be found by searching for `Ikon Bonus Mountain`. Some destinations cover several ski areas. For example, Hakuba Valley uses Happo-One as its forecast point, while Boston Mills and Brandywine each have a forecast. Check the pass operator for dates, reservations, and lodging requirements. [Ikon Pass access](https://www.ikonpass.com/en/shop-passes/ikon-pass) · [Ikon Bonus Mountains](https://www.ikonpass.com/en/bonus-mountain-program) · [Epic Pass access](https://www.epicpass.com/pass-results/college.aspx) · [Epic partner terms](https://www.epicpass.com/regions/partner-resorts.aspx)
+
 Catalog fields:
 
 - `resort_id`
@@ -383,7 +385,7 @@ The sync script:
 - Pulls Ikon/Epic/Indy source lists
 - Merges into existing catalog (preserving `default_enabled`)
 - Validates catalog schema and pass coverage
-- Checks Ikon destination coverage against `https://www.ikonpass.com/en/destinations` (can be skipped)
+- Checks the Ikon destination directory (can be skipped). For a seasonal roster update, also compare both full-pass access lists and Ikon Bonus Mountains linked above. The sync sources can omit partners and retain past affiliations.
 
 ## Testing
 
