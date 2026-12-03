@@ -210,7 +210,7 @@ def test_bulk_hourly_payloads_share_catalog_cache_and_airports(monkeypatch, tmp_
     )
 
     payloads = build_hourly_payloads_for_resorts(
-        resort_ids=["snowbird-ut", "missing-id", "alta-ut"],
+        resort_ids=iter([" snowbird-ut ", "missing-id", "alta-ut", "snowbird-ut", "", "missing-id"]),
         hours=2,
         cache_file=".cache/open_meteo_cache.json",
         geocode_cache_hours=720,
@@ -219,7 +219,7 @@ def test_bulk_hourly_payloads_share_catalog_cache_and_airports(monkeypatch, tmp_
         api_retries=5,
     )
 
-    assert sorted(payloads) == ["alta-ut", "missing-id", "snowbird-ut"]
+    assert list(payloads) == ["snowbird-ut", "missing-id", "alta-ut"]
     assert payloads["missing-id"] is None
     assert payloads["snowbird-ut"]["hours"] == 2
     assert payloads["snowbird-ut"]["hourly"]["time"] == ["2026-03-04T00:00", "2026-03-04T01:00"]
