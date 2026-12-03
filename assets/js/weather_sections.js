@@ -177,6 +177,7 @@
     };
 
     const calendarMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const calendarWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
 
     const _mobileForecastTable = (reports, emptyMessage, rowDefs, groupTotals = () => "") => {
       if (!reports.length) return `<p class="mobile-table-empty">${_escapeHtml(emptyMessage)}</p>`;
@@ -193,10 +194,14 @@
       const now = new Date();
       const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
       const headings = calendar.map((date, index) => {
-        const heading = date ? _formatDayLabel(date) : `Day ${index + 1}`;
+        if (!date) return `<th scope="col">Day ${index + 1}</th>`;
+        const day = new Date(date);
+        const weekday = calendarWeekday.format(day);
+        const monthDay = calendarMonthDay.format(day);
         const current = date === today;
-        const text = current ? `<span class="day-label-date">Today</span><span class="day-label-weekday">${heading.split(" ")[0]}</span>` : _dayLabelHtml(heading);
-        return `<th scope="col"${current ? ' aria-current="date"' : ""}>${text}</th>`;
+        return `<th scope="col" aria-label="${weekday}, ${monthDay}"${current ? ' aria-current="date"' : ""}>
+          <span class="day-label-weekday">${current ? "Today" : weekday}</span>
+          <time datetime="${date}">${day.getUTCDate() === 1 ? monthDay : day.getUTCDate()}</time></th>`;
       }).join("");
       const paired = rowDefs.length > 1;
       const span = calendar.length + (paired ? 1 : 0);
@@ -207,7 +212,8 @@
         const rows = rowDefs.map(({ label, cell }) => `<tr>${paired ? `<th scope="row" class="mobile-metric-label">${label}</th>` : ""}${days.map(day => cell(day)).join("")}</tr>`).join("");
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${span}" class="mobile-resort-heading"><div class="mobile-resort-line">
-            <span class="mobile-resort-name">${_resortLinkHtml(report)}</span>${groupTotals(report)}${_favoriteButtonHtml(report)}
+            <div class="mobile-resort-info"><span class="mobile-resort-name">${_resortLinkHtml(report)}</span>${groupTotals(report)}</div>
+            ${_favoriteButtonHtml(report)}
           </div></th></tr>${rows}
         </tbody>`;
       }).join("");
@@ -272,7 +278,7 @@
         };
         const totals = report => {
           const amount = value => _metricHtml(value, kind, "", "", { tag: "b", missing: "—" });
-          return `<span class="mobile-week-totals"><span>Wk 1 ${amount(options.week1(report))}</span><span>Wk 2 ${amount(options.week2(report))}</span></span>`;
+          return `<span class="mobile-week-totals"><span>Week 1 ${amount(options.week1(report))}</span><span>Week 2 ${amount(options.week2(report))}</span></span>`;
         };
         return _mobileForecastTable(reports, emptyMessage, [{ cell: daily }], totals);
       }

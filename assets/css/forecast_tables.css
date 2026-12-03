@@ -663,6 +663,7 @@ body.mobile-simple .mobile-only {
   justify-content: space-between;
   color: var(--ink-700);
   font-size: 12px;
+  font-weight: 550;
 }
 
 .mobile-forecast-tools .favorite-btn, .mobile-resort-line .favorite-btn {
@@ -675,8 +676,7 @@ body.mobile-simple .mobile-only {
   container-type: inline-size;
   overflow: auto;
   max-height: min(72svh, 640px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-block: 1px solid var(--border);
   scrollbar-width: thin;
 }
 
@@ -691,31 +691,74 @@ body.mobile-simple .mobile-only {
 .forecast-section-weather .mobile-forecast-table { --day-width: 66px; }
 
 .mobile-forecast-table th, .mobile-forecast-table td {
-  padding: 5px 3px;
+  padding: 6px 3px;
+  border: 0;
   text-align: center;
-  font-size: 13px;
-  line-height: 17px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.mobile-forecast-table tbody tr:hover td {
+  box-shadow: none;
+}
+
+.mobile-forecast-table td[data-kind], .mobile-forecast-table .compact-day-cell {
+  outline: 2px solid var(--surface);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.mobile-forecast-table td[data-kind],
+.mobile-forecast-table td[data-sun-time-raw] {
+  color: var(--ink-950);
+  font-weight: 550;
+}
+
+.forecast-section-precip .mobile-forecast-table td[data-metric-value="0.000000"] {
+  color: var(--ink-500);
+  font-weight: 400;
 }
 
 .mobile-forecast-table thead th {
   position: sticky;
   top: 0;
   z-index: 3;
-  color: var(--ink-700);
+  padding-block: 6px;
+  color: var(--ink-950);
   background: var(--surface-soft);
-  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-forecast-table .day-label-weekday {
+  color: var(--ink-700);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.mobile-forecast-table thead time {
+  display: block;
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 650;
 }
 
 .mobile-forecast-table thead [aria-current="date"] {
   color: var(--glacier-600);
   background: var(--today-heading);
-  box-shadow: inset 0 2px var(--glacier-500);
+  box-shadow: inset 0 -2px var(--glacier-500);
+}
+
+.mobile-forecast-table [aria-current="date"] .day-label-weekday {
+  color: inherit;
 }
 
 .mobile-forecast-table .mobile-resort-heading {
   padding: 0;
-  border-block: 1px solid var(--border);
-  background: var(--surface-soft);
+  background: var(--surface);
+}
+
+.mobile-forecast-table tbody + tbody .mobile-resort-heading {
+  border-top: 1px solid var(--border);
 }
 
 .mobile-resort-line {
@@ -723,42 +766,65 @@ body.mobile-simple .mobile-only {
   left: 0;
   width: 100cqi;
   max-width: 100%;
-  min-height: 36px;
-  padding-left: 8px;
+  min-height: 40px;
+  padding: 4px 0 2px 6px;
   text-align: left;
 }
 
-.mobile-resort-name {
+.mobile-resort-info {
+  position: relative;
+  display: grid;
+  align-content: center;
   flex: 1;
   min-width: 0;
+  min-height: 36px;
+}
+
+.mobile-resort-name {
+  display: block;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  color: var(--ink-950);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
 }
 
 .mobile-resort-name .resort-link {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  color: var(--ink-950);
+  display: block;
+  padding-block: 2px;
+  color: inherit;
   text-decoration: none;
 }
 
 .mobile-resort-name .resort-link:hover { text-decoration: underline; }
 
+.mobile-resort-name .resort-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 .mobile-week-totals {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 8px;
-  max-width: 44%;
-  color: var(--ink-500);
-  font-size: 11px;
-  font-weight: 500;
+  align-items: baseline;
+  gap: 3px 12px;
+  color: var(--ink-700);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 400;
+}
+
+.mobile-week-totals > span + span {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
 }
 
 .mobile-week-totals b {
-  color: var(--ink-800);
-  font-size: 12px;
+  margin-left: 2px;
+  color: var(--ink-900);
+  font-weight: 650;
 }
 
 .mobile-metric-col { width: var(--label-width); }
@@ -767,12 +833,12 @@ body.mobile-simple .mobile-only {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--surface-soft);
+  background: var(--surface);
   font-size: 11px;
   color: var(--ink-700);
 }
 
-.mobile-forecast-table thead .mobile-metric-label { z-index: 4; }
+.mobile-forecast-table thead .mobile-metric-label { z-index: 4; background: var(--surface-soft); }
 
 .mobile-forecast-table .mobile-condition {
   white-space: normal;
@@ -790,7 +856,7 @@ body.mobile-simple .mobile-only {
 
 .mobile-forecast-table .compact-day-cell {
   height: auto;
-  padding: 5px;
+  padding: 7px 6px;
 }
 
 .mobile-forecast-table .compact-day-card { gap: 4px; }
@@ -803,9 +869,9 @@ body.mobile-simple .mobile-only {
 }
 
 .mobile-forecast-table .compact-temp-label {
-  padding-right: 2px;
+  padding-right: 3px;
   color: var(--heat-ink-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 400;
 }
 
@@ -820,7 +886,7 @@ body.mobile-simple .mobile-only {
   flex-direction: row;
   font-size: 11px;
 }
-.mobile-forecast-table .compact-pair-icon { width: 16px; text-align: center; }
+.mobile-forecast-table .compact-pair-label { font-size: 10px; }
 .mobile-forecast-table .compact-pair-value { margin-left: auto; }
 .mobile-forecast-table .compact-pair small { font-size: 10px; }
 
@@ -840,6 +906,26 @@ body.mobile-simple .mobile-only {
 body.mobile-simple .forecast-section .unit-toggle { min-height: 38px; align-items: center; }
 body.mobile-simple .precip-view-toggle { min-height: 38px; }
 body.mobile-simple .forecast-section .section-header { margin-bottom: 4px; }
+
+body.mobile-simple .forecast-section .unit-toggle::before {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+body.mobile-simple .forecast-section .unit-toggle-option.is-active {
+  color: var(--glacier-600);
+}
+
+body.mobile-simple .precip-view-toggle[aria-checked="true"] span:last-child,
+body.mobile-simple .precip-view-toggle[aria-checked="false"] span:first-child {
+  color: var(--ink-950);
+  background: var(--surface);
+}
+
+body.mobile-simple .forecast-section h2 {
+  font-size: 18px;
+  line-height: 1.2;
+}
 
 .empty-state-cell {
   padding: 36px 20px;

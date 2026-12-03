@@ -94,6 +94,9 @@
     const snowValue = _formatCompactSnowValue(day?.snowfall_cm, unitMode);
     const rainValue = _formatCompactRainValue(day?.rain_mm, unitMode);
     const tempLabelClass = options.showUnits ? "compact-temp-label" : "sr-only";
+    const precipLabel = (label, icon) => options.showUnits
+      ? `<span class="compact-pair-label">${label}</span>`
+      : `<span class="sr-only">${label} </span><span class="compact-pair-icon" aria-hidden="true">${icon}</span>`;
     const unit = (kind, raw) => {
       if (!options.showUnits || _asFiniteNumber(raw) === null) return "";
       if (kind === "temp") return "°";
@@ -110,8 +113,8 @@
           </div>
         </div>
         <div class="compact-row compact-row-secondary">
-          <div class="compact-pair compact-snow"><span class="sr-only">Snow </span><span class="compact-pair-icon" aria-hidden="true">❄</span>${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}${unit("snow", day?.snowfall_cm)}</div>
-          <div class="compact-pair compact-rain"><span class="sr-only">Rain </span><span class="compact-pair-icon" aria-hidden="true">☔</span>${_compactValueSpan("rain", day?.rain_mm, rainValue)}${unit("rain", day?.rain_mm)}</div>
+          <div class="compact-pair compact-snow">${precipLabel("Snow", "❄")}${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}${unit("snow", day?.snowfall_cm)}</div>
+          <div class="compact-pair compact-rain">${precipLabel("Rain", "☔")}${_compactValueSpan("rain", day?.rain_mm, rainValue)}${unit("rain", day?.rain_mm)}</div>
         </div>
       </div>`;
   };

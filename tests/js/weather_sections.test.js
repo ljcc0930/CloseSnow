@@ -157,7 +157,8 @@ test("phone tables share a multi-day calendar and group rows by resort", () => {
   const html = renderer.render([...reports, shifted]);
   assert.match(html, /<td[^>]+data-metric-value='2.500000'[^>]*>2.5<\/td><td>—<\/td>/);
   assert.match(html, /<td>—<\/td><td[^>]+data-metric-value='7.000000'/);
-  assert.match(html, /class="mobile-week-totals"/);
+  assert.match(html, /class="mobile-week-totals"><span>Week 1 <b/);
+  assert.match(html, /<span>Week 2 <b/);
   assert.match(renderer.render([], "No favorites."), /class="mobile-table-empty">No favorites\./);
 });
 
