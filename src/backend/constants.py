@@ -23,7 +23,6 @@ API_RETRY_DELAY_SECONDS = 10.0
 
 DEFAULT_OPEN_METEO_CACHE_FILE = ".cache/open_meteo_cache.json"
 DEFAULT_UNIFIED_PAYLOAD_FILE = ".cache/resorts_weather_unified.json"
-CURATED_COORDINATES_CACHE_FILE = str(REPO_ROOT / ".cache" / "resort_coordinates.json")
 COORDINATES_CACHE_FILE = str(REPO_ROOT / ".cache" / "runtime_resort_coordinates.json")
 
 DEFAULT_RESORTS = [

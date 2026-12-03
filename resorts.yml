@@ -3,8 +3,8 @@
     "resort_id": "arapahoe-basin-co",
     "query": "Arapahoe Basin, CO",
     "name": "Arapahoe Basin",
-    "city": "Summit County",
-    "address": "Arapahoe Basin, US Route 6 Pedestrian Underpass, Summit County, Colorado, United States",
+    "city": "Dillon",
+    "address": "28194 US Highway 6, Dillon, CO 80435",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -12,7 +12,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Arapahoe Basin, CO",
     "website": "https://www.arapahoebasin.com/",
     "latitude": 39.6279102,
     "longitude": -105.8749685,
@@ -23,7 +22,7 @@
     "query": "Aspen Mountain, CO",
     "name": "Aspen Mountain",
     "city": "Aspen",
-    "address": "Aspen Mountain, Aspen, Pitkin County, Colorado, United States",
+    "address": "611 East Durant Avenue, Aspen, CO 81611",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -31,7 +30,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Aspen Mountain, CO",
     "website": "https://www.aspensnowmass.com/four-mountains/aspen-mountain",
     "latitude": 39.1760986,
     "longitude": -106.8292058,
@@ -42,7 +40,7 @@
     "query": "Aspen Highlands, CO",
     "name": "Aspen Highlands",
     "city": "Aspen",
-    "address": "Aspen Highlands, Aspen, Pitkin County, Colorado, United States",
+    "address": "199 Prospector Road, Aspen, CO 81611",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -50,7 +48,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Aspen Highlands, CO",
     "website": "https://www.aspensnowmass.com/four-mountains/aspen-highlands",
     "latitude": 39.1553219,
     "longitude": -106.8691338,
@@ -61,7 +58,7 @@
     "query": "Buttermilk, CO",
     "name": "Buttermilk",
     "city": "Aspen",
-    "address": "Buttermilk Mountain, Aspen, Pitkin County, Colorado, United States",
+    "address": "38700 Highway 82, Aspen, CO 81611",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -69,7 +66,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Buttermilk, CO",
     "website": "https://www.aspensnowmass.com/four-mountains/buttermilk",
     "latitude": 39.1928348,
     "longitude": -106.8695834,
@@ -88,7 +84,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Snowmass, CO",
     "website": "https://www.aspensnowmass.com/four-mountains/snowmass",
     "latitude": 39.2089563,
     "longitude": -106.9499089,
@@ -98,8 +93,8 @@
     "resort_id": "boyne-mountain-mi",
     "query": "Boyne Mountain Resort, MI",
     "name": "Boyne Mountain Resort",
-    "city": "Boyne Valley Township",
-    "address": "Back Too, Boyne Valley Township, Charlevoix County, Michigan, United States",
+    "city": "Boyne Falls",
+    "address": "1 Boyne Mountain Road, Boyne Falls, MI 49713",
     "state": "MI",
     "country": "US",
     "region": "east",
@@ -119,7 +114,7 @@
     "query": "Brighton Resort, UT",
     "name": "Brighton Resort",
     "city": "Brighton",
-    "address": "Brighton Ski Area Heliport, Wasatch Lane, Silver Lake Summer Resort, Brighton, Salt Lake County, Utah, United States",
+    "address": "8302 South Brighton Loop Road, Brighton, UT 84121",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -129,14 +124,16 @@
     "default_enabled": true,
     "display_name": "Brighton, UT",
     "website": "https://www.brightonresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.598166,
+    "longitude": -111.5829
   },
   {
     "resort_id": "copper-mountain-co",
     "query": "Copper Mountain, CO",
     "name": "Copper Mountain",
-    "city": "Summit County",
-    "address": "Gopher It, Summit County, Colorado, United States",
+    "city": "Copper Mountain",
+    "address": "209 Ten Mile Circle, Copper Mountain, CO 80443",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -144,10 +141,9 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Copper Mountain, CO",
     "website": "https://www.coppercolorado.com/",
-    "latitude": 39.50665,
-    "longitude": -106.14224,
+    "latitude": 39.49956,
+    "longitude": -106.15582,
     "subregion": "rockies"
   },
   {
@@ -155,7 +151,7 @@
     "query": "Killington Resort, VT",
     "name": "Killington Resort",
     "city": "Killington",
-    "address": "2789, River Road, Sherburne Center, Killington, Rutland County, Vermont, 05751, United States",
+    "address": "4763 Killington Road, Killington, VT 05751",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -165,14 +161,16 @@
     "default_enabled": true,
     "display_name": "Killington, VT",
     "website": "https://www.killington.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 43.6112012,
+    "longitude": -72.7925911
   },
   {
     "resort_id": "mammoth-mountain-ca",
     "query": "Mammoth Mountain, CA",
     "name": "Mammoth Mountain",
     "city": "Mammoth Lakes",
-    "address": "The Eliminator, Mammoth Lakes, Mono County, California, 93564, United States",
+    "address": "10001 Minaret Road, Mammoth Lakes, CA 93546",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -180,7 +178,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Mammoth Mountain, CA",
     "website": "https://www.mammothmountain.com/",
     "latitude": 37.6501547,
     "longitude": -119.037553,
@@ -190,8 +187,8 @@
     "resort_id": "mt-brighton-mi",
     "query": "Mt Brighton Resort, MI",
     "name": "Mt Brighton Resort",
-    "city": "Genoa Charter Township",
-    "address": "Mt. Brighton, Challis Road, Genoa Charter Township, Livingston County, Michigan, 48814, United States",
+    "city": "Brighton",
+    "address": "4141 Bauer Road, Brighton, MI 48116",
     "latitude": 42.5410098,
     "longitude": -83.8108072,
     "state": "MI",
@@ -210,7 +207,7 @@
     "query": "Palisades Tahoe, CA",
     "name": "Palisades Tahoe",
     "city": "Olympic Valley",
-    "address": "Rocker, 1750, Village East Road, Olympic Valley, Placer County, California, 96146, United States",
+    "address": "1960 Olympic Valley Road, Olympic Valley, CA 96146",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -218,7 +215,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Palisades Tahoe, CA",
     "website": "https://www.palisadestahoe.com/",
     "latitude": 39.191058128195074,
     "longitude": -120.2482625539726,
@@ -228,8 +224,8 @@
     "resort_id": "snowbasin-ut",
     "query": "Snowbasin Resort, UT",
     "name": "Snowbasin Resort",
-    "city": "Weber County",
-    "address": "Snowbasin Resort, Snowbasin Trail, Weber County, Utah, United States",
+    "city": "Huntsville",
+    "address": "3925 East Snowbasin Road, Huntsville, UT 84317",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -239,14 +235,16 @@
     "default_enabled": true,
     "display_name": "Snowbasin, UT",
     "website": "https://www.snowbasin.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 41.21614,
+    "longitude": -111.857
   },
   {
     "resort_id": "snowbird-ut",
     "query": "Snowbird, UT",
     "name": "Snowbird",
-    "city": "Salt Lake County",
-    "address": "Snowbird Center, 9385, Plaza Deck, Salt Lake County, Utah, 84092, United States",
+    "city": "Snowbird",
+    "address": "9385 Snowbird Center Drive, Snowbird, UT 84092",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -254,16 +252,17 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Snowbird, UT",
     "website": "https://www.snowbird.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.5807318,
+    "longitude": -111.6573737
   },
   {
     "resort_id": "steamboat-co",
     "query": "Steamboat, CO",
     "name": "Steamboat",
     "city": "Steamboat Springs",
-    "address": "Routt County Historic Courthouse, Lincoln Avenue, Steamboat Springs, Routt County, Colorado, 80487, United States",
+    "address": "2305 Mount Werner Circle, Steamboat Springs, CO 80487",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -271,7 +270,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Steamboat, CO",
     "website": "https://www.steamboat.com/",
     "latitude": 40.4572476,
     "longitude": -106.80461,
@@ -281,8 +279,8 @@
     "resort_id": "stratton-vt",
     "query": "Stratton, VT",
     "name": "Stratton",
-    "city": "Stratton",
-    "address": "702, Stratton Arlington Road, Stratton, Windham County, Vermont, 05155, United States",
+    "city": "Stratton Mountain",
+    "address": "5 Village Lodge Road, Stratton Mountain, VT 05155",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -290,16 +288,17 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Stratton, VT",
     "website": "https://www.stratton.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 43.11344,
+    "longitude": -72.9081
   },
   {
     "resort_id": "appi-resort-japan",
     "query": "APPI RESORT, Japan",
     "name": "APPI RESORT",
     "city": "八幡平市",
-    "address": "セキレイ, 八幡平市, 岩手県, 日本",
+    "address": "安比高原, 八幡平市, 岩手県 028-7306, 日本",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -309,14 +308,16 @@
     "default_enabled": false,
     "display_name": "APPI, Japan",
     "website": "https://www.appi.co.jp/en/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 39.99779,
+    "longitude": 140.96633
   },
   {
     "resort_id": "afton-alps-mn",
     "query": "Afton Alps Resort, MN",
     "name": "Afton Alps Resort",
     "city": "Hastings",
-    "address": "Afton Alps, 6600, Peller Avenue South, Hastings, Washington County, Minnesota, 55033, United States",
+    "address": "6600 Peller Avenue South, Hastings, MN 55033",
     "state": "MN",
     "country": "US",
     "region": "east",
@@ -326,14 +327,16 @@
     "default_enabled": false,
     "display_name": "Afton Alps, MN",
     "website": "https://www.aftonalps.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 44.85046,
+    "longitude": -92.78746
   },
   {
     "resort_id": "alpine-valley-oh",
     "query": "Alpine Valley, OH",
     "name": "Alpine Valley",
     "city": "Chesterland",
-    "address": "Chillicothe Road, Chesterland, Chester Township, Geauga County, Ohio, 44023, United States",
+    "address": "10620 Mayfield Road, Chesterland, OH 44026",
     "state": "OH",
     "country": "US",
     "region": "east",
@@ -341,16 +344,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Alpine Valley, OH",
     "website": "https://www.alpinevalleyohio.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 41.5269,
+    "longitude": -81.2597
   },
   {
     "resort_id": "alta-ski-area-ut",
     "query": "Alta Ski Area, UT",
     "name": "Alta Ski Area",
     "city": "Alta",
-    "address": "Alta Ski Area, Peruvian Acre Road, Alta, Salt Lake County, Utah, 85092, United States",
+    "address": "10230 East Highway 210, Alta, UT 84092",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -358,16 +362,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Alta Ski Area, UT",
     "website": "https://www.alta.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.5895561,
+    "longitude": -111.63663700000001
   },
   {
     "resort_id": "alyeska-resort-ak",
     "query": "Alyeska Resort, AK",
     "name": "Alyeska Resort",
-    "city": "Anchorage",
-    "address": "298, Arlberg Avenue, Alyeska, Girdwood, Anchorage, Alaska, 99587, United States",
+    "city": "Girdwood",
+    "address": "1000 Arlberg Avenue, Girdwood, AK 99587",
     "state": "AK",
     "country": "US",
     "region": "west",
@@ -377,14 +382,16 @@
     "default_enabled": false,
     "display_name": "Alyeska, AK",
     "website": "https://www.alyeskaresort.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 60.96174,
+    "longitude": -149.09387
   },
   {
     "resort_id": "arai-snow-resort-japan",
     "query": "Arai Snow Resort, Japan",
     "name": "Arai Snow Resort, Japan",
     "city": "妙高市",
-    "address": "林道大毛無線, 大字両善寺, 妙高市, 新潟県, 日本",
+    "address": "1966 Ryozenji, Myoko, Niigata 944-0062, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -392,16 +399,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Arai Snow Resort, Japan",
     "website": "https://www.lottehotel.com/arai-resort/en.html",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 36.9891967,
+    "longitude": 138.1572466
   },
   {
     "resort_id": "attitash-nh",
     "query": "Attitash Mountain Resort, NH",
     "name": "Attitash Mountain Resort",
     "city": "Bartlett",
-    "address": "Tall Woods Loop, Rogers Crossing, Bartlett, Carroll County, New Hampshire, 03812, United States",
+    "address": "775 Route 302, Bartlett, NH 03812",
     "state": "NH",
     "country": "US",
     "region": "east",
@@ -411,14 +419,16 @@
     "default_enabled": false,
     "display_name": "Attitash, NH",
     "website": "https://www.attitash.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.0828,
+    "longitude": -71.2294
   },
   {
     "resort_id": "beaver-creek-co",
     "query": "Beaver Creek Resort, CO",
     "name": "Beaver Creek Resort",
-    "city": "Brush",
-    "address": "Everett Street, Brush, Morgan County, Colorado, 80723, United States",
+    "city": "Beaver Creek",
+    "address": "26 Avondale Lane, Beaver Creek, CO 81620",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -428,14 +438,16 @@
     "default_enabled": false,
     "display_name": "Beaver Creek, CO",
     "website": "https://www.beavercreek.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 39.604225,
+    "longitude": -106.516515
   },
   {
     "resort_id": "big-bear-mountain-resort-ca",
     "query": "Big Bear Mountain Resort, CA",
     "name": "Big Bear Mountain Resort",
     "city": "Big Bear Lake",
-    "address": "Big Bear Mountain Resort, Buffalo Court, Big Bear Lake, San Bernardino County, California, 92314, United States",
+    "address": "43101 Goldmine Drive, Big Bear Lake, CA 92315",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -445,14 +457,16 @@
     "default_enabled": true,
     "display_name": "Big Bear, CA",
     "website": "https://www.bigbearmountainresort.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 34.229094,
+    "longitude": -116.860946
   },
   {
     "resort_id": "big-boulder-pa",
     "query": "Big Boulder, PA",
     "name": "Big Boulder",
-    "city": "Kidder Township",
-    "address": "PA 903, Kidder Township, Carbon County, Pennsylvania, 18624, United States",
+    "city": "Lake Harmony",
+    "address": "357 Big Boulder Drive, Lake Harmony, PA 18624",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -460,16 +474,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Big Boulder, PA",
     "website": "https://www.jfbb.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 41.04991,
+    "longitude": -75.60155
   },
   {
     "resort_id": "big-sky-resort-mt",
     "query": "Big Sky Resort, MT",
     "name": "Big Sky Resort",
     "city": "Big Sky",
-    "address": "Access, Big Sky, Gallatin County, Montana, 59716, United States",
+    "address": "50 Big Sky Resort Road, Big Sky, MT 59716",
     "state": "MT",
     "country": "US",
     "region": "west",
@@ -479,14 +494,16 @@
     "default_enabled": true,
     "display_name": "Big Sky, MT",
     "website": "https://bigskyresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 45.2860154,
+    "longitude": -111.4000691
   },
   {
     "resort_id": "blue-mountain-resort-pa",
     "query": "Blue Mountain Resort, PA",
     "name": "Blue Mountain Resort",
-    "city": "Lower Towamensing Township",
-    "address": "The Boulevard, Lower Towamensing Township, Carbon County, Pennsylvania, 18038, United States",
+    "city": "Palmerton",
+    "address": "1660 Blue Mountain Drive, Palmerton, PA 18071",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -496,14 +513,16 @@
     "default_enabled": false,
     "display_name": "Blue Mountain, PA",
     "website": "https://www.skibluemt.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 40.810667070811405,
+    "longitude": -75.52078311165438
   },
   {
     "resort_id": "blue-mountain-on",
     "query": "Blue Mountain, ON",
     "name": "Blue Mountain",
     "city": "The Blue Mountains",
-    "address": "Lift Plaza, The Blue Mountains, Grey County, Southwestern Ontario, Ontario, L9Y 0P7, Canada",
+    "address": "190 Gord Canning Drive, The Blue Mountains, ON L9Y 1C2, Canada",
     "state": "ON",
     "country": "CA",
     "region": "east",
@@ -511,16 +530,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Blue Mountain, ON",
     "website": "https://www.bluemountain.ca/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 44.505843,
+    "longitude": -80.317558
   },
   {
     "resort_id": "boston-mills-brandywine-oh",
     "query": "Boston Mills Brandywine Resort, OH",
     "name": "Boston Mills Brandywine Resort",
-    "city": "Sagamore Hills Township",
-    "address": "West Highland Road, Sagamore Hills Township, Summit County, Ohio, 44067, United States",
+    "city": "Peninsula",
+    "address": "7100 Riverview Road, Peninsula, OH 44264",
     "state": "OH",
     "country": "US",
     "region": "east",
@@ -530,14 +550,16 @@
     "default_enabled": false,
     "display_name": "Boston Mills / Brandywine, OH",
     "website": "https://www.bmbw.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 41.2641,
+    "longitude": -81.5632
   },
   {
     "resort_id": "breckenridge-co",
     "query": "Breckenridge Resort, CO",
     "name": "Breckenridge Resort",
     "city": "Breckenridge",
-    "address": "Breckenridge Resort, Ski Hill Road, Breckenridge, Summit County, Colorado, 80424, United States",
+    "address": "1599 Ski Hill Road, Breckenridge, CO 80424",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -547,14 +569,16 @@
     "default_enabled": false,
     "display_name": "Breckenridge, CO",
     "website": "https://www.breckenridge.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 39.480227,
+    "longitude": -106.066698
   },
   {
     "resort_id": "bridger-bowl-mt",
     "query": "Bridger Bowl, MT",
     "name": "Bridger Bowl",
-    "city": "Gallatin County",
-    "address": "Bridger Bowl, Gallatin County, Montana, United States",
+    "city": "Bozeman",
+    "address": "15795 Bridger Canyon Road, Bozeman, MT 59715",
     "state": "MT",
     "country": "US",
     "region": "west",
@@ -562,7 +586,6 @@
       "independent"
     ],
     "default_enabled": false,
-    "display_name": "Bridger Bowl, MT",
     "website": "https://bridgerbowl.com/",
     "latitude": 45.8162603,
     "longitude": -110.910411,
@@ -572,8 +595,8 @@
     "resort_id": "camelback-resort-pa",
     "query": "Camelback Resort Poconos, PA",
     "name": "Camelback Resort Poconos",
-    "city": "Pocono Township",
-    "address": "Neptune's Folly, 193, Resort Drive, Pocono Township, Monroe County, Pennsylvania, 18372, United States",
+    "city": "Tannersville",
+    "address": "193 Resort Drive, Tannersville, PA 18372",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -583,14 +606,16 @@
     "default_enabled": false,
     "display_name": "Camelback, PA",
     "website": "https://www.camelbackresort.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 41.0523412,
+    "longitude": -75.345411
   },
   {
     "resort_id": "chamonix-mont-blanc-valley-france",
     "query": "Chamonix Mont-Blanc Valley, France",
     "name": "Chamonix Mont-Blanc Valley",
     "city": "Chamonix-Mont-Blanc",
-    "address": "Promenade Marie Paradis, Les Pècles, Les Bossons, Chamonix-Mont-Blanc, Bonneville, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74400, France",
+    "address": "29 Route Henriette d'Angeville, 74400 Chamonix-Mont-Blanc, France",
     "state": "",
     "country": "FR",
     "region": "intl",
@@ -600,14 +625,16 @@
     "default_enabled": false,
     "display_name": "Chamonix Mont-Blanc, France",
     "website": "https://www.montblancnaturalresort.com/fr/",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 45.92404,
+    "longitude": 6.86319
   },
   {
     "resort_id": "coronet-peak-new-zealand",
     "query": "Coronet Peak, Queenstown, New Zealand",
     "name": "Coronet Peak",
-    "city": "Queenstown-Lakes District",
-    "address": "Coronet Peak, Queenstown-Lakes District, New Zealand / Aotearoa",
+    "city": "Queenstown",
+    "address": "Coronet Peak Ski Area, Queenstown 9371, New Zealand",
     "state": "",
     "country": "NZ",
     "region": "intl",
@@ -617,14 +644,16 @@
     "default_enabled": false,
     "display_name": "Coronet Peak, New Zealand",
     "website": "https://www.coronetpeak.co.nz/",
-    "subregion": "australia-new-zealand"
+    "subregion": "australia-new-zealand",
+    "latitude": -44.9271,
+    "longitude": 168.7362
   },
   {
     "resort_id": "the-remarkables-new-zealand",
     "query": "The Remarkables, New Zealand",
     "name": "The Remarkables",
-    "city": "Queenstown-Lakes District",
-    "address": "The Remarkables, Queenstown-Lakes District, Otago, New Zealand / Aotearoa",
+    "city": "Queenstown",
+    "address": "The Remarkables Ski Area, Queenstown 9300, New Zealand",
     "state": "",
     "country": "NZ",
     "region": "intl",
@@ -632,16 +661,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "The Remarkables, New Zealand",
     "website": "https://www.theremarkables.co.nz/",
-    "subregion": "australia-new-zealand"
+    "subregion": "australia-new-zealand",
+    "latitude": -45.055427,
+    "longitude": 168.815045
   },
   {
     "resort_id": "mt-hutt-new-zealand",
     "query": "Mount Hutt, New Zealand",
     "name": "Mt Hutt",
-    "city": "Ashburton District",
-    "address": "Mount Hutt, Ashburton District, Canterbury, New Zealand / Aotearoa",
+    "city": "Methven",
+    "address": "Mt Hutt Station Road, Methven 7730, New Zealand",
     "state": "",
     "country": "NZ",
     "region": "intl",
@@ -651,14 +681,16 @@
     "default_enabled": false,
     "display_name": "Mt Hutt, New Zealand",
     "website": "https://www.mthutt.co.nz/",
-    "subregion": "australia-new-zealand"
+    "subregion": "australia-new-zealand",
+    "latitude": -43.495543,
+    "longitude": 171.536788
   },
   {
     "resort_id": "crested-butte-co",
     "query": "Crested Butte Mountain Resort, CO",
     "name": "Crested Butte Mountain Resort",
-    "city": "Crested Butte",
-    "address": "Bonez, 130, Elk Avenue, Crested Butte, Gunnison County, Colorado, 81224, United States",
+    "city": "Mount Crested Butte",
+    "address": "12 Snowmass Road, Mount Crested Butte, CO 81225",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -668,14 +700,16 @@
     "default_enabled": false,
     "display_name": "Crested Butte, CO",
     "website": "https://www.skicb.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 38.899351,
+    "longitude": -106.965618
   },
   {
     "resort_id": "crotched-nh",
     "query": "Crotched Mountain Resort, NH",
     "name": "Crotched Mountain Resort",
-    "city": "Francestown",
-    "address": "Antenna Access, Francestown, Hillsborough County, New Hampshire, 03403, United States",
+    "city": "Bennington",
+    "address": "615 Francestown Road, Bennington, NH 03442",
     "state": "NH",
     "country": "US",
     "region": "east",
@@ -685,7 +719,9 @@
     "default_enabled": false,
     "display_name": "Crotched, NH",
     "website": "https://www.crotchedmtn.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 43.012,
+    "longitude": -71.8789
   },
   {
     "resort_id": "crystal-mountain-wa",
@@ -702,7 +738,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Crystal Mountain, WA",
     "website": "https://www.crystalmountainresort.com/",
     "subregion": "west-coast"
   },
@@ -711,7 +746,7 @@
     "query": "Cypress Mountain, BC",
     "name": "Cypress Mountain",
     "city": "West Vancouver",
-    "address": "Baden Powell Trail, West Vancouver, Metro Vancouver Regional District, British Columbia, V7V 3A1, Canada",
+    "address": "6000 Cypress Bowl Road, West Vancouver, BC V7V 3N9, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -719,16 +754,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Cypress Mountain, BC",
     "website": "https://www.cypressmountain.com/",
-    "subregion": "rockies"
+    "subregion": "west-coast",
+    "latitude": 49.396,
+    "longitude": -123.20463139999998
   },
   {
     "resort_id": "deer-valley-resort-ut",
     "query": "Deer Valley Resort, UT",
     "name": "Deer Valley Resort",
     "city": "Park City",
-    "address": "NCS, Park City, Summit County, Utah, 84060, United States",
+    "address": "2250 Deer Valley Drive South, Park City, UT 84060",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -738,14 +774,16 @@
     "default_enabled": false,
     "display_name": "Deer Valley, UT",
     "website": "https://www.deervalley.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.6376549,
+    "longitude": -111.47848999999997
   },
   {
     "resort_id": "dolomiti-superski-italy",
     "query": "Dolomiti Superski, Italy",
     "name": "Dolomiti Superski, Italy",
-    "city": "Cortina d'Ampezzo",
-    "address": "SR48, Cortina d'Ampezzo, Belluno, Veneto, 32043, Italia",
+    "city": "Ortisei",
+    "address": "Via Setil 9, 39046 Ortisei BZ, Italy",
     "state": "",
     "country": "IT",
     "region": "intl",
@@ -753,16 +791,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Dolomiti Superski, Italy",
     "website": "https://www.dolomitisuperski.com/en",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 46.57286,
+    "longitude": 11.67128
   },
   {
     "resort_id": "eldora-mountain-resort-co",
     "query": "Eldora Mountain Resort, CO",
     "name": "Eldora Mountain Resort",
-    "city": "Boulder County",
-    "address": "Eldora Mountain Resort, Eldora Ski Road, Boulder County, Colorado, 80474, United States",
+    "city": "Nederland",
+    "address": "2861 Eldora Ski Road, Nederland, CO 80466",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -772,14 +811,16 @@
     "default_enabled": false,
     "display_name": "Eldora, CO",
     "website": "https://www.eldora.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 39.9366134,
+    "longitude": -105.5884097
   },
   {
     "resort_id": "furano-ski-resort-japan",
     "query": "Furano Ski Area, Japan",
     "name": "Furano Ski Area",
-    "city": "芦別市",
-    "address": "美唄富良野線, 芦別市, 空知総合振興局, 北海道, 076-0034, 日本",
+    "city": "富良野市",
+    "address": "Nakagoryo, Furano, Hokkaido 076-8511, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -789,14 +830,16 @@
     "default_enabled": false,
     "display_name": "Furano, Japan",
     "website": "https://www.princehotels.com/shinfurano/experience/furano-ski-area/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 43.3326173,
+    "longitude": 142.3281461
   },
   {
     "resort_id": "grandvalira-resorts-andorra-andorra",
     "query": "Grandvalira, Andorra",
     "name": "Grandvalira",
-    "city": "Grandvalira (Sector de Pas de la Casa)",
-    "address": "Grandvalira (Sector de Pas de la Casa), Pas de la Casa, Encamp, AD200, Andorra",
+    "city": "Pas de la Casa",
+    "address": "Pas de la Casa ticket office, AD200 Pas de la Casa, Andorra",
     "state": "",
     "country": "AD",
     "region": "intl",
@@ -804,16 +847,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Grandvalira, Andorra",
     "website": "https://www.grandvalira.com/en",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 42.5411501,
+    "longitude": 1.7333821
   },
   {
     "resort_id": "granite-peak-wi",
     "query": "Granite Peak, WI",
     "name": "Granite Peak",
-    "city": "Wisconsin",
-    "address": "Granite Peak Ski Area, 3605, North Mountain Road, Wausau, Marathon County, Wisconsin, 54402, United States",
+    "city": "Wausau",
+    "address": "227200 Snowbird Avenue, Wausau, WI 54401",
     "state": "WI",
     "country": "US",
     "region": "east",
@@ -822,16 +866,17 @@
       "indy"
     ],
     "default_enabled": false,
-    "display_name": "Granite Peak, WI",
     "website": "https://www.skigranitepeak.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 44.93,
+    "longitude": -89.7
   },
   {
     "resort_id": "heavenly-ca",
     "query": "Heavenly Ski Resort, CA",
     "name": "Heavenly Ski Resort",
-    "city": "California",
-    "address": "Heavenly Hills",
+    "city": "South Lake Tahoe",
+    "address": "3860 Saddle Road, South Lake Tahoe, CA 96150",
     "latitude": 38.9361599,
     "longitude": -119.9389618,
     "state": "CA",
@@ -850,7 +895,7 @@
     "query": "Hidden Valley, MO",
     "name": "Hidden Valley",
     "city": "Wildwood",
-    "address": "17409 Hidden Valley Drive, Wildwood, Missouri, 63025, United States",
+    "address": "17409 Hidden Valley Drive, Wildwood, MO 63025",
     "state": "MO",
     "country": "US",
     "region": "east",
@@ -858,16 +903,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Hidden Valley, MO",
     "website": "https://www.hiddenvalleyski.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 38.5353,
+    "longitude": -90.6507
   },
   {
     "resort_id": "hidden-valley-pa",
     "query": "Hidden Valley Resort, PA",
     "name": "Hidden Valley Resort",
-    "city": "Jefferson Township",
-    "address": "Hidden Valley Resort, 1, Craighead Road, Jefferson Township, Somerset County, Pennsylvania, 15501, United States",
+    "city": "Hidden Valley",
+    "address": "1 Craighead Drive, Hidden Valley, PA 15501",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -877,14 +923,16 @@
     "default_enabled": false,
     "display_name": "Hidden Valley, PA",
     "website": "https://www.hiddenvalleyresort.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 40.057816,
+    "longitude": -79.258301
   },
   {
     "resort_id": "hunter-ny",
     "query": "Hunter Mountain Resort, NY",
     "name": "Hunter Mountain Resort",
     "city": "Hunter",
-    "address": "64 Klein Ave, Hunter, New York, 12442, United States",
+    "address": "64 Klein Avenue, Hunter, NY 12442",
     "state": "NY",
     "country": "US",
     "region": "east",
@@ -894,14 +942,16 @@
     "default_enabled": false,
     "display_name": "Hunter, NY",
     "website": "https://www.huntermtn.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 42.2029,
+    "longitude": -74.2246
   },
   {
     "resort_id": "ischgl-austria",
     "query": "Ischgl, Austria",
     "name": "Ischgl",
     "city": "Ischgl",
-    "address": "6, Eggerweg, Brand, Ischgl, Bezirk Landeck, Tirol, 6561, Österreich",
+    "address": "Silvrettaplatz 2, 6561 Ischgl, Austria",
     "state": "",
     "country": "AT",
     "region": "intl",
@@ -909,16 +959,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Ischgl, Austria",
     "website": "https://www.ischgl.com/en",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 47.009736,
+    "longitude": 10.289257
   },
   {
     "resort_id": "jack-frost-pa",
     "query": "Jack Frost, PA",
     "name": "Jack Frost",
     "city": "White Haven",
-    "address": "US Post Office, 425, Towanda Street, White Haven, Luzerne County, Pennsylvania, 18661, United States",
+    "address": "434 Jack Frost Mountain Road, White Haven, PA 18661",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -926,16 +977,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Jack Frost, PA",
     "website": "https://www.jfbb.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 41.1079,
+    "longitude": -75.65364
   },
   {
     "resort_id": "jackson-hole-mountain-resort-wy",
     "query": "Jackson Hole Mountain Resort, WY",
     "name": "Jackson Hole Mountain Resort",
-    "city": "Teton County",
-    "address": "Jackson Hole Airport, East Airport Road, Teton County, Wyoming, United States",
+    "city": "Teton Village",
+    "address": "3395 Cody Lane, Teton Village, WY 83025",
     "state": "WY",
     "country": "US",
     "region": "west",
@@ -945,14 +997,16 @@
     "default_enabled": true,
     "display_name": "Jackson Hole, WY",
     "website": "https://www.jacksonhole.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 43.588635,
+    "longitude": -110.82826740000002
   },
   {
     "resort_id": "june-mountain-ca",
     "query": "June Mountain, CA",
     "name": "June Mountain",
-    "city": "Mono County",
-    "address": "Yost Creek Trail, Mono County, California, 93529, United States",
+    "city": "June Lake",
+    "address": "3819 CA-158, June Lake, CA 93529",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -960,7 +1014,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "June Mountain, CA",
     "website": "https://www.junemountain.com/",
     "latitude": 37.7614022,
     "longitude": -119.0839644,
@@ -971,7 +1024,7 @@
     "query": "Keystone Resort, CO",
     "name": "Keystone Resort",
     "city": "Keystone",
-    "address": "Keystone Resort, West Keystone Road, Keystone, Summit County, Colorado, 80435, United States",
+    "address": "1202 West Keystone Road, Keystone, CO 80435",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -981,14 +1034,16 @@
     "default_enabled": false,
     "display_name": "Keystone, CO",
     "website": "https://www.keystoneresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 39.604538,
+    "longitude": -105.954529
   },
   {
     "resort_id": "killington-pico-vt",
     "query": "Killington-Pico, VT",
-    "name": "Killington-Pico",
-    "city": "Killington",
-    "address": "2543, River Road, Killington, Rutland County, Vermont, 05751, United States",
+    "name": "Pico Mountain",
+    "city": "Mendon",
+    "address": "73 Alpine Drive, Mendon, VT 05701",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -996,16 +1051,18 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Killington-Pico, VT",
-    "website": "https://www.picomountain.com/",
-    "subregion": "northeast"
+    "display_name": "Pico Mountain, VT",
+    "website": "https://picomountain.com/",
+    "subregion": "northeast",
+    "latitude": 43.66074,
+    "longitude": -72.84367
   },
   {
     "resort_id": "kirkwood-ca",
     "query": "Kirkwood Mountain Resort, CA",
     "name": "Kirkwood Mountain Resort",
-    "city": "Alpine County",
-    "address": "Scouts Route, Alpine County, California, 95646, United States",
+    "city": "Kirkwood",
+    "address": "1501 Kirkwood Meadows Drive, Kirkwood, CA 95646",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -1015,14 +1072,16 @@
     "default_enabled": true,
     "display_name": "Kirkwood, CA",
     "website": "https://www.kirkwood.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 38.684751,
+    "longitude": -120.065167
   },
   {
     "resort_id": "kitzb-hel-austria",
     "query": "KitzSki, Austria",
     "name": "KitzSki",
     "city": "Kitzbühel",
-    "address": "5, Gerbergasse, Vorderstadt, Pfarrau, Kitzbühel, Bezirk Kitzbühel, Tirol, 6370, Österreich",
+    "address": "Hahnenkammstraße 1a, 6370 Kitzbühel, Austria",
     "state": "",
     "country": "AT",
     "region": "intl",
@@ -1032,14 +1091,16 @@
     "default_enabled": false,
     "display_name": "Kitzbühel, Austria",
     "website": "https://www.kitzski.at/en/",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 47.44323,
+    "longitude": 12.38936
   },
   {
     "resort_id": "laurel-mountain-pa",
     "query": "Laurel Mountain, PA",
     "name": "Laurel Mountain",
-    "city": "Laurel Mountain",
-    "address": "44, Beechwood Road, Laurel Mountain, Westmoreland County, Pennsylvania, 15655, United States",
+    "city": "Boswell",
+    "address": "347 Summit Ski Road, Boswell, PA 15531",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -1047,16 +1108,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Laurel Mountain, PA",
     "website": "https://www.laurelmountainski.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 40.16446,
+    "longitude": -79.16767
   },
   {
     "resort_id": "le-massif-qc",
     "query": "Le Massif, QC",
     "name": "Le Massif",
-    "city": "Baie-Saint-Paul",
-    "address": "16, Rue Sainte-Anne, Baie-Saint-Paul, Charlevoix, Capitale-Nationale, Québec, G3Z 1N9, Canada",
+    "city": "Petite-Rivière-Saint-François",
+    "address": "185 Chemin du Massif, Petite-Rivière-Saint-François, QC G0A 2L0, Canada",
     "state": "QC",
     "country": "CA",
     "region": "east",
@@ -1064,16 +1126,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Le Massif, QC",
     "website": "https://www.lemassif.com/en",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 47.278663,
+    "longitude": -70.609374
   },
   {
     "resort_id": "liberty-mountain-pa",
     "query": "Liberty Mountain Resort, PA",
     "name": "Liberty Mountain Resort",
     "city": "Carroll Valley",
-    "address": "78, Country Club Trail, Carroll Valley, Adams County, Pennsylvania, 17320, United States",
+    "address": "78 Country Club Trail, Carroll Valley, PA 17320",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -1083,14 +1146,16 @@
     "default_enabled": false,
     "display_name": "Liberty Mountain, PA",
     "website": "https://www.libertymountainresort.com/home.aspx",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 39.763658,
+    "longitude": -77.375464
   },
   {
     "resort_id": "loon-mountain-nh",
     "query": "Loon Mountain Resort, NH",
     "name": "Loon Mountain Resort",
     "city": "Lincoln",
-    "address": "Westwood Drive, Lincoln, Grafton County, New Hampshire, 03251, United States",
+    "address": "60 Loon Mountain Road, Lincoln, NH 03251",
     "state": "NH",
     "country": "US",
     "region": "east",
@@ -1100,14 +1165,16 @@
     "default_enabled": false,
     "display_name": "Loon Mountain, NH",
     "website": "https://www.loonmtn.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.0450575,
+    "longitude": -71.6366372
   },
   {
     "resort_id": "lutsen-mountains-mn",
     "query": "Lutsen Mountains, MN",
     "name": "Lutsen Mountains",
-    "city": "Lutsen Township",
-    "address": "Highway 61 Frontage Road, Lutsen, Lutsen Township, Cook County, Minnesota, 55612, United States",
+    "city": "Lutsen",
+    "address": "467 Ski Hill Road, Lutsen, MN 55612",
     "state": "MN",
     "country": "US",
     "region": "east",
@@ -1116,16 +1183,17 @@
       "indy"
     ],
     "default_enabled": false,
-    "display_name": "Lutsen Mountains, MN",
     "website": "https://www.lutsen.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 47.6637,
+    "longitude": -90.7136
   },
   {
     "resort_id": "loveland-ski-area-co",
     "query": "Loveland Ski Area, CO",
     "name": "Loveland Ski Area",
-    "city": "Clear Creek County",
-    "address": "Loveland Basin Ski Area, Clear Creek County, Colorado, United States",
+    "city": "Georgetown",
+    "address": "Interstate 70, Exit 216, Georgetown, CO 80444",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -1133,7 +1201,6 @@
       "independent"
     ],
     "default_enabled": false,
-    "display_name": "Loveland Ski Area, CO",
     "website": "https://skiloveland.com/",
     "latitude": 39.6783252,
     "longitude": -105.9105051,
@@ -1143,8 +1210,8 @@
     "resort_id": "mad-river-glen-vt",
     "query": "Mad River Glen, VT",
     "name": "Mad River Glen",
-    "city": "Fayston",
-    "address": "Mad River Glen, Buels Gore, Fayston, Washington County, Vermont, United States",
+    "city": "Waitsfield",
+    "address": "57 Schuss Pass Road, Waitsfield, VT 05673",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -1152,7 +1219,6 @@
       "independent"
     ],
     "default_enabled": false,
-    "display_name": "Mad River Glen, VT",
     "website": "https://www.madriverglen.com/",
     "latitude": 44.1975661,
     "longitude": -72.9238018,
@@ -1162,8 +1228,8 @@
     "resort_id": "mad-river-mountain-oh",
     "query": "Mad River Mountain, OH",
     "name": "Mad River Mountain",
-    "city": "Valley Hi",
-    "address": "Mad River Mountain Ski Resort, Timberline Road, Valley Hi, Jefferson Township, Logan County, Ohio, 43360, United States",
+    "city": "Zanesfield",
+    "address": "1000 Snow Valley Road, Zanesfield, OH 43360",
     "state": "OH",
     "country": "US",
     "region": "east",
@@ -1171,16 +1237,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Mad River Mountain, OH",
     "website": "https://www.skimadriver.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 40.31806,
+    "longitude": -83.67765
   },
   {
     "resort_id": "meg-ve-ski-area-france",
     "query": "Megève Ski Area, France",
     "name": "Megève Ski Area",
     "city": "Megève",
-    "address": "1, Place de l'Église, Megève, Bonneville, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74120, France",
+    "address": "Impasse du Chamois, 74120 Megève, France",
     "state": "",
     "country": "FR",
     "region": "intl",
@@ -1188,16 +1255,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Megève Ski Area, France",
     "website": "https://www.megeve.com/en/winter/ski-area",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 45.85568,
+    "longitude": 6.61801
   },
   {
     "resort_id": "mona-yongpyong-south-korea",
     "query": "YONG PYONG RESORT, South Korea",
     "name": "YONG PYONG RESORT",
-    "city": "평창읍",
-    "address": "향교1길, 천변리, 평창읍, 평창군, 강원특별자치도, 25374, 대한민국",
+    "city": "평창군",
+    "address": "715 Olympic-ro, Daegwallyeong-myeon, Pyeongchang-gun, Gangwon, 25352, South Korea",
     "state": "",
     "country": "KR",
     "region": "intl",
@@ -1207,14 +1275,16 @@
     "default_enabled": false,
     "display_name": "Mona YongPyong, South Korea",
     "website": "https://www.yongpyong.co.kr/eng/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 37.646118,
+    "longitude": 128.680663
   },
   {
     "resort_id": "mount-snow-vt",
     "query": "Mount Snow Ski Resort, VT",
     "name": "Mount Snow Ski Resort",
-    "city": "Dover",
-    "address": "Summit Work Road, Dover, Windham County, Vermont, 05356, United States",
+    "city": "West Dover",
+    "address": "39 Mount Snow Road, West Dover, VT 05356",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -1224,14 +1294,16 @@
     "default_enabled": false,
     "display_name": "Mount Snow, VT",
     "website": "https://www.mountsnow.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 42.959835,
+    "longitude": -72.922161
   },
   {
     "resort_id": "mount-sunapee-nh",
     "query": "Mount Sunapee Ski Resort, NH",
     "name": "Mount Sunapee Ski Resort",
     "city": "Newbury",
-    "address": "State Route 103, Mount Sunapee, Newbury, Merrimack County, New Hampshire, 03255, United States",
+    "address": "1398 Route 103, Newbury, NH 03255",
     "state": "NH",
     "country": "US",
     "region": "east",
@@ -1241,14 +1313,16 @@
     "default_enabled": false,
     "display_name": "Mount Sunapee, NH",
     "website": "https://www.mountsunapee.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 43.332028,
+    "longitude": -72.080111
   },
   {
     "resort_id": "mt-buller-australia",
     "query": "Mt Buller, Australia",
     "name": "Mt Buller",
     "city": "Mount Buller",
-    "address": "Summit Road, Mt Buller Village, Mount Buller, Mount Buller Alpine Resort, Victoria, Australia",
+    "address": "1 Summit Road, Mount Buller, VIC 3723, Australia",
     "state": "",
     "country": "AU",
     "region": "intl",
@@ -1256,16 +1330,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Mt Buller, Australia",
     "website": "https://www.mtbuller.com.au/",
-    "subregion": "australia-new-zealand"
+    "subregion": "australia-new-zealand",
+    "latitude": -37.1467,
+    "longitude": 146.4489
   },
   {
     "resort_id": "mt-bachelor-or",
     "query": "Mt. Bachelor, OR",
     "name": "Mt. Bachelor",
-    "city": "Deschutes County",
-    "address": "Mount Bachelor Trail, Deschutes County, Oregon, United States",
+    "city": "Bend",
+    "address": "13000 SW Century Drive, Bend, OR 97702",
     "state": "OR",
     "country": "US",
     "region": "west",
@@ -1273,16 +1348,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Mt. Bachelor, OR",
     "website": "https://www.mtbachelor.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 43.9793848,
+    "longitude": -121.6885078
   },
   {
     "resort_id": "mt-baker-ski-area-wa",
     "query": "Mt. Baker Ski Area, WA",
     "name": "Mt. Baker Ski Area",
     "city": "Whatcom County",
-    "address": "Mount Baker Ski Area, Forest Road 3080, Whatcom County, Washington, United States",
+    "address": "Heather Meadows Base Area, WA-542 mile 55, Whatcom County, WA",
     "state": "WA",
     "country": "US",
     "region": "west",
@@ -1290,7 +1366,6 @@
       "independent"
     ],
     "default_enabled": false,
-    "display_name": "Mt. Baker Ski Area, WA",
     "website": "https://www.mtbaker.us/",
     "latitude": 48.8616632,
     "longitude": -121.6537997,
@@ -1300,8 +1375,8 @@
     "resort_id": "mt-t-japan",
     "query": "Mt.T, Japan",
     "name": "Mt.T",
-    "city": "湧別町",
-    "address": "湧別町, 紋別郡, オホーツク総合振興局, 北海道, 日本",
+    "city": "みなかみ町",
+    "address": "Yubiso, Minakami, Tone District, Gunma 379-1728, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -1311,14 +1386,16 @@
     "default_enabled": false,
     "display_name": "Mt. T, Japan",
     "website": "https://tanigawadake-joch.com/en/mt-t/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 36.836498,
+    "longitude": 138.962
   },
   {
     "resort_id": "myoko-suginohara-ski-resort-japan",
     "query": "Myoko Suginohara Ski Resort, Japan",
     "name": "Myoko Suginohara Ski Resort",
     "city": "妙高市",
-    "address": "朝日町二丁目, 妙高市, 新潟県, 944-0016, 日本",
+    "address": "Suginosawa, Myoko, Niigata 949-2113, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -1328,14 +1405,16 @@
     "default_enabled": false,
     "display_name": "Myoko Suginohara, Japan",
     "website": "https://www.princehotels.com/en/ski/myoko_kogen/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 36.85565,
+    "longitude": 138.15699
   },
   {
     "resort_id": "nekoma-mountain-japan",
     "query": "NEKOMA Mountain, Japan",
     "name": "NEKOMA Mountain",
     "city": "磐梯町",
-    "address": "星野リゾート 猫魔スキー場, 磐梯山ゴールドライン, 磐梯町, 耶麻郡, 福島県, 969-3301, 日本",
+    "address": "6838-68 Shimizudaira, Sarashina, Bandai, Fukushima 969-3396, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -1343,16 +1422,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "NEKOMA Mountain, Japan",
     "website": "https://www.nekoma.co.jp/en/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 37.58707,
+    "longitude": 140.0343
   },
   {
     "resort_id": "niseko-united-japan",
     "query": "Niseko United, Japan",
     "name": "Niseko United",
     "city": "ニセコ町",
-    "address": "96, 中央通, ニセコ町, 虻田郡, 後志総合振興局, 北海道, 048-1512, 日本",
+    "address": "Higashiyama Onsen, Niseko, Hokkaido 048-1592, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -1360,16 +1440,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Niseko United, Japan",
     "website": "https://www.niseko.ne.jp/en/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 42.84695,
+    "longitude": 140.6842
   },
   {
     "resort_id": "northstar-ca",
     "query": "Northstar California Resort, CA",
     "name": "Northstar California Resort",
     "city": "Truckee",
-    "address": "Beacon, Donner Pass Road, Truckee, Nevada County, California, 96161, United States",
+    "address": "5001 Northstar Drive, Truckee, CA 96160",
     "state": "CA",
     "country": "US",
     "region": "west",
@@ -1388,7 +1469,7 @@
     "query": "Okemo Ski Resort, VT",
     "name": "Okemo Ski Resort",
     "city": "Ludlow",
-    "address": "Okemo Mountain Resort, Okemo Ridge Road, Ludlow, Windsor County, Vermont, 05140, United States",
+    "address": "77 Okemo Ridge Road, Ludlow, VT 05149",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -1398,14 +1479,16 @@
     "default_enabled": false,
     "display_name": "Okemo, VT",
     "website": "https://www.okemo.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 43.40525,
+    "longitude": -72.750361
   },
   {
     "resort_id": "panorama-bc",
     "query": "Panorama Mountain Resort, BC",
     "name": "Panorama Mountain Resort",
-    "city": "Area F (Columbia Lake/Windermere Lake)",
-    "address": "Panorama Mountain Village, Area F (Columbia Lake/Windermere Lake), Regional District of East Kootenay, British Columbia, V0A 1T0, Canada",
+    "city": "Panorama",
+    "address": "2000 Panorama Drive, Panorama, BC V0A 1T0, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -1415,14 +1498,16 @@
     "default_enabled": false,
     "display_name": "Panorama, BC",
     "website": "https://www.panoramaresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 50.46,
+    "longitude": -116.238147
   },
   {
     "resort_id": "paoli-peaks-in",
     "query": "Paoli Peaks, IN",
     "name": "Paoli Peaks",
-    "city": "French Lick",
-    "address": "8676, West College Street, French Lick, Orange County, Indiana, 47432, United States",
+    "city": "Paoli",
+    "address": "2798 West County Road 25 South, Paoli, IN 47454",
     "state": "IN",
     "country": "US",
     "region": "east",
@@ -1430,16 +1515,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Paoli Peaks, IN",
     "website": "https://www.paolipeaks.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 38.5556,
+    "longitude": -86.5122
   },
   {
     "resort_id": "park-city-ut",
     "query": "Park City Mountain Resort, UT",
     "name": "Park City Mountain Resort",
     "city": "Park City",
-    "address": "The White House, 628, Park Avenue, Historic Park City, Park City, Summit County, Utah, 84060, United States",
+    "address": "1345 Lowell Avenue, Park City, UT 84060",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -1449,14 +1535,16 @@
     "default_enabled": false,
     "display_name": "Park City, UT",
     "website": "https://www.parkcitymountain.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.65108,
+    "longitude": -111.50829
   },
   {
     "resort_id": "red-mountain-bc",
     "query": "RED Mountain Resort, BC",
     "name": "RED Mountain Resort",
     "city": "Rossland",
-    "address": "Boardwalk, Rossland, Regional District of Kootenay Boundary, British Columbia, Canada",
+    "address": "4300 Red Mountain Road, Rossland, BC V0G 1Y0, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -1466,14 +1554,16 @@
     "default_enabled": false,
     "display_name": "RED Mountain, BC",
     "website": "https://www.redresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 49.1056332,
+    "longitude": -117.846346
   },
   {
     "resort_id": "revelstoke-mountain-resort-bc",
     "query": "Revelstoke Mountain Resort, BC",
     "name": "Revelstoke Mountain Resort",
     "city": "Revelstoke",
-    "address": "Orton Avenue, Revelstoke, Columbia-Shuswap Regional District, British Columbia, V0E 3S0, Canada",
+    "address": "2950 Camozzi Road, Revelstoke, BC V0E 2S0, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -1483,14 +1573,16 @@
     "default_enabled": false,
     "display_name": "Revelstoke, BC",
     "website": "https://www.revelstokemountainresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 50.9581531,
+    "longitude": -118.16279280000003
   },
   {
     "resort_id": "roundtop-mountain-pa",
     "query": "Roundtop Mountain, PA",
     "name": "Roundtop Mountain",
-    "city": "Warrington Township",
-    "address": "925, Roundtop Road, Warrington Township, York County, Pennsylvania, 17339, United States",
+    "city": "Lewisberry",
+    "address": "925 Roundtop Road, Lewisberry, PA 17339",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -1498,16 +1590,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Roundtop Mountain, PA",
     "website": "https://www.skiroundtop.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 40.109462,
+    "longitude": -76.927484
   },
   {
     "resort_id": "schweitzer-id",
     "query": "Schweitzer Mountain, ID",
     "name": "Schweitzer Mountain",
-    "city": "Bonner County",
-    "address": "Cloud Walker, Bonner County, Idaho, 83864, United States",
+    "city": "Sandpoint",
+    "address": "10000 Schweitzer Mountain Road, Sandpoint, ID 83864",
     "state": "ID",
     "country": "US",
     "region": "west",
@@ -1517,14 +1610,16 @@
     "default_enabled": false,
     "display_name": "Schweitzer, ID",
     "website": "https://www.schweitzer.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 48.3786997,
+    "longitude": -116.6130791
   },
   {
     "resort_id": "seven-springs-pa",
     "query": "Seven Springs Ski Resort, PA",
     "name": "Seven Springs Ski Resort",
     "city": "Seven Springs",
-    "address": "Seven Springs Mountain Resort, 777, Waterwheel Drive, Seven Springs, Somerset County, Pennsylvania, 15622, United States",
+    "address": "777 Waterwheel Drive, Seven Springs, PA 15622",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -1534,14 +1629,16 @@
     "default_enabled": false,
     "display_name": "Seven Springs, PA",
     "website": "https://www.7springs.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 40.0232116,
+    "longitude": -79.2990631
   },
   {
     "resort_id": "shiga-kogen-mountain-resort-japan",
     "query": "Shiga Kogen Mountain Resort, Japan",
     "name": "Shiga Kogen Mountain Resort",
     "city": "山ノ内町",
-    "address": "国道292号, 蓮池, 山ノ内町, 下高井郡, 長野県, 日本",
+    "address": "Shiga Kogen Information Center, 7148 Hirao, Yamanouchi, Nagano 381-0401, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -1551,7 +1648,9 @@
     "default_enabled": false,
     "display_name": "Shiga Kogen, Japan",
     "website": "https://www.shigakogen-ski.or.jp/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 36.719607,
+    "longitude": 138.492283
   },
   {
     "resort_id": "silverstar-mountain-bc",
@@ -1568,7 +1667,6 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "SilverStar Mountain, BC",
     "website": "https://www.skisilverstar.com/",
     "subregion": "west-coast"
   },
@@ -1576,8 +1674,8 @@
     "resort_id": "silverton-mountain-co",
     "query": "Silverton Mountain, CO",
     "name": "Silverton Mountain",
-    "city": "San Juan County",
-    "address": "Silverton Mountain, San Juan County, Colorado, United States",
+    "city": "Silverton",
+    "address": "6226 State Highway 110, Silverton, CO 81433",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -1585,7 +1683,6 @@
       "independent"
     ],
     "default_enabled": false,
-    "display_name": "Silverton Mountain, CO",
     "website": "https://silvertonmountain.com/",
     "latitude": 37.8751943,
     "longitude": -107.6579468,
@@ -1595,8 +1692,8 @@
     "resort_id": "sierra-at-tahoe-ca",
     "query": "Sierra-at-Tahoe, CA",
     "name": "Sierra-at-Tahoe",
-    "city": "Phillips",
-    "address": "Sierra-At-Tahoe Road, Phillips Park, Phillips, El Dorado County, California, 96155, United States",
+    "city": "Twin Bridges",
+    "address": "1111 Sierra-at-Tahoe Road, Twin Bridges, CA 95735",
     "latitude": 38.8004276,
     "longitude": -120.0808279,
     "state": "CA",
@@ -1606,7 +1703,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Sierra-at-Tahoe, CA",
     "website": "https://www.sierraattahoe.com/",
     "subregion": "west-coast"
   },
@@ -1615,7 +1711,7 @@
     "query": "Sunshine Village, AB",
     "name": "Sunshine Village",
     "city": "Banff",
-    "address": "Sunshine Village, Banff National Park, Alberta, Canada",
+    "address": "1 Sunshine Access Road, Banff, AB T1L 1J5, Canada",
     "latitude": 51.07861,
     "longitude": -115.78222,
     "state": "AB",
@@ -1625,7 +1721,6 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Sunshine Village, AB",
     "website": "https://www.skibanff.com/",
     "subregion": "rockies"
   },
@@ -1634,7 +1729,7 @@
     "query": "Lake Louise, AB",
     "name": "Lake Louise Ski Resort",
     "city": "Lake Louise",
-    "address": "1 Whitehorn Road, Lake Louise, Banff National Park, Alberta, Canada",
+    "address": "1 Whitehorn Road, Lake Louise, AB T0L 1E0, Canada",
     "latitude": 51.44194,
     "longitude": -116.16056,
     "state": "AB",
@@ -1644,7 +1739,6 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Lake Louise, AB",
     "website": "https://www.skilouise.com/",
     "subregion": "rockies"
   },
@@ -1653,7 +1747,7 @@
     "query": "Mt Norquay, AB",
     "name": "Mt Norquay",
     "city": "Banff",
-    "address": "Norquay Road, Banff, Banff National Park, Alberta, Canada",
+    "address": "2 Mount Norquay Road, Banff, AB T1L 1B4, Canada",
     "latitude": 51.2044,
     "longitude": -115.5997,
     "state": "AB",
@@ -1663,7 +1757,6 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Mt Norquay, AB",
     "website": "https://www.banffnorquay.com/",
     "subregion": "rockies"
   },
@@ -1671,8 +1764,8 @@
     "resort_id": "snow-creek-mo",
     "query": "Snow Creek, MO",
     "name": "Snow Creek",
-    "city": "Platte County",
-    "address": "Snow Creek Drive, Platte County, Missouri, United States",
+    "city": "Weston",
+    "address": "1 Snow Creek Drive, Weston, MO 64098",
     "state": "MO",
     "country": "US",
     "region": "east",
@@ -1680,16 +1773,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Snow Creek, MO",
     "website": "https://www.skisnowcreek.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 39.4673,
+    "longitude": -94.9707
   },
   {
     "resort_id": "snow-valley-ca",
     "query": "Snow Valley, CA",
     "name": "Snow Valley",
-    "city": "San Bernardino County",
-    "address": "Snow Valley Mountain Resort, Rim of the World Highway, San Bernardino County, California, 92341, United States",
+    "city": "Running Springs",
+    "address": "35100 State Highway 18, Running Springs, CA 92382",
     "latitude": 34.2249953,
     "longitude": -117.0353312,
     "state": "CA",
@@ -1699,7 +1793,6 @@
       "ikon"
     ],
     "default_enabled": true,
-    "display_name": "Snow Valley, CA",
     "website": "https://www.bigbearmountainresort.com/",
     "subregion": "west-coast"
   },
@@ -1707,8 +1800,8 @@
     "resort_id": "snowriver-mi",
     "query": "Snowriver Mountain Resort, MI",
     "name": "Snowriver Mountain Resort",
-    "city": "Bessemer",
-    "address": "A.D. Johnston School, 100, West Lead Street, Bessemer, Gogebic County, Michigan, 49911, United States",
+    "city": "Wakefield",
+    "address": "500 Indianhead Road, Wakefield, MI 49968",
     "state": "MI",
     "country": "US",
     "region": "east",
@@ -1719,14 +1812,16 @@
     "default_enabled": false,
     "display_name": "Snowriver, MI",
     "website": "https://www.snowriver.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 46.5002232,
+    "longitude": -89.975834
   },
   {
     "resort_id": "snowshoe-wv",
     "query": "Snowshoe, WV",
     "name": "Snowshoe",
-    "city": "Marlinton",
-    "address": "810, 2nd Avenue, Marlinton, Pocahontas County, West Virginia, 24954, United States",
+    "city": "Snowshoe",
+    "address": "10 Snowshoe Drive, Snowshoe, WV 26209",
     "state": "WV",
     "country": "US",
     "region": "east",
@@ -1734,16 +1829,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Snowshoe, WV",
     "website": "https://www.snowshoemtn.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 38.4101348,
+    "longitude": -79.99123279999998
   },
   {
     "resort_id": "solitude-mountain-resort-ut",
     "query": "Solitude Mountain Resort, UT",
     "name": "Solitude Mountain Resort",
-    "city": "Brighton",
-    "address": "Solitude Mountain Resort, Up & Away, Solitude, Brighton, Salt Lake County, Utah, United States",
+    "city": "Solitude",
+    "address": "12000 Big Cottonwood Canyon, Solitude, UT 84121",
     "state": "UT",
     "country": "US",
     "region": "west",
@@ -1753,14 +1849,16 @@
     "default_enabled": true,
     "display_name": "Solitude, UT",
     "website": "https://www.solitudemountain.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 40.6187341,
+    "longitude": -111.5903965
   },
   {
     "resort_id": "st-moritz-switzerland",
     "query": "St. Moritz, Switzerland",
     "name": "St. Moritz",
-    "city": "Sankt Moritz",
-    "address": "36, Via Maistra, Sur Chaunt, Sankt Moritz Bad, Sankt Moritz, Maloja, Graubünden/Grischun/Grigioni, 7500, Schweiz/Suisse/Svizzera/Svizra",
+    "city": "St. Moritz",
+    "address": "Signalbahn, Via San Gian, 7500 St. Moritz, Switzerland",
     "state": "",
     "country": "CH",
     "region": "intl",
@@ -1768,16 +1866,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "St. Moritz, Switzerland",
     "website": "https://www.stmoritz.com/en/",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 46.506942,
+    "longitude": 9.8120432
   },
   {
     "resort_id": "stevens-pass-wa",
     "query": "Stevens Pass Ski Resort, WA",
     "name": "Stevens Pass Ski Resort",
     "city": "Skykomish",
-    "address": "116, East Railroad Avenue, Skykomish, King County, Washington, 98288, United States",
+    "address": "93001 NE Stevens Pass Highway, Skykomish, WA 98288",
     "state": "WA",
     "country": "US",
     "region": "west",
@@ -1787,14 +1886,16 @@
     "default_enabled": true,
     "display_name": "Stevens Pass, WA",
     "website": "https://www.stevenspass.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 47.744322,
+    "longitude": -121.090328
   },
   {
     "resort_id": "stowe-vt",
     "query": "Stowe, VT",
     "name": "Stowe",
     "city": "Stowe",
-    "address": "Black Cap Coffee & Bakery, 144, Main Street, Stowe Village Historic District, Stowe, Lamoille County, Vermont, 05672, United States",
+    "address": "7231 Mountain Road, Stowe, VT 05672",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -1802,16 +1903,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Stowe, VT",
     "website": "https://www.stowe.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.537732,
+    "longitude": -72.814006
   },
   {
     "resort_id": "sugarbush-resort-vt",
     "query": "Sugarbush Resort, VT",
     "name": "Sugarbush Resort",
     "city": "Warren",
-    "address": "Sugarbush Village, Warren, Washington County, Vermont, 05674, United States",
+    "address": "1840 Sugarbush Access Road, Warren, VT 05674",
     "state": "VT",
     "country": "US",
     "region": "east",
@@ -1821,14 +1923,16 @@
     "default_enabled": true,
     "display_name": "Sugarbush, VT",
     "website": "https://www.sugarbush.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.1359019,
+    "longitude": -72.89441390000002
   },
   {
     "resort_id": "sugarloaf-me",
     "query": "Sugarloaf, ME",
     "name": "Sugarloaf",
     "city": "Carrabassett Valley",
-    "address": "1008, Carriage Road, Carrabassett Valley, Franklin County, Maine, 04947, United States",
+    "address": "5092 Sugarloaf Access Road, Carrabassett Valley, ME 04947",
     "state": "ME",
     "country": "US",
     "region": "east",
@@ -1836,16 +1940,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Sugarloaf, ME",
     "website": "https://www.sugarloaf.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 45.0541811,
+    "longitude": -70.30851089999999
   },
   {
     "resort_id": "sun-peaks-resort-bc",
     "query": "Sun Peaks, BC",
     "name": "Sun Peaks",
-    "city": "Sun Peaks Mountain Resort Municipality",
-    "address": "Flight Deck Cannabis Co., 1160, Sun Peaks Road, Sun Peaks, Sun Peaks Mountain Resort Municipality, Thompson-Nicola Regional District, British Columbia, V1S 0B3, Canada",
+    "city": "Sun Peaks",
+    "address": "1280 Alpine Road, Sun Peaks, BC V0E 5N0, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -1853,16 +1958,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Sun Peaks, BC",
     "website": "https://www.sunpeaksresort.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 50.88488,
+    "longitude": -119.88595
   },
   {
     "resort_id": "sun-valley-id",
     "query": "Sun Valley, ID",
     "name": "Sun Valley",
-    "city": "Sun Valley",
-    "address": "Opera House, 1, Baldy View Loop, Sun Valley, Blaine County, Idaho, 83353, United States",
+    "city": "Ketchum",
+    "address": "River Run Day Lodge, 520 Serenade Lane, Ketchum, ID 83340",
     "state": "ID",
     "country": "US",
     "region": "west",
@@ -1870,16 +1976,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Sun Valley, ID",
     "website": "https://www.sunvalley.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 43.67033,
+    "longitude": -114.36795
   },
   {
     "resort_id": "sunday-river-me",
     "query": "Sunday River, ME",
     "name": "Sunday River",
     "city": "Newry",
-    "address": "Grafton Loop Trail, Newry, Oxford County, Maine, 04261, United States",
+    "address": "15 South Ridge Road, Newry, ME 04261",
     "state": "ME",
     "country": "US",
     "region": "east",
@@ -1887,16 +1994,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Sunday River, ME",
     "website": "https://www.sundayriver.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.4669465,
+    "longitude": -70.84651939999998
   },
   {
     "resort_id": "taos-ski-valley-nm",
     "query": "Taos Ski Valley, NM",
     "name": "Taos Ski Valley",
     "city": "Taos Ski Valley",
-    "address": "Taos Ski Valley Fire Department Station #1, 7, Firehouse Road, Taos Ski Valley, Taos County, New Mexico, 87525, United States",
+    "address": "116 Sutton Place, Taos Ski Valley, NM 87525",
     "state": "NM",
     "country": "US",
     "region": "west",
@@ -1904,16 +2012,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Taos Ski Valley, NM",
     "website": "https://www.skitaos.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 36.59572,
+    "longitude": -105.45054800000003
   },
   {
     "resort_id": "the-highlands-mi",
     "query": "The Highlands, MI",
     "name": "The Highlands",
     "city": "Harbor Springs",
-    "address": "300, West Bluff Drive, Harbor Springs, Emmet County, Michigan, 49740, United States",
+    "address": "600 Highlands Drive, Harbor Springs, MI 49740",
     "state": "MI",
     "country": "US",
     "region": "east",
@@ -1921,16 +2030,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "The Highlands, MI",
     "website": "https://www.highlandsharborsprings.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 45.4692553,
+    "longitude": -84.93534899999997
   },
   {
     "resort_id": "the-summit-at-snoqualmie-wa",
     "query": "Summit at Snoqualmie, WA",
     "name": "Summit at Snoqualmie",
-    "city": "Snoqualmie",
-    "address": "Southeast King Street, Snoqualmie, King County, Washington, 98065, United States",
+    "city": "Snoqualmie Pass",
+    "address": "1001 WA-906, Snoqualmie Pass, WA 98068",
     "state": "WA",
     "country": "US",
     "region": "west",
@@ -1940,14 +2050,16 @@
     "default_enabled": true,
     "display_name": "The Summit at Snoqualmie, WA",
     "website": "https://www.summitatsnoqualmie.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 47.42423,
+    "longitude": -121.41673
   },
   {
     "resort_id": "thredbo-australia",
     "query": "Thredbo, Australia",
     "name": "Thredbo",
     "city": "Thredbo",
-    "address": "Alpine Way, Friday Flat Camp, Thredbo, Snowy Monaro Regional Council, New South Wales, 2625, Australia",
+    "address": "Friday Drive, Thredbo, NSW 2625, Australia",
     "state": "",
     "country": "AU",
     "region": "intl",
@@ -1955,16 +2067,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Thredbo, Australia",
     "website": "https://www.thredbo.com.au/",
-    "subregion": "australia-new-zealand"
+    "subregion": "australia-new-zealand",
+    "latitude": -36.5016371,
+    "longitude": 148.3094516
   },
   {
     "resort_id": "tremblant-qc",
     "query": "Tremblant, QC",
     "name": "Tremblant",
     "city": "Mont-Tremblant",
-    "address": "Mont-Tremblant, Les Laurentides, Laurentides, Québec, Canada",
+    "address": "1000 Chemin des Voyageurs, Mont-Tremblant, QC J8E 1T1, Canada",
     "state": "QC",
     "country": "CA",
     "region": "east",
@@ -1972,16 +2085,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Tremblant, QC",
     "website": "https://www.tremblant.ca/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 46.2098078,
+    "longitude": -74.58536070000002
   },
   {
     "resort_id": "vail-co",
     "query": "Vail Ski Resort, CO",
     "name": "Vail Ski Resort",
-    "city": "Eagle County",
-    "address": "Back Bowls, Eagle County, Colorado, United States",
+    "city": "Vail",
+    "address": "Gondola One, Vail Village, Vail, CO 81657",
     "state": "CO",
     "country": "US",
     "region": "west",
@@ -1991,14 +2105,16 @@
     "default_enabled": false,
     "display_name": "Vail, CO",
     "website": "https://www.vail.com/",
-    "subregion": "rockies"
+    "subregion": "rockies",
+    "latitude": 39.639209,
+    "longitude": -106.373484
   },
   {
     "resort_id": "valle-nevado-chile",
     "query": "Valle Nevado, Chile",
     "name": "Valle Nevado",
     "city": "Lo Barnechea",
-    "address": "Camino a Valle Nevado, Valle Nevado, Lo Barnechea, Provincia de Santiago, Región Metropolitana de Santiago, Chile",
+    "address": "Camino a Farellones, km 60, Lo Barnechea, Chile",
     "state": "",
     "country": "CL",
     "region": "intl",
@@ -2006,16 +2122,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Valle Nevado, Chile",
     "website": "https://www.vallenevado.com/en/",
-    "subregion": "south-america"
+    "subregion": "south-america",
+    "latitude": -33.35429,
+    "longitude": -70.25205
   },
   {
     "resort_id": "valle-d-aosta-italy",
     "query": "Valle d'Aosta, Italy",
     "name": "Valle d'Aosta",
-    "city": "Aosta / Aoste",
-    "address": "Antica Latteria Erbavoglio, 14, Via Monsignore Pierre-François de Sales - Rue Monseigneur Pierre-François de Sales, Aosta / Aoste, Valle d'Aosta / Vallée d'Aoste, 11100, Italia",
+    "city": "Aosta",
+    "address": "Strada Ponte Suaz 4, 11100 Aosta AO, Italy",
     "state": "",
     "country": "IT",
     "region": "intl",
@@ -2023,9 +2140,10 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Valle d'Aosta, Italy",
     "website": "https://www.aostavalley.com/en/",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 45.73167,
+    "longitude": 7.319089
   },
   {
     "resort_id": "whitefish-mountain-resort-mt",
@@ -2050,8 +2168,8 @@
     "resort_id": "whistler-blackcomb-bc",
     "query": "Whistler Blackcomb, BC",
     "name": "Whistler Blackcomb",
-    "city": "Whistler Resort Municipality",
-    "address": "Blackcomb Way, Marketplace, Whistler Village, Whistler Resort Municipality, Squamish-Lillooet Regional District, British Columbia, V8E 0X5, Canada",
+    "city": "Whistler",
+    "address": "Blackcomb Daylodge, 4553 Blackcomb Way, Whistler, BC, Canada",
     "state": "BC",
     "country": "CA",
     "region": "west",
@@ -2059,16 +2177,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Whistler Blackcomb, BC",
     "website": "https://www.whistlerblackcomb.com/",
-    "subregion": "west-coast"
+    "subregion": "west-coast",
+    "latitude": 50.1149645,
+    "longitude": -122.9485578
   },
   {
     "resort_id": "whitetail-resort-pa",
     "query": "Whitetail Resort, PA",
     "name": "Whitetail Resort",
     "city": "Mercersburg",
-    "address": "Whitetail Resort, 13805, Blairs Valley Road, Mercersburg, Franklin County, Pennsylvania, 17236, United States",
+    "address": "13805 Blairs Valley Road, Mercersburg, PA 17236",
     "state": "PA",
     "country": "US",
     "region": "east",
@@ -2078,14 +2197,16 @@
     "default_enabled": false,
     "display_name": "Whitetail, PA",
     "website": "https://www.skiwhitetail.com/",
-    "subregion": "mid-atlantic"
+    "subregion": "mid-atlantic",
+    "latitude": 39.742,
+    "longitude": -77.932
   },
   {
     "resort_id": "wildcat-nh",
     "query": "Wildcat Mountain Resort, NH",
     "name": "Wildcat Mountain Resort",
-    "city": "Sargent's Purchase",
-    "address": "Huntington Ravine Trail, Sargent's Purchase, Coös County, New Hampshire, United States",
+    "city": "Gorham",
+    "address": "542 NH-16, Gorham, NH 03581",
     "state": "NH",
     "country": "US",
     "region": "east",
@@ -2095,14 +2216,16 @@
     "default_enabled": false,
     "display_name": "Wildcat, NH",
     "website": "https://www.skiwildcat.com/",
-    "subregion": "northeast"
+    "subregion": "northeast",
+    "latitude": 44.26397,
+    "longitude": -71.23788
   },
   {
     "resort_id": "wilmot-mountain-wi",
     "query": "Wilmot Mountain, WI",
     "name": "Wilmot Mountain",
-    "city": "Bristol",
-    "address": "21520, 75th Street, Bristol, Kenosha County, Wisconsin, 53104, United States",
+    "city": "Wilmot",
+    "address": "11931 Fox River Road, Wilmot, WI 53192",
     "state": "WI",
     "country": "US",
     "region": "east",
@@ -2110,16 +2233,17 @@
       "epic"
     ],
     "default_enabled": false,
-    "display_name": "Wilmot Mountain, WI",
     "website": "https://www.wilmotmountain.com/",
-    "subregion": "midwest"
+    "subregion": "midwest",
+    "latitude": 42.50012,
+    "longitude": -88.19005
   },
   {
     "resort_id": "winter-park-resort-co",
     "query": "Winter Park Resort, CO",
     "name": "Winter Park Resort",
     "city": "Winter Park",
-    "address": "Vasquez Ridge Drive, Winter Park, Grand County, Colorado, 80482, United States",
+    "address": "85 Parsenn Road, Winter Park, CO 80482",
     "latitude": 39.8868421,
     "longitude": -105.7625915,
     "state": "CO",
@@ -2137,8 +2261,8 @@
     "resort_id": "yunding-snow-park-china",
     "query": "Yunding Snow Park, China",
     "name": "Yunding Snow Park",
-    "city": "云顶镇",
-    "address": "云顶镇, 隆昌市, 内江市, 四川省, 中国",
+    "city": "张家口市",
+    "address": "河北省张家口市崇礼区四台嘴乡太子城村，密苑云顶乐园",
     "state": "",
     "country": "CN",
     "region": "intl",
@@ -2146,16 +2270,17 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Yunding Snow Park, China",
-    "website": "http://www.secretgardenresorts.com",
-    "subregion": "asia"
+    "website": "https://secretgardenresorts.com/",
+    "subregion": "asia",
+    "latitude": 40.94694,
+    "longitude": 115.42783
   },
   {
     "resort_id": "zao-onsen-ski-resort-japan",
     "query": "Zao Onsen Ski Resort, Japan",
     "name": "Zao Onsen Ski Resort",
     "city": "山形市",
-    "address": "国道286号, 松波一丁目, 山形市, 山形県, 990-0021, 日本",
+    "address": "708-1 Zao Onsen, Yamagata, Yamagata 990-2301, Japan",
     "state": "",
     "country": "JP",
     "region": "intl",
@@ -2165,14 +2290,16 @@
     "default_enabled": false,
     "display_name": "Zao Onsen, Japan",
     "website": "https://www.zao-spa.or.jp/english/ski/",
-    "subregion": "asia"
+    "subregion": "asia",
+    "latitude": 38.1672,
+    "longitude": 140.3942
   },
   {
     "resort_id": "zermatt-matterhorn-switzerland",
     "query": "Zermatt Matterhorn, Switzerland",
     "name": "Zermatt Matterhorn, Switzerland",
     "city": "Zermatt",
-    "address": "22, Bachstrasse, Zermatt, Visp, Valais/Wallis, 3920, Schweiz/Suisse/Svizzera/Svizra",
+    "address": "Schluhmattstrasse 123, 3920 Zermatt, Switzerland",
     "state": "",
     "country": "CH",
     "region": "intl",
@@ -2180,8 +2307,9 @@
       "ikon"
     ],
     "default_enabled": false,
-    "display_name": "Zermatt Matterhorn, Switzerland",
     "website": "https://www.matterhornparadise.ch/en",
-    "subregion": "europe"
+    "subregion": "europe",
+    "latitude": 46.01474,
+    "longitude": 7.74299
   }
 ]
