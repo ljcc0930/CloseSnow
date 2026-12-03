@@ -98,15 +98,43 @@
         <div class="compact-row compact-row-primary">
           <div class="compact-weather" title="${_escapeHtml(window.CloseSnowWeatherCode?.descriptionForWeatherCode?.(weatherCode) || "Weather unavailable")}">${weatherEmoji}</div>
           <div class="compact-temp-stack">
-            <div class="compact-temp-high">${_compactValueSpan("temp", day?.temperature_max_c, highTemp)}</div>
-            <div class="compact-temp-low">${_compactValueSpan("temp", day?.temperature_min_c, lowTemp)}</div>
+            <div class="compact-temp-high"><span class="sr-only">High </span>${_compactValueSpan("temp", day?.temperature_max_c, highTemp)}</div>
+            <div class="compact-temp-low"><span class="sr-only">Low </span>${_compactValueSpan("temp", day?.temperature_min_c, lowTemp)}</div>
           </div>
         </div>
         <div class="compact-row compact-row-secondary">
-          <div class="compact-pair compact-snow"><span class="compact-pair-icon">❄</span>${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}</div>
-          <div class="compact-pair compact-rain"><span class="compact-pair-icon">☔</span>${_compactValueSpan("rain", day?.rain_mm, rainValue)}</div>
+          <div class="compact-pair compact-snow"><span class="sr-only">Snow </span><span class="compact-pair-icon" aria-hidden="true">❄</span>${_compactValueSpan("snow", day?.snowfall_cm, snowValue)}</div>
+          <div class="compact-pair compact-rain"><span class="sr-only">Rain </span><span class="compact-pair-icon" aria-hidden="true">☔</span>${_compactValueSpan("rain", day?.rain_mm, rainValue)}</div>
         </div>
       </div>`;
+  };
+
+  const mobileDayHtml = (day, unitMode) => {
+    const high = _asFiniteNumber(day.temperature_max_c);
+    const low = _asFiniteNumber(day.temperature_min_c);
+    const code = _asFiniteNumber(day.weather_code);
+    const parts = [];
+    if (code !== null) {
+      const description = window.CloseSnowWeatherCode.descriptionForWeatherCode(code);
+      parts.push(`<span class="summary-condition" role="img" aria-label="${_escapeHtml(description)}">${_weatherEmoji(code)}</span>`);
+    }
+    if (high !== null || low !== null) {
+      const temperature = (label, value) => {
+        const reading = value === null ? "—" : _compactValueSpan("temp", value, _formatCompactTempValue(value, unitMode)) + "°";
+        return `<span><span class="sr-only">${label} </span>${reading}</span>`;
+      };
+      parts.push(`<span class="summary-temperatures">${temperature("High", high)}<span aria-hidden="true">/</span>${temperature("Low", low)}</span>`);
+    }
+    const amounts = [["snow", "Snow", "❄", day.snowfall_cm], ["rain", "Rain", "☂", day.rain_mm]];
+    const hasWeather = parts.length > 0;
+    for (const [kind, label, icon, raw] of amounts) {
+      const value = _asFiniteNumber(raw);
+      if (value === null || value < 0 || (hasWeather && value === 0)) continue;
+      const amount = window.CloseSnowWeatherPageFormatters.formatMeasure(value, kind, unitMode, { compact: true });
+      const unit = unitMode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
+      parts.push(`<span class="summary-amount"><span aria-hidden="true">${icon}</span><span class="sr-only">${label} </span>${_compactValueSpan(kind, value, amount)}<small data-compact-unit-label="${kind}">${unit}</small></span>`);
+    }
+    return parts.length ? parts.join("") : '<span aria-label="No data">—</span>';
   };
 
   const renderSingleResortHtml = (daily, options = {}) => {
@@ -118,7 +146,7 @@
     );
     if (!days.length) return `<p class='daily-summary-empty'>${_escapeHtml(emptyText)}</p>`;
     return `
-      <div class="resort-daily-summary-wrap">
+      <div class="resort-daily-summary-wrap" tabindex="0" role="region" aria-label="Daily weather timeline">
         <table class="resort-daily-summary-table">
           <colgroup>${days.map(() => "<col class='col-compact-day'>").join("")}</colgroup>
           <thead><tr>${days.map((day, index) => {
@@ -148,6 +176,7 @@
   window.CloseSnowCompactDailySummary = {
     dayCellHtml,
     dayLabelFor,
+    mobileDayHtml,
     dayStyle,
     renderSingleResortHtml,
   };

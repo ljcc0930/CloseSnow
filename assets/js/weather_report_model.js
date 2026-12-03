@@ -23,15 +23,50 @@
     const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
     return { date: day.toISOString().slice(0, 10), offset };
   };
-  const daysByDate = (report) => {
-    const byDate = new Map();
-    for (const days of [report.past_14d_daily, report.daily]) {
-      if (!Array.isArray(days)) continue;
+  const indexDays = (days, byDate = new Map()) => {
+    if (Array.isArray(days)) {
       for (const day of days) {
         if (day?.date) byDate.set(day.date, day);
       }
     }
     return byDate;
+  };
+  const daysByDate = report => indexDays(report.daily, indexDays(report.past_14d_daily));
+
+  const forecastTableTimeline = (reports, forecastCount, today) => {
+    const pastDates = new Set();
+    const forecastDates = new Set();
+    const collectDates = (byDate, dates) => {
+      for (const date of byDate.keys()) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) dates.add(date);
+      }
+    };
+    const indexed = reports.map(report => {
+      const daily = Array.isArray(report.daily) ? report.daily.slice(0, forecastCount) : [];
+      const past = indexDays(report.past_14d_daily);
+      const forecast = indexDays(daily);
+      collectDates(past, pastDates);
+      collectDates(forecast, forecastDates);
+      return { report, past, forecast, daily };
+    });
+    const forecast = [...forecastDates].sort();
+    const past = [...pastDates].filter(date => date < (forecast[0] || today)).sort();
+    // Cached reports keep their original two-week window, including history-only reports.
+    const cutoff = new Date(forecast[0] || past.at(-1) || today);
+    cutoff.setUTCDate(cutoff.getUTCDate() - (forecast.length ? 14 : 13));
+    const earliest = cutoff.toISOString().slice(0, 10);
+    const history = past.filter(date => date >= earliest);
+    if (!forecast.length && (!history.length || indexed.some(row => row.daily.length))) {
+      forecast.push(...Array(forecastCount).fill(null));
+    }
+    const rows = indexed.map(row => ({
+      report: row.report,
+      // Legacy forecasts without dates remain indexed from the first forecast column.
+      days: history.map(date => row.past.get(date) || {}).concat(
+        forecast.map((date, index) => (row.forecast.size ? row.forecast.get(date) : row.daily[index]) || {}),
+      ),
+    }));
+    return { history, forecast, rows };
   };
   const precipitationTimeline = (reports, options, today = new Date()) => {
     const dates = timelineOffsets.map(offset => {
@@ -169,5 +204,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));

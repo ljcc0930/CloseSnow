@@ -39,7 +39,7 @@
       escapeHtml: _escapeHtml,
       formatDayLabel: _formatDayLabel,
       formatTemp: _formatTemp,
-      metricCellHtml: _metricCellHtml,
+      metricHtml: _metricHtml,
       rainColor: _rainColor,
       snowColor: _snowColor,
       tempColor: _tempColor,
@@ -99,16 +99,6 @@
       const linkHtml = _resortLinkHtml(report);
       return `<td class='favorite-col'>${_favoriteButtonHtml(report)}</td><td class='query-col'><div class='resort-cell'><div class='resort-link-wrap'>${linkHtml}</div></div></td>`;
     };
-
-    const _precipResortHeadHtml = (favoriteAllButton, rowSpan = 2) => `
-      <th rowspan='${rowSpan}' class='query-col mobile-precip-resort-head'>
-        <div class='mobile-precip-resort-content'>${favoriteAllButton}<span class='mobile-precip-resort-label'>Resort</span></div>
-      </th>`;
-
-    const _precipResortCellHtml = (report) => `
-      <th scope='row' class='query-col mobile-precip-resort-cell'>
-        <div class='mobile-precip-resort-content'>${_favoriteButtonHtml(report)}<div class='resort-cell'><div class='resort-link-wrap'>${_resortLinkHtml(report)}</div></div></div>
-      </th>`;
 
     const _displayDays = () => {
       const raw = state.payload && Number(state.payload.forecast_days);
@@ -186,28 +176,80 @@
         </section>`;
     };
 
-    const _renderCompactGridSection = (reports, emptyMessage = "No resorts match the current filters.") => {
+    const calendarMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const calendarWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+
+    const _mobileForecastTable = (reports, emptyMessage, rowDefs, groupTotals = () => "") => {
+      if (!reports.length) return `<p class="mobile-table-empty">${_escapeHtml(emptyMessage)}</p>`;
+      const count = Math.max(1, _displayDays());
+      const now = new Date();
+      const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+      const { history, forecast, rows } = reportModel.forecastTableTimeline(reports, count, today);
+      const calendar = history.concat(forecast);
+      const todayIndex = calendar.indexOf(today);
+      const startIndex = todayIndex >= 0 ? todayIndex : Math.min(history.length, calendar.length - 1);
+      const headings = calendar.map((date, index) => {
+        const anchor = index === startIndex ? " data-table-anchor" : "";
+        if (!date) return `<th scope="col"${anchor}>Day ${index - history.length + 1}</th>`;
+        const day = new Date(date);
+        const weekday = calendarWeekday.format(day);
+        const monthDay = calendarMonthDay.format(day);
+        const past = index < history.length;
+        const current = date === today;
+        return `<th scope="col" aria-label="${past ? "History" : "Forecast"}, ${weekday}, ${monthDay}"${past ? ' class="mobile-history-day"' : ''}${anchor}${current ? ' aria-current="date"' : ""}>
+          <span class="day-label-weekday">${current ? "Today" : weekday}</span>
+          <time datetime="${date}">${day.getUTCDate() === 1 ? monthDay : day.getUTCDate()}</time></th>`;
+      }).join("");
+      const paired = rowDefs.length > 1;
+      const span = calendar.length + (paired ? 1 : 0);
+      const groups = rows.map(({ report, days }) => {
+        const readings = rowDefs.map(({ label, cell }) => `<tr>${paired ? `<th scope="row" class="mobile-metric-label">${label}</th>` : ""}${days.map((day, index) => cell(day, index === todayIndex ? "mobile-today" : "")).join("")}</tr>`).join("");
+        return `<tbody${_filterAttrs(report)}>
+          <tr><th scope="rowgroup" colspan="${span}" class="mobile-resort-heading"><div class="mobile-resort-line">
+            <div class="mobile-resort-info"><span class="mobile-resort-name">${_resortLinkHtml(report)}</span>${groupTotals(report)}</div>
+            ${_favoriteButtonHtml(report)}
+          </div></th></tr>${readings}
+        </tbody>`;
+      }).join("");
+      const range = dates => calendarMonthDay.formatRange(new Date(dates[0]), new Date(dates[dates.length - 1]));
+      const pastRange = history.length ? `<span>History <b>${range(history)}</b></span>` : "";
+      const forecastRange = !forecast.length ? "" : forecast[0]
+        ? `<span>${history.length ? "Forecast " : ""}<b>${range(forecast)}</b></span>` : `<span>${count} forecast days</span>`;
+      return `<div class="mobile-forecast-tools"><span class="mobile-date-ranges">${pastRange}${forecastRange}</span>${_favoriteAllButtonHtml(reports)}</div>
+        <div class="mobile-forecast-wrap" tabindex="0" role="region" aria-label="Daily weather by resort">
+          <table class="mobile-forecast-table" style="--days:${calendar.length};--label-width:${paired ? "48px" : "0px"}">
+            ${paired ? `<colgroup><col class="mobile-metric-col"><col span="${calendar.length}"></colgroup>` : ""}
+            <thead><tr>${paired ? '<th scope="col" class="mobile-metric-label"><span class="sr-only">Metric</span></th>' : ""}${headings}</tr></thead>
+            ${groups}
+          </table>
+        </div>`;
+    };
+
+    const _tableSection = (kind, title, control, table) => `<section class="forecast-section forecast-section-${kind}">
+        <div class="section-header"><h2>${title}</h2>${control}</div>
+        ${table}
+      </section>`;
+
+    const _renderCompactGridTable = (reports, emptyMessage) => {
+      if (state.layoutMode === "compact") {
+        const cell = (day, dateClass) => `<td class="mobile-summary-day ${dateClass}">${compactDailySummary.mobileDayHtml(day, state.compactSummaryUnitMode)}</td>`;
+        return _mobileForecastTable(reports, emptyMessage, [{ cell }]);
+      }
+      const dayCell = day => {
+        const style = compactDailySummary.dayStyle(day);
+        const styleAttr = style ? ` style='${style}'` : "";
+        return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode })}</td>`;
+      };
       const displayDays = _displayDays();
       const labels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => compactDailySummary.dayLabelFor(_dailyAt(reports[0], idx), idx))
         : _fallbackDayLabels(displayDays);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => {
-          const day = _dailyAt(report, idx);
-          const style = compactDailySummary.dayStyle(day);
-          const styleAttr = style ? ` style='${style}'` : "";
-          return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode })}</td>`;
-        }).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => dayCell(_dailyAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(2 + Math.max(1, displayDays), emptyMessage);
-      return `
-        <section class="forecast-section forecast-section-daily">
-          <div class="section-header">
-            <h2>Daily Summary</h2>
-            ${_unitSwitchHtml({ label: "Daily Summary imperial units", metricLabel: "Metric", imperialLabel: "Imperial", mode: state.compactSummaryUnitMode, attributes: 'data-compact-summary-toggle="1"' })}
-          </div>
-          <div
+      return `<div
             class="compact-grid-mobile-wrap"
             id="compact-grid-mobile-wrap"
             data-sticky-single-table-section="${STICKY_SINGLE_TABLE_SECTION_KEYS.dailySummary}"
@@ -220,36 +262,40 @@
               <thead><tr><th class='favorite-col favorite-head'>${_favoriteAllButtonHtml(reports)}</th><th class='query-col'>Resort</th>${labels.map((label) => `<th>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        </section>`;
+          </div>`;
     };
 
     const _renderPrecipTable = (kind, reports, options, emptyMessage) => {
+      if (state.layoutMode === "compact") {
+        const daily = (day, dateClass) => {
+          const value = options.daily(day);
+          return _metricHtml(value, kind, options.color(value), dateClass, { missing: "—" });
+        };
+        const totals = report => {
+          const amount = value => _metricHtml(value, kind, "", "", { tag: "b", missing: "—" });
+          return `<span class="mobile-week-totals"><span>Week 1 ${amount(options.week1(report))}</span><span>Week 2 ${amount(options.week2(report))}</span></span>`;
+        };
+        return _mobileForecastTable(reports, emptyMessage, [{ cell: daily }], totals);
+      }
       const displayDays = _displayDays();
       const dayLabels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
         : _fallbackDayLabels(displayDays);
-      const compact = state.layoutMode === "compact";
       const favoriteAllButton = _favoriteAllButtonHtml(reports);
-      const resortHeader = compact ? _precipResortHeadHtml(favoriteAllButton)
-        : `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
-      const tableCell = (value, klass) => {
-        const amount = compact ? value : _asFiniteNumber(value)?.toFixed(1);
-        return _metricCellHtml(amount, kind, options.color(value), klass);
-      };
+      const resortHeader = `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
+      const tableCell = (value, klass) => _metricHtml(_asFiniteNumber(value)?.toFixed(1), kind, options.color(value), klass);
       const rows = reports.map((report) => {
         const weekly = [options.week1(report), options.week2(report)].map(value => tableCell(value, "week-col-cell"));
         const daily = dayLabels.map((_, index) => tableCell(options.daily(_dailyAt(report, index)), "day-col-cell"));
-        const resort = compact ? _precipResortCellHtml(report) : _resortCellHtml(report);
-        return `<tr${_filterAttrs(report)}>${resort}${weekly.join("")}${daily.join("")}</tr>`;
+        return `<tr${_filterAttrs(report)}>${_resortCellHtml(report)}${weekly.join("")}${daily.join("")}</tr>`;
       }).join("");
-      return `<div class="${options.prefix}-sticky-wrap ${compact ? "mobile-only" : "desktop-only"}" id="${options.prefix}-sticky-wrap${compact ? "-mobile" : ""}"
-          data-sticky-single-table-section="${options.sectionKey}" data-sticky-leading-cols="${compact ? 1 : 4}" data-sticky-header-rows="2" data-sticky-max-visible-rows="10">
-        <table class="${options.prefix}-sticky-table${compact ? ` ${options.prefix}-mobile-sticky-table` : ""}">
-          <colgroup>${compact ? "" : "<col class='col-favorite'>"}<col class='col-query'><col class='col-week'><col class='col-week'>${"<col class='col-day'>".repeat(displayDays)}</colgroup>
+      return `<div class="${options.prefix}-sticky-wrap desktop-only" id="${options.prefix}-sticky-wrap"
+          data-sticky-single-table-section="${options.sectionKey}" data-sticky-leading-cols="4" data-sticky-header-rows="2" data-sticky-max-visible-rows="10">
+        <table class="${options.prefix}-sticky-table">
+          <colgroup><col class='col-favorite'><col class='col-query'><col class='col-week'><col class='col-week'>${"<col class='col-day'>".repeat(displayDays)}</colgroup>
           <thead><tr>${resortHeader}<th colspan='2' class='week-group'>Weekly</th><th colspan='${displayDays}'>Daily</th></tr>
             <tr><th class='week-col-cell'>week 1</th><th class='week-col-cell'>week 2</th>${dayLabels.map((label) => `<th class='day-col-cell'>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
-          <tbody>${rows || _emptyStateRow((compact ? 3 : 4) + displayDays, emptyMessage)}</tbody>
+          <tbody>${rows || _emptyStateRow(4 + displayDays, emptyMessage)}</tbody>
         </table>
       </div>`;
     };
@@ -384,38 +430,25 @@
         </div>`;
     };
 
-    const _renderTemperatureSection = (reports, emptyMessage = "No resorts match the current filters.") => {
-      const compact = state.layoutMode === "compact";
-      const tableView = !compact || state.temperatureView === "table";
-      const header = `<div class="section-header${compact ? " precip-header" : ""}">
-        <h2>Temperature</h2>
-        ${compact ? _chartViewToggle("temp", "Temperature", tableView) : ""}
-        ${_unitSwitchHtml({ label: "Temperature in Fahrenheit", metricLabel: "°C", imperialLabel: "°F", mode: state.unitModes?.temp, attributes: 'id="temp-unit-switch" data-target-kind="temp"' })}
-      </div>`;
-      if (!tableView) {
-        return `<section class="forecast-section forecast-section-temperature precip-chart-section">
-          ${header}${_renderTemperatureChart(reports, emptyMessage)}
-        </section>`;
+    const _renderTemperatureTable = (reports, emptyMessage) => {
+      const tempCell = (value, dateClass = "") => _metricHtml(_formatTemp(value), "temp", _tempColor(value), dateClass, { missing: state.layoutMode === "compact" ? "—" : "" });
+      if (state.layoutMode === "compact") {
+        return _mobileForecastTable(reports, emptyMessage, [
+          { label: "High", cell: (day, dateClass) => tempCell(day.temperature_max_c, dateClass) },
+          { label: "Low", cell: (day, dateClass) => tempCell(day.temperature_min_c, dateClass) },
+        ]);
       }
+      const cellsForDay = day => tempCell(day.temperature_min_c) + tempCell(day.temperature_max_c);
       const displayDays = _displayDays();
       const labels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
         : _fallbackDayLabels(displayDays);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => {
-          const day = _dailyAt(report, idx);
-          return [
-            _metricCellHtml(_formatTemp(day.temperature_min_c), "temp", _tempColor(day.temperature_min_c)),
-            _metricCellHtml(_formatTemp(day.temperature_max_c), "temp", _tempColor(day.temperature_max_c)),
-          ].join("");
-        }).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(_dailyAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(2 + Math.max(1, displayDays * 2), emptyMessage);
-      return `
-        <section class="forecast-section forecast-section-temperature">
-          ${header}
-          <div
+      return `<div
             class="temperature-sticky-wrap"
             id="temperature-sticky-wrap"
             data-sticky-single-table-section="${STICKY_SINGLE_TABLE_SECTION_KEYS.temperature}"
@@ -428,11 +461,31 @@
               <thead><tr><th rowspan='2' class='favorite-col favorite-head'>${_favoriteAllButtonHtml(reports)}</th><th rowspan='2' class='query-col'>Resort</th>${labels.map((label) => `<th colspan='2'>${_dayLabelHtml(label)}</th>`).join("")}</tr><tr>${Array.from({ length: displayDays }, () => "<th>min</th><th>max</th>").join("")}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        </section>`;
+          </div>`;
     };
 
-    const _renderWeatherSection = (reports, emptyMessage = "No resorts match the current filters.") => {
+    const _renderTemperatureSection = (reports, emptyMessage = "No resorts match the current filters.") => {
+      const compact = state.layoutMode === "compact";
+      const tableView = !compact || state.temperatureView === "table";
+      const header = `<div class="section-header${compact ? " precip-header" : ""}">
+        <h2>Temperature</h2>
+        ${compact ? _chartViewToggle("temp", "Temperature", tableView) : ""}
+        ${_unitSwitchHtml({ label: "Temperature in Fahrenheit", metricLabel: "°C", imperialLabel: "°F", mode: state.unitModes?.temp, attributes: 'id="temp-unit-switch" data-target-kind="temp"' })}
+      </div>`;
+      const body = tableView ? _renderTemperatureTable(reports, emptyMessage) : _renderTemperatureChart(reports, emptyMessage);
+      return `<section class="forecast-section forecast-section-temperature${tableView ? "" : " precip-chart-section"}">${header}${body}</section>`;
+    };
+
+    const _renderWeatherTable = (reports, emptyMessage = "No resorts match the current filters.") => {
+      if (state.layoutMode === "compact") {
+        const condition = (day, dateClass) => {
+          const code = day.weather_code;
+          const title = weatherCode.descriptionForWeatherCode?.(code) || "Weather unavailable";
+          if (_asFiniteNumber(code) === null) return `<td class="${dateClass}" aria-label="Weather unavailable">—</td>`;
+          return `<td class="mobile-condition ${dateClass}"><span aria-hidden="true">${_weatherEmoji(code)}</span>${_escapeHtml(title)}</td>`;
+        };
+        return _mobileForecastTable(reports, emptyMessage, [{ cell: condition }]);
+      }
       const displayDays = _displayDays();
       const labels = reports.length
         ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
@@ -443,12 +496,7 @@
         return `<td class='weather-emoji-cell' title='${_escapeHtml(title)}'>${_weatherEmoji(code)}</td>`;
       }).join("");
       const rows = reports.length ? reports.map((report) => `<tr${_filterAttrs(report)}>${_resortCellHtml(report)}${weatherCells(report)}</tr>`).join("") : _emptyStateRow(2 + Math.max(1, displayDays), emptyMessage);
-      return `
-        <section class="forecast-section forecast-section-weather">
-          <div class="section-header">
-            <h2>Weather</h2>
-          </div>
-          <div
+      return `<div
             class='weather-table-wrap'
             id='weather-table-wrap'
             data-sticky-single-table-section='${STICKY_SINGLE_TABLE_SECTION_KEYS.weather}'
@@ -461,15 +509,10 @@
               <thead><tr><th class='favorite-col favorite-head'>${_favoriteAllButtonHtml(reports)}</th><th class='query-col'>Resort</th>${labels.map((label) => `<th>${_dayLabelHtml(label)}</th>`).join("")}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        </section>`;
+          </div>`;
     };
 
-    const _renderSunSection = (reports, emptyMessage = "No resorts match the current filters.") => {
-      const displayDays = _displayDays();
-      const labels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
-        : _fallbackDayLabels(displayDays);
+    const _renderSunTable = (reports, emptyMessage) => {
       const hhmm = (raw, mode = "metric") => {
         const text = String(raw || "").trim();
         if (!text) return "";
@@ -484,26 +527,31 @@
         const hour12 = hour24 % 12 || 12;
         return `${hour12}:${minute} ${suffix}`;
       };
+      const timeCell = (time, dateClass) => {
+        const classAttr = dateClass ? ` class="${dateClass}"` : "";
+        const raw = hhmm(time);
+        if (!raw && state.layoutMode === "compact") return `<td${classAttr}>—</td>`;
+        return `<td${classAttr} data-sun-time-raw="${_escapeHtml(raw)}">${_escapeHtml(hhmm(raw, state.sunTimeToggleMode))}</td>`;
+      };
+      const sunrise = (day, dateClass) => timeCell(day.sunrise_local_hhmm || day.sunrise_iso, dateClass);
+      const sunset = (day, dateClass) => timeCell(day.sunset_local_hhmm || day.sunset_iso, dateClass);
+      if (state.layoutMode === "compact") {
+        return _mobileForecastTable(reports, emptyMessage, [
+          { label: "Sunrise", cell: sunrise }, { label: "Sunset", cell: sunset },
+        ]);
+      }
+      const cellsForDay = day => sunrise(day) + sunset(day);
+      const displayDays = _displayDays();
+      const labels = reports.length
+        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
+        : _fallbackDayLabels(displayDays);
       const totalColumns = 2 + (displayDays * 2);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => {
-          const day = _dailyAt(report, idx);
-          const sunriseRaw = hhmm(day.sunrise_local_hhmm || day.sunrise_iso);
-          const sunsetRaw = hhmm(day.sunset_local_hhmm || day.sunset_iso);
-          const sunrise = hhmm(sunriseRaw, state.sunTimeToggleMode);
-          const sunset = hhmm(sunsetRaw, state.sunTimeToggleMode);
-          return `<td data-sun-time-raw="${_escapeHtml(sunriseRaw)}">${_escapeHtml(sunrise)}</td><td data-sun-time-raw="${_escapeHtml(sunsetRaw)}">${_escapeHtml(sunset)}</td>`;
-        }).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(_dailyAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(totalColumns, emptyMessage);
-      return `
-        <section class="forecast-section forecast-section-sun">
-          <div class="section-header">
-            <h2>Sunrise / Sunset</h2>
-            ${_unitSwitchHtml({ label: "Sunrise and sunset 12-hour time", metricLabel: "24h", imperialLabel: "12h", mode: state.sunTimeToggleMode, attributes: 'data-sun-time-toggle="1"' })}
-          </div>
-          <div
+      return `<div
             class="sun-single-wrap"
             id="sun-single-wrap"
             data-sticky-single-table-section="${STICKY_SINGLE_TABLE_SECTION_KEYS.sun}"
@@ -516,14 +564,16 @@
               <thead><tr><th rowspan='2' class='favorite-col favorite-head'>${_favoriteAllButtonHtml(reports)}</th><th rowspan='2' class='query-col'>Resort</th>${labels.map((label) => `<th colspan='2'>${_dayLabelHtml(label)}</th>`).join("")}</tr><tr>${Array.from({ length: displayDays }, () => "<th>sunrise</th><th>sunset</th>").join("")}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>
-        </section>`;
+          </div>`;
     };
 
-    const render = (reports, emptyMessage = "No resorts match the current filters.") => {
+    const render = (reports, emptyMessage) => {
       const activeTab = resolveTab(state.forecastTab);
       const renderers = {
-        summary: () => _renderCompactGridSection(reports, emptyMessage),
+        summary: () => _tableSection("daily", "Daily Summary", _unitSwitchHtml({
+          label: "Daily Summary imperial units", metricLabel: "Metric", imperialLabel: "Imperial",
+          mode: state.compactSummaryUnitMode, attributes: 'data-compact-summary-toggle="1"',
+        }), _renderCompactGridTable(reports, emptyMessage)),
         snowfall: () => _renderPrecipSection("Snowfall", "snow", "cm", "in", reports, {
           prefix: "snowfall", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.snowfall,
           week1: (report) => report.week1_total_snowfall_cm,
@@ -537,8 +587,11 @@
           daily: (day) => day.rain_mm, blockField: "rain_8h_mm", color: _rainColor,
         }, emptyMessage),
         temperature: () => _renderTemperatureSection(reports, emptyMessage),
-        weather: () => _renderWeatherSection(reports, emptyMessage),
-        daylight: () => _renderSunSection(reports, emptyMessage),
+        weather: () => _tableSection("weather", "Weather", "", _renderWeatherTable(reports, emptyMessage)),
+        daylight: () => _tableSection("sun", "Sunrise / Sunset", _unitSwitchHtml({
+          label: "Sunrise and sunset 12-hour time", metricLabel: "24h", imperialLabel: "12h",
+          mode: state.sunTimeToggleMode, attributes: 'data-sun-time-toggle="1"',
+        }), _renderSunTable(reports, emptyMessage)),
       };
       const tabs = FORECAST_TABS.map(({ key, label }) => {
         const selected = key === activeTab;
