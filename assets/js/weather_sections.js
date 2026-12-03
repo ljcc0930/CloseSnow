@@ -277,7 +277,7 @@
         const weekday = _formatDayLabel(date).split(" ")[1];
         return _chartCalendarLabel(date, offset === 0 ? "Today" : weekday);
       });
-      const chartRows = rows.map(({ report, days }) => {
+      const chartBodies = rows.map(({ report, days }) => {
         const name = report.resort_id || _displayName(report);
         const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
         let reading = "";
@@ -305,15 +305,17 @@
           <tr class="precip-detail-row"${reading ? "" : " hidden"}><td colspan="${dates.length}">
             <dl class="precip-pinned precip-reading" aria-live="polite">${reading}</dl>
           </td></tr></tbody>`;
-      }).join("");
+      });
+      if (!chartBodies.length) chartBodies.push(`<tbody>${_emptyStateRow(dates.length, emptyMessage)}</tbody>`);
       return `<div class="precip-legend">
           <strong>${_escapeHtml(range)}</strong><span>Daily total (${unit})</span>${_favoriteAllButtonHtml(reports)}
         </div>
         <div class="precip-chart-wrap" tabindex="0" role="region" aria-label="${title} chart by resort">
-          <table class="precip-chart precip-chart-${kind}" style="--date-count:${dates.length}">
-            <colgroup>${"<col>".repeat(dates.length)}</colgroup>
-            ${chartRows || `<tbody>${_emptyStateRow(dates.length, emptyMessage)}</tbody>`}
-          </table>
+          <div class="precip-chart-track" style="--date-count:${dates.length}">
+            ${chartBodies.map(body => `<div class="precip-chart-group">
+              <table class="precip-chart precip-chart-${kind}">${body}</table>
+            </div>`).join("")}
+          </div>
         </div>`;
     };
 
