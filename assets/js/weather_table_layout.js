@@ -298,7 +298,10 @@
         if (todayCell) {
           const today = todayCell.getBoundingClientRect();
           const bounds = chart.getBoundingClientRect();
-          chart.scrollLeft += today.left - bounds.left - today.width;
+          if (isCompactLayout() || today.right > bounds.right) {
+            const leadingWidth = chart.querySelector(".query-col")?.offsetWidth || 0;
+            chart.scrollLeft += today.left - bounds.left - leadingWidth - today.width;
+          }
           chart.dataset.positioned = "true";
         }
       });

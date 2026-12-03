@@ -335,6 +335,7 @@ col.col-favorite {
   position: relative;
   container-type: inline-size;
   overflow: auto;
+  max-height: min(78vh, 920px);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar) var(--surface);
   border-block: 1px solid var(--border);
@@ -355,17 +356,27 @@ col.col-favorite {
 }
 
 .precip-chart {
+  --min-date-width: 35px;
+  --resort-width: 198px;
+  --plot-height: 76px;
   table-layout: fixed;
   width: 100%;
 }
 
+.precip-chart-desktop {
+  min-width: calc(var(--resort-width) + var(--date-count) * var(--min-date-width));
+}
+
 .precip-chart-snow {
   --bar-color: var(--chart-snow);
+  --mean-color: var(--glacier-600);
 }
 
 .precip-chart-rain {
   --bar-color: var(--chart-rain);
+  --mean-color: var(--chart-depth);
 }
+.precip-chart col.col-query { width: var(--resort-width); }
 
 .precip-chart th, .precip-chart td {
   border: 0;
@@ -374,6 +385,36 @@ col.col-favorite {
 }
 
 .precip-chart tbody tr:hover td { box-shadow: none; }
+
+.precip-chart tbody + tbody > tr:first-child > * {
+  border-top: 1px solid var(--border);
+}
+
+.precip-chart thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  box-shadow: 0 1px var(--border);
+}
+
+.precip-chart thead th {
+  padding: 4px 0 7px;
+}
+
+.precip-chart thead .precip-period {
+  padding: 6px 0 0;
+  color: var(--ink-700);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.precip-period::after {
+  content: "";
+  display: block;
+  margin: 4px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
 
 .precip-weekday, .precip-date {
   display: block;
@@ -399,6 +440,14 @@ col.col-favorite {
   font-weight: 700;
 }
 
+.precip-chart .query-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 8px 14px 8px 0;
+  white-space: normal;
+}
+
 .precip-chart .resort-link {
   color: var(--ink-950);
   font-weight: 650;
@@ -417,7 +466,7 @@ col.col-favorite {
   display: grid;
   width: 100%;
   min-height: 44px;
-  padding: 0;
+  padding: 6px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -432,6 +481,32 @@ col.col-favorite {
   outline: 2px solid var(--glacier-500);
   outline-offset: -2px;
 }
+
+.precip-day svg {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: var(--plot-height);
+  pointer-events: none;
+}
+
+.precip-day .precip-bars {
+  width: var(--min-date-width);
+  justify-self: center;
+}
+
+.precip-baseline, .precip-missing, .precip-mean-line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.precip-baseline { stroke: var(--border); }
+.precip-missing { stroke: var(--ink-500); stroke-width: 2px; }
+.precip-mean-line { stroke: var(--mean-color); stroke-width: 1.6px; }
+.precip-mean-dot { fill: var(--mean-color); }
+.precip-band { fill: var(--bar-color); }
+.precip-band.band-0 { opacity: 0.5; }
+.precip-band.band-1 { opacity: 0.78; }
 
 .precip-legend, .precip-reading {
   font-size: 12px;
@@ -460,6 +535,19 @@ col.col-favorite {
   gap: 4px;
 }
 
+.precip-legend .precip-band {
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--bar-color);
+}
+
+.precip-line-key {
+  width: 15px;
+  height: 2px;
+  background: var(--mean-color);
+}
+
 .precip-pinned {
   position: sticky;
   left: 0;
@@ -472,10 +560,9 @@ col.col-favorite {
 .precip-detail-row td { padding: 0; }
 
 .precip-reading {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   align-items: center;
-  gap: 6px 4px;
+  gap: 8px 24px;
   margin: 0;
   padding: 8px 12px;
   background: var(--surface-soft);
@@ -486,12 +573,20 @@ col.col-favorite {
 .precip-reading dd { margin: 1px 0 0; font-weight: 650; color: var(--ink-950); }
 .precip-reading > div:first-child dd { font-size: 16px; }
 
-.precip-reading > div:first-child {
+body.mobile-simple .precip-reading {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px 4px;
+}
+
+body.mobile-simple .precip-reading > div:first-child {
   grid-column: 1 / -1;
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
+
+body.mobile-simple .precip-chart-wrap { max-height: none; }
 
 .precip-chart .precip-resort-heading { padding: 0; }
 
@@ -505,6 +600,8 @@ col.col-favorite {
 }
 
 .precip-legend .favorite-all-btn { margin-left: auto; }
+
+body.mobile-simple .precip-day { padding: 0; }
 
 .precip-calendar {
   display: block;
