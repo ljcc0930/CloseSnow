@@ -79,6 +79,8 @@ const appState = {
   compactSummaryUnitMode: "metric",
   sunTimeToggleMode: "metric",
   layoutMode: "desktop",
+  precipView: "chart",
+  previewDate: pageBootstrap.previewDate,
   forecastTab: weatherSections.resolveTab(),
 };
 
@@ -457,21 +459,11 @@ const renderSunTimeValues = () => {
   });
 };
 
-const formatMeasure = (metricValue, kind, mode) => {
-  if (mode === "imperial") {
-    if (kind === "snow") return (metricValue / 2.54).toFixed(1);
-    if (kind === "rain") return (metricValue / 25.4).toFixed(2);
-    if (kind === "temp") return ((metricValue * 9 / 5) + 32).toFixed(1);
-  }
-  if (kind === "rain") return metricValue.toFixed(1);
-  return metricValue.toFixed(1);
-};
-
 const renderUnitValues = (kind, mode) => {
   document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
-    cell.textContent = formatMeasure(metricValue, kind, mode);
+    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { showTrace: appState.layoutMode === "compact" });
   });
 };
 
@@ -501,8 +493,12 @@ const setUnitMode = (kind, mode) => {
   } catch (error) {
     // Ignore storage failures.
   }
-  applyUnitModes();
-  applyLayout();
+  if (pageContentRoot?.querySelector(".precip-chart")) {
+    renderPagePreservingScroll();
+  } else {
+    applyUnitModes();
+    applyLayout();
+  }
 };
 
 const setCompactSummaryUnitMode = (mode) => {
@@ -573,6 +569,7 @@ const renderPage = () => {
 };
 
 const _SCROLLABLE_WRAP_SELECTORS = [
+  ".precip-chart-wrap",
   ".compact-grid-mobile-wrap",
   ".snowfall-sticky-wrap.desktop-only",
   ".snowfall-sticky-wrap.mobile-only",
@@ -880,6 +877,18 @@ const bindControls = () => {
     });
   }
   document.addEventListener("keydown", (event) => {
+    const day = event.target.closest(".precip-day");
+    if (day && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      const cell = day.closest("td");
+      const sibling = event.key === "ArrowLeft" ? cell.previousElementSibling : cell.nextElementSibling;
+      const next = sibling?.querySelector(".precip-day");
+      if (next) {
+        next.focus();
+        next.click();
+      }
+      return;
+    }
     if (event.key === "Escape" && filterModal && !filterModal.hidden) closeFilterModal();
     const tab = event.target.closest("[data-forecast-tab]");
     if (!tab) return;
@@ -889,6 +898,28 @@ const bindControls = () => {
     activateForecastTab(nextTab);
   });
   document.addEventListener("click", (event) => {
+    const day = event.target.closest(".precip-day");
+    if (day) {
+      appState.precipReading = day.dataset.readingKey;
+      const chart = day.closest(".forecast-section-precip");
+      chart.querySelector('.precip-day[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      const previousDetail = chart.querySelector(".precip-detail-row:not([hidden])");
+      if (previousDetail) previousDetail.hidden = true;
+      day.closest("tr").querySelector('.precip-day[tabindex="0"]').tabIndex = -1;
+      day.tabIndex = 0;
+      day.setAttribute("aria-pressed", "true");
+      const detail = day.closest("tbody").querySelector(".precip-detail-row");
+      detail.hidden = false;
+      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, day.dataset.amounts.split("|"));
+      return;
+    }
+    const viewButton = event.target.closest(".precip-view-toggle");
+    if (viewButton) {
+      appState.precipView = appState.precipView === "table" ? "chart" : "table";
+      renderPagePreservingScroll();
+      focusForecastControl(document.getElementById(viewButton.id));
+      return;
+    }
     const tab = event.target.closest("[data-forecast-tab]");
     if (tab) {
       activateForecastTab(tab.getAttribute("data-forecast-tab"));

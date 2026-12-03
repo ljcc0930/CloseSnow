@@ -13,7 +13,7 @@ for (const file of ["weather_colors.js", "weather_page_formatters.js", "compact_
 }
 const create = (overrides = {}) => {
   const state = {
-    payload: { forecast_days: 4 }, layoutMode: "desktop",
+    payload: { forecast_days: 4 }, previewDate: "2026-09-12", layoutMode: "desktop",
     favoriteResortIds: new Set(), compactSummaryUnitMode: "metric", sunTimeToggleMode: "metric",
     ...overrides,
   };
@@ -65,14 +65,44 @@ test("rendering reads current explicit state while preserving selected view", ()
   assert.equal(state.forecastTab, "daylight");
 });
 
-test("mobile defaults to snowfall with one leading resort column and exact forecast metrics", () => {
-  const { renderer } = create({ layoutMode: "compact" });
+test("mobile opens on the snowfall chart and can show the original weekly and daily table", () => {
+  const { state, renderer } = create({ layoutMode: "compact" });
   const html = renderer.render(reports);
   assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
-  assert.match(html, /data-sticky-leading-cols="1"/);
-  assert.match(html, /data-metric-value='12\.500000'/);
-  assert.match(html, /data-metric-value='2\.500000'/);
+  assert.match(html, /<th scope="rowgroup" colspan="22" class="precip-resort-heading">/);
+  assert.equal((html.match(/class="precip-calendar"/g) || []).length, 22);
+  assert.match(html, /role="switch" aria-label="Snowfall table view" aria-checked="false"/);
+  assert.match(html, /class="precip-daily-mark"[^>]*><span>2\.5<\/span>/);
+  assert.doesNotMatch(html, /class="precip-mean-line"/);
+  assert.equal((html.match(/class="precip-bar-cell\b/g) || []).length, 22);
   assert.match(html, /data-favorite-all='1'/);
+  state.precipView = "table";
+  const table = renderer.render(reports);
+  assert.match(table, /role="switch" aria-label="Snowfall table view" aria-checked="true"/);
+  assert.match(table, /data-metric-value='12\.500000'/);
+  assert.match(table, /data-metric-value='2\.500000'/);
+  assert.doesNotMatch(table, /precip-bar-cell/);
+});
+
+test("rain charts distinguish trace amounts, dry days, and missing days in inches", () => {
+  const { renderer } = create({ forecastTab: "rainfall", layoutMode: "compact", unitModes: { rain: "imperial" } });
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", rain_mm: 0.1, rain_8h_mm: [0.1, 0, 0] }, { date: "2026-09-13", rain_mm: 0, rain_8h_mm: [0, null, 0] },
+  ] }]);
+  assert.match(html, /00–08: &lt;0.01 in · 08–16: 0 in · 16–24: 0 in · Mean: &lt;0.01 in/);
+  assert.match(html, /00–08: 0 in · 08–16: No data · 16–24: 0 in · Mean: No data/);
+  assert.doesNotMatch(html, /class="precip-mean-line"/);
+  assert.doesNotMatch(html, /NaN|Infinity/);
+});
+
+test("desktop precipitation tabs keep the weekly and daily tables", () => {
+  for (const forecastTab of ["snowfall", "rainfall"]) {
+    const { renderer } = create({ forecastTab, layoutMode: "desktop" });
+    const html = renderer.render(reports);
+    assert.match(html, /data-sticky-leading-cols="4"/);
+    assert.match(html, /class='week-group'>Weekly/);
+    assert.doesNotMatch(html, /class="precip-chart|class="precip-view-toggle"/);
+  }
 });
 
 test("all unit selectors expose one native keyboard button with a named binary state", () => {

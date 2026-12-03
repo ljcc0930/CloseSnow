@@ -19,9 +19,15 @@
     return Number.isFinite(num) ? num : null;
   };
 
-  const formatMetric = (value) => {
-    const num = asFiniteNumber(value);
-    return num === null ? "" : num.toFixed(1);
+  const formatMeasure = (metricValue, kind, mode, { compact = false, showTrace = compact } = {}) => {
+    const imperial = mode === "imperial";
+    if (kind === "temp") return (imperial ? metricValue * 9 / 5 + 32 : metricValue).toFixed(1);
+    const unitsPerInch = kind === "snow" ? 2.54 : 25.4;
+    const amount = imperial ? metricValue / unitsPerInch : metricValue;
+    const digits = imperial && kind === "rain" ? 2 : 1;
+    const label = amount.toFixed(digits);
+    if (showTrace && amount > 0 && Number(label) === 0) return digits === 2 ? "<0.01" : "<0.1";
+    return compact ? String(Number(label)) : label;
   };
 
   const formatTemp = (value) => {
@@ -56,13 +62,13 @@
   const { snowColor, rainColor, tempColor } = window.CloseSnowWeatherColors;
 
   const metricCellHtml = (rawValue, kind, style = "", klass = "") => {
-    const value = String(rawValue || "").trim();
     const klassAttr = klass ? ` class='${klass}'` : "";
     const styleAttr = style ? ` style='${style}'` : "";
-    const numeric = asFiniteNumber(value);
+    const numeric = asFiniteNumber(rawValue);
     if (numeric === null) {
-      return `<td${klassAttr}${styleAttr}>${escapeHtml(value)}</td>`;
+      return `<td${klassAttr}${styleAttr}></td>`;
     }
+    const value = kind === "temp" ? String(rawValue) : formatMeasure(numeric, kind, "metric");
     return `<td${klassAttr}${styleAttr} data-kind='${kind}' data-metric-value='${numeric.toFixed(6)}'>${escapeHtml(value)}</td>`;
   };
 
@@ -71,7 +77,7 @@
     dayLabelHtml,
     escapeHtml,
     formatDayLabel,
-    formatMetric,
+    formatMeasure,
     formatTemp,
     isTruthyParam,
     metricCellHtml,

@@ -17,6 +17,40 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
+  const precipitationTimeline = (reports, options, today = new Date()) => {
+    // Advance civil dates in UTC so DST never skips or duplicates a column.
+    const dates = Array.from({ length: 22 }, (_, index) => {
+      const offset = index - 7;
+      const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+      return { date: day.toISOString().slice(0, 10), offset };
+    });
+    let maximumDaily = 0;
+    const rows = reports.map((report) => {
+      const byDate = new Map();
+      for (const days of [report.past_14d_daily, report.daily]) {
+        if (!Array.isArray(days)) continue;
+        for (const day of days) {
+          if (day?.date) byDate.set(day.date, day);
+        }
+      }
+      const days = dates.map(({ date }) => {
+        const day = byDate.get(date);
+        const source = day?.[options.blockField];
+        const rawTotal = day && asNumber(options.daily(day));
+        const total = rawTotal != null && rawTotal >= 0 ? rawTotal : null;
+        if (total !== null) maximumDaily = Math.max(maximumDaily, total);
+        const amounts = [0, 1, 2].map(index => {
+          const value = source?.[index];
+          if (!Number.isFinite(value) || value < 0) return null;
+          return value;
+        });
+        const mean = amounts.includes(null) ? null : (amounts[0] + amounts[1] + amounts[2]) / 3;
+        return { total, amounts, mean };
+      });
+      return { report, days };
+    });
+    return { dates, rows, maximumDaily };
+  };
   const weeklySnowfall = (report) => asNumber(report?.week1_total_snowfall_cm);
   const nextWeekSnowfall = (report) => asNumber(report?.week2_total_snowfall_cm);
   const twoWeekSnowfall = (report) => {
@@ -104,5 +138,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { dailyAt, displayName, weeklySnowfall, precipitationTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));
