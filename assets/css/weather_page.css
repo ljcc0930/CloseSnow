@@ -623,26 +623,65 @@
   }
 
   .snow-pick-grid {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scroll-snap-type: x mandatory;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
   .snow-pick-card {
-    flex: 0 0 78%;
-    scroll-snap-align: start;
-    padding: 15px 17px;
+    display: grid;
+    grid-template-columns: 21px minmax(0, 1fr) auto;
+    grid-template-areas: "rank name metrics" "weather location metrics";
+    align-items: center;
+    gap: 2px 8px;
+    padding: 9px 10px;
+    border-radius: 0;
+    box-shadow: none;
   }
+
+  .snow-pick-card:first-child {
+    border-color: var(--border);
+    border-start-start-radius: var(--radius-md);
+    border-start-end-radius: var(--radius-md);
+  }
+
+  .snow-pick-card:last-child {
+    border-end-start-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
+  }
+
+  .snow-pick-card + .snow-pick-card { border-top: 0; }
+  .snow-pick-card-topline { display: contents; }
+  .snow-pick-rank { grid-area: rank; text-align: center; }
+  .snow-pick-weather { grid-area: weather; text-align: center; font-size: 14px; }
 
   .snow-pick-card h3 {
-    font-size: 15px;
+    grid-area: name;
+    align-self: end;
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 
-  .overview-empty {
-    flex: 1;
+  .snow-pick-card > p {
+    grid-area: location;
+    align-self: start;
+    margin: 0;
+    overflow-wrap: anywhere;
   }
+
+  .snow-pick-metrics {
+    grid-area: metrics;
+    display: grid;
+    grid-template-columns: minmax(52px, max-content) minmax(48px, max-content);
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .snow-pick-metrics > span { align-items: flex-end; gap: 4px; }
+  .snow-pick-metrics small { white-space: nowrap; }
+  .snow-pick-metrics strong { font-size: 17px; letter-spacing: -0.4px; }
+  .snow-pick-metrics > span:last-child strong { font-size: 14px; }
+  .snow-pick-metrics em { font-size: 10px; }
 
   .forecast-tabs {
     margin: 0 -4px;
