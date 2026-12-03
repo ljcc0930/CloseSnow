@@ -403,10 +403,12 @@ def _forecast_params(location: ResortLocation) -> Dict[str, Any]:
     return {
         "latitude": location.latitude,
         "longitude": location.longitude,
-        "forecast_days": FORECAST_DAYS,
+        # The midnight sample of the following day completes the final 16–24 total.
+        "forecast_days": FORECAST_DAYS + 1,
         "timezone": "auto",
         "models": ECMWF_MODEL,
         "daily": _DAILY_FIELDS,
+        "hourly": "snowfall,rain",
     }
 
 
@@ -420,6 +422,7 @@ def _history_params(location: ResortLocation) -> Dict[str, Any]:
         "forecast_days": 1,
         "timezone": "auto",
         "daily": _DAILY_FIELDS,
+        "hourly": "snowfall,rain",
     }
 
 

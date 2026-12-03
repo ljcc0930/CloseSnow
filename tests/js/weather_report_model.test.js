@@ -14,22 +14,24 @@ const filters = (overrides = {}) => ({
 const ids = (items) => items.map((report) => report.resort_id);
 
 test("precipitation bars share a calendar and scale across resorts, even with gaps or short forecasts", () => {
-  const dated = (date, snowfall_cm) => ({ date, snowfall_cm });
+  const dated = (date, snowfall_cm) => ({ date, snowfall_cm, blocks: [0, snowfall_cm, 0] });
   const { dates, rows, maximum } = model.precipitationTimeline([
     { past_14d_daily: [dated("2026-10-24", 200), dated("2026-10-25", 0), dated("2026-10-31", 5)],
       daily: [dated("2026-11-01", 1), dated("2026-11-03", 3), dated("2026-11-15", 2)] },
     { daily: [dated("2026-11-02", 10)] },
-  ], day => day.snowfall_cm, new Date(2026, 10, 1));
+  ], { daily: day => day.snowfall_cm, blockField: "blocks" }, new Date(2026, 10, 1));
   assert.equal(dates.length, 22);
   assert.equal(new Set(dates.map(day => day.date)).size, 22);
   assert.deepEqual(dates[0], { date: "2026-10-25", offset: -7 });
   assert.deepEqual(dates[7], { date: "2026-11-01", offset: 0 });
   assert.deepEqual(dates[21], { date: "2026-11-15", offset: 14 });
   assert.equal(maximum, 10);
-  assert.equal(rows[0].amounts[0], 0);
-  assert.deepEqual(rows[0].amounts.slice(6, 10), [5, 1, null, 3]);
-  assert.equal(rows[0].amounts[21], 2);
-  assert.deepEqual(rows[1].amounts.slice(6, 10), [null, null, 10, null]);
+  assert.equal(rows[0].days[21].mean, 2 / 3);
+  assert.equal(rows[0].days[8].mean, null);
+  assert.equal(rows[0].days[0].total, 0);
+  assert.deepEqual(rows[0].days.slice(6, 10).map(day => day.total), [5, 1, null, 3]);
+  assert.equal(rows[0].days[21].total, 2);
+  assert.deepEqual(rows[1].days.slice(6, 10).map(day => day.total), [null, null, 10, null]);
 });
 
 test("search all overrides saved scope but still matches indexed aliases", () => {

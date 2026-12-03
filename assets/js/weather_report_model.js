@@ -17,7 +17,7 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
-  const precipitationTimeline = (reports, dailyValue, today = new Date()) => {
+  const precipitationTimeline = (reports, options, today = new Date()) => {
     // Advance civil dates in UTC so DST never skips or duplicates a column.
     const dates = Array.from({ length: 22 }, (_, index) => {
       const offset = index - 7;
@@ -25,23 +25,35 @@
       return { date: day.toISOString().slice(0, 10), offset };
     });
     let maximum = 0;
+    let maximumDaily = 0;
+    let hasBlockData = false;
     const rows = reports.map((report) => {
       const byDate = new Map();
       for (const days of [report.past_14d_daily, report.daily]) {
         if (!Array.isArray(days)) continue;
         for (const day of days) {
-          if (day?.date) byDate.set(day.date, asNumber(dailyValue(day)));
+          if (day?.date) byDate.set(day.date, day);
         }
       }
-      const amounts = dates.map(({ date }) => {
-        const value = byDate.get(date);
-        if (value == null || value < 0) return null;
-        maximum = Math.max(maximum, value);
-        return value;
+      const days = dates.map(({ date }) => {
+        const day = byDate.get(date);
+        const source = day?.[options.blockField];
+        if (Array.isArray(source)) hasBlockData = true;
+        const rawTotal = day && asNumber(options.daily(day));
+        const total = rawTotal != null && rawTotal >= 0 ? rawTotal : null;
+        if (total !== null) maximumDaily = Math.max(maximumDaily, total);
+        const amounts = [0, 1, 2].map(index => {
+          const value = source?.[index];
+          if (!Number.isFinite(value) || value < 0) return null;
+          maximum = Math.max(maximum, value);
+          return value;
+        });
+        const mean = amounts.includes(null) ? null : (amounts[0] + amounts[1] + amounts[2]) / 3;
+        return { total, amounts, mean };
       });
-      return { report, amounts };
+      return { report, days };
     });
-    return { dates, rows, maximum };
+    return { dates, rows, maximum, maximumDaily, hasBlockData };
   };
   const weeklySnowfall = (report) => asNumber(report?.week1_total_snowfall_cm);
   const nextWeekSnowfall = (report) => asNumber(report?.week2_total_snowfall_cm);

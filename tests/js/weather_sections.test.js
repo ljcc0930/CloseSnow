@@ -71,7 +71,8 @@ test("mobile opens on the snowfall chart and can show the original weekly and da
   assert.match(html, /id="forecast-tab-snowfall"[^>]*aria-selected="true"/);
   assert.match(html, /data-sticky-leading-cols="1"/);
   assert.match(html, /role="switch" aria-label="Snowfall table view" aria-checked="false"/);
-  assert.match(html, /class="precip-bar-cell precip-today"[^>]*data-metric-value="2.5"/);
+  assert.match(html, /class="precip-daily-mark"[^>]*><span>2\.5<\/span>/);
+  assert.doesNotMatch(html, /class="precip-mean-line"/);
   assert.equal((html.match(/class="precip-bar-cell\b/g) || []).length, 22);
   assert.match(html, /data-favorite-all='1'/);
   state.precipView = "table";
@@ -85,11 +86,12 @@ test("mobile opens on the snowfall chart and can show the original weekly and da
 test("rain charts distinguish trace amounts, dry days, and missing days in inches", () => {
   const { renderer } = create({ forecastTab: "rainfall", unitModes: { rain: "imperial" } });
   const html = renderer.render([{ ...reports[0], daily: [
-    { date: "2026-09-12", rain_mm: 0.1 }, { date: "2026-09-13", rain_mm: 0 },
+    { date: "2026-09-12", rain_mm: 0.1, rain_8h_mm: [0.1, 0, 0] }, { date: "2026-09-13", rain_mm: 0, rain_8h_mm: [0, null, 0] },
   ] }]);
-  assert.match(html, /--bar-fraction:1" data-kind="rain" data-metric-value="0.1">&lt;0.01</);
-  assert.match(html, /--bar-fraction:0" data-kind="rain" data-metric-value="0">0</);
-  assert.match(html, /<span class="sr-only">No data<\/span>/);
+  assert.match(html, /00–08: &lt;0.01 in · 08–16: 0 in · 16–24: 0 in · Mean: &lt;0.01 in/);
+  assert.match(html, /00–08: 0 in · 08–16: No data · 16–24: 0 in · Mean: No data/);
+  assert.equal((html.match(/class="precip-mean-dot"/g) || []).length, 1);
+  assert.equal((html.match(/<rect class="precip-band/g) || []).length, 5);
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 

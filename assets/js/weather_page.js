@@ -463,8 +463,7 @@ const renderUnitValues = (kind, mode) => {
   document.querySelectorAll(`td[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
     const metricValue = Number(cell.getAttribute("data-metric-value"));
     if (!Number.isFinite(metricValue)) return;
-    const compact = cell.classList.contains("precip-bar-cell");
-    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { compact });
+    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode);
   });
 };
 
@@ -494,8 +493,12 @@ const setUnitMode = (kind, mode) => {
   } catch (error) {
     // Ignore storage failures.
   }
-  applyUnitModes();
-  applyLayout();
+  if (pageContentRoot?.querySelector(".precip-chart")) {
+    renderPagePreservingScroll();
+  } else {
+    applyUnitModes();
+    applyLayout();
+  }
 };
 
 const setCompactSummaryUnitMode = (mode) => {
@@ -873,6 +876,18 @@ const bindControls = () => {
     });
   }
   document.addEventListener("keydown", (event) => {
+    const day = event.target.closest(".precip-day");
+    if (day && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      event.preventDefault();
+      const cell = day.closest("td");
+      const sibling = event.key === "ArrowLeft" ? cell.previousElementSibling : cell.nextElementSibling;
+      const next = sibling?.querySelector(".precip-day");
+      if (next) {
+        next.focus();
+        next.click();
+      }
+      return;
+    }
     if (event.key === "Escape" && filterModal && !filterModal.hidden) closeFilterModal();
     const tab = event.target.closest("[data-forecast-tab]");
     if (!tab) return;
@@ -882,6 +897,17 @@ const bindControls = () => {
     activateForecastTab(nextTab);
   });
   document.addEventListener("click", (event) => {
+    const day = event.target.closest(".precip-day");
+    if (day) {
+      appState.precipReading = day.dataset.readingKey;
+      const chart = day.closest(".forecast-section-precip");
+      chart.querySelector('.precip-day[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      day.closest("tr").querySelector('.precip-day[tabindex="0"]').tabIndex = -1;
+      day.tabIndex = 0;
+      day.setAttribute("aria-pressed", "true");
+      chart.querySelector(".precip-reading").textContent = day.getAttribute("aria-label");
+      return;
+    }
     const viewButton = event.target.closest(".precip-view-toggle");
     if (viewButton) {
       appState.precipView = appState.precipView === "table" ? "chart" : "table";

@@ -100,8 +100,8 @@
       return `<td class='favorite-col'>${_favoriteButtonHtml(report)}</td><td class='query-col'><div class='resort-cell'><div class='resort-link-wrap'>${linkHtml}</div></div></td>`;
     };
 
-    const _precipResortHeadHtml = (favoriteAllButton) => `
-      <th rowspan='2' class='query-col mobile-precip-resort-head'>
+    const _precipResortHeadHtml = (favoriteAllButton, rowSpan = 2) => `
+      <th rowspan='${rowSpan}' class='query-col mobile-precip-resort-head'>
         <div class='mobile-precip-resort-content'>${favoriteAllButton}<span class='mobile-precip-resort-label'>Resort</span></div>
       </th>`;
 
@@ -254,30 +254,76 @@
       </div>`;
     };
 
+    const PRECIP_PERIODS = ["00–08", "08–16", "16–24"];
+    const _precipDayPlot = (day, previous, next, maximum) => {
+      const y = value => 68 - (maximum > 0 ? value / maximum * 64 : 0);
+      const bars = day.amounts.map((value, index) => {
+        const x = 10 + index * 20;
+        if (value === null) return `<path class="precip-missing" d="M${x - 3} 68h6"/>`;
+        return `<rect class="precip-band band-${index}" x="${x - 4}" y="${y(value)}" width="8" height="${68 - y(value)}" rx="1"/>`;
+      }).join("");
+      let line = "";
+      if (day.mean !== null) {
+        const center = y(day.mean);
+        // Adjacent cells meet at the midpoint between their two daily means.
+        const left = previous?.mean != null ? `M0 ${(center + y(previous.mean)) / 2} L30 ${center}` : `M30 ${center}`;
+        const right = next?.mean != null ? ` L60 ${(center + y(next.mean)) / 2}` : "";
+        line = `<path class="precip-mean-line" d="${left}${right}"/><circle class="precip-mean-dot" cx="30" cy="${center}" r="2.2"/>`;
+      }
+      return `<svg viewBox="0 0 60 72" preserveAspectRatio="none" aria-hidden="true"><path class="precip-baseline" d="M0 68h60"/>${bars}${line}</svg>`;
+    };
+
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
-      const { dates, rows, maximum } = reportModel.precipitationTimeline(reports, options.daily, today);
-      const headers = dates.map(({ date, offset }) =>
-        `<th scope="col"${offset === 0 ? ' aria-current="date" class="precip-today"' : ""}>${_dayLabelHtml(_formatDayLabel(date))}</th>`
-      ).join("");
-      const chartRows = rows.map(({ report, amounts }) => {
-        const cells = amounts.map((value, index) => {
-          const offset = dates[index].offset;
-          const period = offset === 0 ? " precip-today" : offset < 0 ? " precip-past" : "";
-          if (value === null) {
-            return `<td class="precip-bar-cell${period}"><span aria-hidden="true">—</span><span class="sr-only">No data</span></td>`;
+      const { dates, rows, maximum, maximumDaily, hasBlockData } = reportModel.precipitationTimeline(reports, options, today);
+      const compact = state.layoutMode === "compact";
+      const showTotals = compact || !hasBlockData;
+      const mode = state.unitModes?.[kind];
+      const unit = mode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
+      const amountLabel = value => value === null ? "No data" : `${formatters.formatMeasure(value, kind, mode, { compact: true })} ${unit}`;
+      const headers = dates.map(({ date, offset }) => {
+        const full = _formatDayLabel(date);
+        const shortLabel = `<span class="day-label-date">${Number(date.slice(5, 7))}/${Number(date.slice(8))}</span><span class="day-label-weekday">${offset === 0 ? "Today" : full.split(" ")[1]}</span>`;
+        return `<th scope="col" aria-label="${full}"${offset === 0 ? ' aria-current="date" class="precip-today"' : ""}>${compact ? shortLabel : _dayLabelHtml(full)}</th>`;
+      }).join("");
+      let reading = hasBlockData ? (compact ? "Tap a day for its 8h breakdown." : "Select a day to see amounts.") : "8h breakdown unavailable.";
+      const chartRows = rows.map(({ report, days }) => {
+        const name = report.resort_id || _displayName(report);
+        const cells = days.map((day, index) => {
+          const { date, offset } = dates[index];
+          const key = `${name}/${date}`;
+          const selected = state.precipReading === key;
+          const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amountLabel(day.amounts[i])}`);
+          const label = `${_displayName(report)} · ${date} · Total: ${amountLabel(day.total)} · ${details.join(" · ")} · Mean: ${amountLabel(day.mean)}`;
+          if (selected) reading = label;
+          let plot;
+          if (showTotals) {
+            const label = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
+            const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
+            plot = `<span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(label)}</span></span>`;
+          } else {
+            plot = _precipDayPlot(day, days[index - 1], days[index + 1], maximum);
           }
-          const fraction = maximum > 0 ? value / maximum : 0;
-          const label = formatters.formatMeasure(value, kind, state.unitModes?.[kind], { compact: true });
-          return `<td class="precip-bar-cell${period}" style="--bar-fraction:${fraction}" data-kind="${kind}" data-metric-value="${value}">${_escapeHtml(label)}</td>`;
+          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
+            <button class="precip-day" type="button" data-reading-key="${_escapeHtml(key)}" aria-pressed="${selected}" tabindex="${offset === 0 ? 0 : -1}" aria-label="${_escapeHtml(label)}">
+              ${plot}
+            </button></td>`;
         }).join("");
         return `<tr${_filterAttrs(report)}>${_precipResortCellHtml(report)}${cells}</tr>`;
       }).join("");
-      return `<div class="precip-chart-wrap" data-sticky-single-table-section="${kind}-chart" data-sticky-leading-cols="1" data-sticky-header-rows="2" tabindex="0" role="region" aria-label="${title} chart by resort">
-        <table class="precip-chart precip-chart-${kind}">
+      const legend = PRECIP_PERIODS.map((period, index) => `<span><i class="precip-band band-${index}"></i>${period}</span>`).join("");
+      const resortHeader = _precipResortHeadHtml(_favoriteAllButtonHtml(reports), compact ? 1 : 2);
+      const tableHead = compact ? `<tr>${resortHeader}${headers}</tr>`
+        : `<tr>${resortHeader}<th colspan="7" class="precip-period">Past 7 days</th><th class="precip-today">Today</th><th colspan="14" class="precip-period">Next 14 days</th></tr><tr>${headers}</tr>`;
+      return `<div class="precip-legend precip-chart-${kind}">
+          ${showTotals ? `<span>Daily total (${unit})</span>` : `<span>Resort local time</span>${legend}<span><i class="precip-line-key"></i>Daily mean per 8h</span>
+          ${maximum > 0 ? `<span class="precip-scale">Scale: 0–${_escapeHtml(amountLabel(maximum))}</span>` : ""}`}
+        </div>
+        <div class="precip-reading" aria-live="polite">${_escapeHtml(reading)}</div>
+        <div class="precip-chart-wrap" data-sticky-single-table-section="${kind}-chart" data-sticky-leading-cols="1" data-sticky-header-rows="${compact ? 1 : 2}" tabindex="0" role="region" aria-label="${title} chart by resort">
+        <table class="precip-chart precip-chart-${kind}" style="--date-count:${dates.length}">
           <colgroup><col class="col-query">${"<col>".repeat(dates.length)}</colgroup>
-          <thead><tr>${_precipResortHeadHtml(_favoriteAllButtonHtml(reports))}<th colspan="7" class="precip-period">Past 7 days</th><th class="precip-today">Today</th><th colspan="14" class="precip-period">Next 14 days</th></tr>
-            <tr>${headers}</tr></thead>
+          <thead>${tableHead}</thead>
           <tbody>${chartRows || _emptyStateRow(dates.length + 1, emptyMessage)}</tbody>
         </table>
       </div>`;
@@ -291,7 +337,7 @@
           <button type="button" id="${kind}-view-toggle" class="precip-view-toggle" role="switch" aria-label="${title} table view" aria-checked="${tableView}">
             <span aria-hidden="true">Bar chart</span><span aria-hidden="true">Table</span>
           </button>
-          ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
+          ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `id="${kind}-unit-switch" data-target-kind="${kind}"` })}
         </div>
         ${tableView ? _renderPrecipTable(kind, reports, options, emptyMessage) : _renderPrecipChart(title, kind, reports, options, emptyMessage)}
       </section>`;
@@ -432,13 +478,13 @@
           prefix: "snowfall", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.snowfall,
           week1: (report) => report.week1_total_snowfall_cm,
           week2: (report) => report.week2_total_snowfall_cm,
-          daily: (day) => day.snowfall_cm, color: _snowColor,
+          daily: (day) => day.snowfall_cm, blockField: "snowfall_8h_cm", color: _snowColor,
         }, emptyMessage),
         rainfall: () => _renderPrecipSection("Rainfall", "rain", "mm", "in", reports, {
           prefix: "rain", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.rainfall,
           week1: (report) => report.week1_total_rain_mm,
           week2: (report) => report.week2_total_rain_mm,
-          daily: (day) => day.rain_mm, color: _rainColor,
+          daily: (day) => day.rain_mm, blockField: "rain_8h_mm", color: _rainColor,
         }, emptyMessage),
         temperature: () => _renderTemperatureSection(reports, emptyMessage),
         weather: () => _renderWeatherSection(reports, emptyMessage),
