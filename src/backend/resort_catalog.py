@@ -327,9 +327,11 @@ def validate_resort_catalog(entries: List[Dict[str, Any]]) -> List[str]:
         if has_latitude != has_longitude:
             errors.append(f"{context}: latitude and longitude must be provided together")
         elif has_latitude and has_longitude:
-            if _to_optional_float(latitude) is None:
+            lat = _to_optional_float(latitude)
+            lon = _to_optional_float(longitude)
+            if lat is None or not -90 <= lat <= 90:
                 errors.append(f"{context}: invalid latitude '{latitude}'")
-            if _to_optional_float(longitude) is None:
+            if lon is None or not -180 <= lon <= 180:
                 errors.append(f"{context}: invalid longitude '{longitude}'")
 
         if resort_id:

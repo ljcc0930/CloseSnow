@@ -28,8 +28,8 @@ env/
 *.xlsx
 *.html
 site/
-!.cache/resort_coordinates.json
 !src/web/templates/*.html
+!scripts/device-preview/index.html
 
 # Large local temp files
 tmp_*.grib2
