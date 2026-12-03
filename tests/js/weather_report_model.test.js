@@ -34,6 +34,24 @@ test("precipitation bars share a calendar and scale across resorts, even with ga
   assert.deepEqual(rows[1].days.slice(6, 10).map(day => day.total), [null, null, 10, null]);
 });
 
+test("temperature ranges preserve individual observations and include freezing in the shared scale", () => {
+  const today = new Date(2026, 10, 1);
+  const reading = (date, low, high) => ({ date, temperature_min_c: low, temperature_max_c: high });
+  const timeline = model.temperatureTimeline([{
+    past_14d_daily: [reading("2026-10-31", -8, -2)],
+    daily: [reading("2026-11-01", 0, 0), reading("2026-11-02", null, 4), reading("2026-11-03", 20, -5)],
+  }, { daily: [reading("2026-11-01", 3, 10)] }], today);
+  assert.equal(timeline.minimum, -8);
+  assert.equal(timeline.maximum, 10);
+  assert.equal(timeline.dates.length, 22);
+  assert.deepEqual(timeline.rows[0].days.slice(6, 10), [
+    { low: -8, high: -2 }, { low: 0, high: 0 }, { low: null, high: 4 }, { low: null, high: null },
+  ]);
+  const warm = model.temperatureTimeline([{ daily: [reading("2026-11-01", 3, 10)] }], today);
+  assert.equal(warm.minimum, 0);
+  assert.equal(warm.maximum, 10);
+});
+
 test("search all overrides saved scope but still matches indexed aliases", () => {
   assert.deepEqual(ids(model.selectReports(reports, filters({
     search: " HIDDEN VALLEY ", favoritesOnly: true, includeDefault: true,

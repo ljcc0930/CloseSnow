@@ -17,22 +17,29 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
+  const timelineOffsets = Array.from({ length: 22 }, (_, index) => index - 7);
+  // Advance civil dates in UTC so DST never skips or duplicates a column.
+  const timelineDay = (today, offset) => {
+    const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+    return { date: day.toISOString().slice(0, 10), offset };
+  };
+  const daysByDate = (report) => {
+    const byDate = new Map();
+    for (const days of [report.past_14d_daily, report.daily]) {
+      if (!Array.isArray(days)) continue;
+      for (const day of days) {
+        if (day?.date) byDate.set(day.date, day);
+      }
+    }
+    return byDate;
+  };
   const precipitationTimeline = (reports, options, today = new Date()) => {
-    // Advance civil dates in UTC so DST never skips or duplicates a column.
-    const dates = Array.from({ length: 22 }, (_, index) => {
-      const offset = index - 7;
-      const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
-      return { date: day.toISOString().slice(0, 10), offset };
+    const dates = timelineOffsets.map(offset => {
+      return timelineDay(today, offset);
     });
     let maximumDaily = 0;
     const rows = reports.map((report) => {
-      const byDate = new Map();
-      for (const days of [report.past_14d_daily, report.daily]) {
-        if (!Array.isArray(days)) continue;
-        for (const day of days) {
-          if (day?.date) byDate.set(day.date, day);
-        }
-      }
+      const byDate = daysByDate(report);
       const days = dates.map(({ date }) => {
         const day = byDate.get(date);
         const source = day?.[options.blockField];
@@ -50,6 +57,30 @@
       return { report, days };
     });
     return { dates, rows, maximumDaily };
+  };
+  const temperatureTimeline = (reports, today = new Date()) => {
+    const dates = timelineOffsets.map(offset => timelineDay(today, offset));
+    let minimum = 0;
+    let maximum = 0;
+    const rows = reports.map(report => {
+      const byDate = daysByDate(report);
+      const days = dates.map(({ date }) => {
+        const day = byDate.get(date);
+        const low = asNumber(day?.temperature_min_c);
+        const high = asNumber(day?.temperature_max_c);
+        if (low !== null && high !== null && low > high) return { low: null, high: null };
+        for (const value of [low, high]) {
+          if (value !== null) {
+            minimum = Math.min(minimum, value);
+            maximum = Math.max(maximum, value);
+          }
+        }
+        return { low, high };
+      });
+      return { report, days };
+    });
+    // Keep an all-freezing or empty series on a nonzero scale centered on freezing.
+    return { dates, rows, minimum: minimum === maximum ? -1 : minimum, maximum: minimum === maximum ? 1 : maximum };
   };
   const weeklySnowfall = (report) => asNumber(report?.week1_total_snowfall_cm);
   const nextWeekSnowfall = (report) => asNumber(report?.week2_total_snowfall_cm);
@@ -138,5 +169,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, precipitationTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { dailyAt, displayName, weeklySnowfall, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));
