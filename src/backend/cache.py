@@ -15,6 +15,7 @@ class JsonCache:
         self.data: Dict[str, Any] = {"version": 1, "entries": {}}
         self.hits = 0
         self.misses = 0
+        self._dirty = True
         self._lock = threading.RLock()
         self._load()
 
@@ -26,6 +27,7 @@ class JsonCache:
                 parsed = json.load(f)
             if isinstance(parsed, dict) and isinstance(parsed.get("entries"), dict):
                 self.data = parsed
+                self._dirty = False
         except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             self.data = {"version": 1, "entries": {}}
 
@@ -48,14 +50,18 @@ class JsonCache:
     def set(self, key: str, value: Any) -> None:
         with self._lock:
             self.data["entries"][key] = {"ts": time.time(), "value": value}
+            self._dirty = True
 
     def save(self) -> None:
-        parent = os.path.dirname(self.path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
         with self._lock:
+            if not self._dirty and os.path.isfile(self.path):
+                return
+            parent = os.path.dirname(self.path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
             with open(self.path, "w", encoding="utf-8") as f:
                 json.dump(self.data, f, ensure_ascii=False)
+            self._dirty = False
 
 
 class ResortCoordinateCache:
