@@ -7,7 +7,6 @@ import sys
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, List
 from urllib.parse import parse_qs, urlparse
 
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
@@ -23,11 +22,9 @@ from src.backend.services.resort_selection_service import (
     available_filters,
     build_empty_payload,
     catalog_item_with_display_name,
-    default_applied_filters,
     load_supported_resort_catalog,
     select_resorts_from_query,
     split_query_values,
-    supported_catalog,
 )
 from src.shared.cli_options import add_cache_runtime_options, add_server_bind_options
 from src.shared.config import DEFAULT_RESORTS_FILE
@@ -37,73 +34,6 @@ def _append_common_headers(handler: BaseHTTPRequestHandler, allow_origin: str) -
     handler.send_header("Access-Control-Allow-Origin", allow_origin)
     handler.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
     handler.send_header("Access-Control-Allow-Headers", "Content-Type")
-
-
-def _split_query_values(values: List[str], *, to_upper: bool = False) -> List[str]:
-    return split_query_values(values, to_upper=to_upper)
-
-
-def _supported_catalog(catalog: List[Dict[str, object]]) -> List[Dict[str, object]]:
-    return supported_catalog(catalog)
-
-
-def _catalog_item_with_display_name(item: Dict[str, object]) -> Dict[str, object]:
-    return catalog_item_with_display_name(item)
-
-
-def _available_filters(catalog: List[Dict[str, object]]) -> Dict[str, Dict[str, int]]:
-    return available_filters(catalog)
-
-
-def _apply_catalog_filters(
-    catalog: List[Dict[str, object]],
-    *,
-    pass_types: List[str],
-    region: str,
-    subregions: List[str],
-    countries: List[str],
-    search: str,
-) -> List[Dict[str, object]]:
-    return apply_catalog_filters(
-        catalog,
-        pass_types=pass_types,
-        region=region,
-        subregions=subregions,
-        countries=countries,
-        search=search,
-    )
-
-
-def _empty_payload(
-    cache_file: str,
-    geocode_cache_hours: int,
-    forecast_cache_hours: int,
-    api_retries: int,
-) -> Dict[str, object]:
-    return build_empty_payload(cache_file, geocode_cache_hours, forecast_cache_hours, api_retries=api_retries)
-
-
-def _default_applied_filters() -> Dict[str, object]:
-    return default_applied_filters()
-
-
-def _hourly_payload_for_resort(
-    *,
-    resort_id: str,
-    hours: int,
-    cache_file: str,
-    geocode_cache_hours: int,
-    forecast_cache_hours: int,
-    api_retries: int,
-) -> Dict[str, object] | None:
-    return build_hourly_payload_for_resort(
-        resort_id=resort_id,
-        hours=hours,
-        cache_file=cache_file,
-        geocode_cache_hours=geocode_cache_hours,
-        forecast_cache_hours=forecast_cache_hours,
-        api_retries=api_retries,
-    )
 
 
 def make_handler(
@@ -126,9 +56,6 @@ def make_handler(
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-
-        def _selected_resorts(self, qs: dict) -> tuple[List[str], str, dict, dict, bool]:
-            return select_resorts_from_query(qs)
 
         def do_OPTIONS(self) -> None:  # noqa: N802
             self.send_response(204)
@@ -185,11 +112,11 @@ def make_handler(
                 except Exception as exc:
                     self._write_json(500, {"error": f"Failed to load resort catalog: {exc}"})
                     return
-                pass_types = _split_query_values(qs.get("pass_type", []))
+                pass_types = split_query_values(qs.get("pass_type", []))
                 region = (qs.get("region", [""])[0] or "").strip().lower()
-                subregions = _split_query_values(qs.get("subregion", []))
-                countries = _split_query_values(qs.get("country", []), to_upper=True)
-                items = _apply_catalog_filters(
+                subregions = split_query_values(qs.get("subregion", []))
+                countries = split_query_values(qs.get("country", []), to_upper=True)
+                items = apply_catalog_filters(
                     catalog,
                     pass_types=pass_types,
                     region=region,
@@ -211,9 +138,9 @@ def make_handler(
                             "include_default": False,
                             "include_all": False,
                         },
-                        "available_filters": _available_filters(catalog),
+                        "available_filters": available_filters(catalog),
                         "count": len(items),
-                        "items": [_catalog_item_with_display_name(item) for item in items],
+                        "items": [catalog_item_with_display_name(item) for item in items],
                     },
                 )
                 return
@@ -225,11 +152,11 @@ def make_handler(
                 resorts,
                 resorts_file,
                 applied_filters,
-                available_filters,
+                filter_counts,
                 no_match,
-            ) = self._selected_resorts(qs)
+            ) = select_resorts_from_query(qs)
             if no_match:
-                payload = _empty_payload(
+                payload = build_empty_payload(
                     cache_file=cache_file,
                     geocode_cache_hours=geocode_cache_hours,
                     forecast_cache_hours=forecast_cache_hours,
@@ -256,7 +183,7 @@ def make_handler(
                         api_retries=api_retries,
                     ),
                 )
-            payload["available_filters"] = available_filters
+            payload["available_filters"] = filter_counts
             payload["applied_filters"] = applied_filters
             self._write_json(200, payload)
 
