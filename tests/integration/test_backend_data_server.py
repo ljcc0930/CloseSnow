@@ -30,6 +30,7 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
                 "state": "UT",
                 "country": "US",
                 "region": "west",
+                "subregion": "rockies",
                 "pass_types": ["ikon"],
             },
             {
@@ -62,9 +63,8 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
     try:
         payload = json.loads(urllib.request.urlopen(f"{base}/api/data", timeout=3).read().decode("utf-8"))
         health = json.loads(urllib.request.urlopen(f"{base}/api/health", timeout=3).read().decode("utf-8"))
-        resorts = json.loads(
-            urllib.request.urlopen(f"{base}/api/resorts?search=ikon", timeout=3).read().decode("utf-8")
-        )
+        query = "search=ikon&pass_type=Ikon,ikon&pass_type=EPIC&region=WEST&subregion=rockies,ROCKIES&country=us"
+        resorts = json.loads(urllib.request.urlopen(f"{base}/api/resorts?{query}", timeout=3).read())
         assert payload["schema_version"] == valid_payload["schema_version"]
         assert payload["available_filters"]["pass_type"]["ikon"] == 1
         assert payload["available_filters"]["pass_type"]["epic"] == 1
@@ -77,6 +77,16 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
         assert payload["applied_filters"]["include_all"] is False
         assert health["ok"] is True
         assert health["service"] == "closesnow-backend-data"
+        assert resorts["search"] == "ikon"
+        assert resorts["applied_filters"] == {
+            "pass_type": ["ikon", "epic"],
+            "region": "west",
+            "subregion": ["rockies"],
+            "country": ["US"],
+            "search_all": True,
+            "include_default": False,
+            "include_all": False,
+        }
         assert resorts["count"] == 1
         assert resorts["items"][0]["resort_id"] == "snowbird-ut"
         assert resorts["items"][0]["display_name"] == "Snowbird, UT"
