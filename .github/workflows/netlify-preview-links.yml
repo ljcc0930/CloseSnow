@@ -1,0 +1,53 @@
+name: Netlify preview links
+
+on: status
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    if: >-
+      github.event.sender.login == 'netlify[bot]' &&
+      github.event.context == 'netlify/closesnow/deploy-preview' &&
+      github.event.state == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: netlify-preview-links-${{ github.event.target_url }}
+      cancel-in-progress: false
+    steps:
+      - name: Publish preview links on the pull request
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { target_url, sha } = context.payload;
+            const preview = /^https:\/\/deploy-preview-([1-9]\d*)--closesnow\.netlify\.app\/?$/.exec(target_url);
+            if (!preview) return;
+
+            const { owner, repo } = context.repo;
+            const number = Number(preview[1]);
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.state !== 'open' || pr.head.sha !== sha) return;
+
+            const url = new URL('/device-preview/', target_url).href;
+            const marker = '<!-- closesnow-netlify-preview-links -->';
+            const body = [
+              marker,
+              '### Netlify previews',
+              '',
+              '| Forecast | Desktop (1280 px) | Mobile (390 px) |',
+              '| --- | --- | --- |',
+              `| Current forecast | [Desktop](${url}?view=desktop) | [Mobile](${url}?view=mobile) |`,
+              `| Mock weather | [Desktop](${url}?view=desktop&data=mock) | [Mobile](${url}?view=mobile&data=mock) |`,
+            ].join('\n');
+
+            const issue = { owner, repo, issue_number: number };
+            for await (const { data: comments } of github.paginate.iterator(github.rest.issues.listComments, { ...issue, per_page: 100 })) {
+              const previous = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));
+              if (!previous) continue;
+              if (previous.body !== body) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+              }
+              return;
+            }
+            await github.rest.issues.createComment({ ...issue, body });
