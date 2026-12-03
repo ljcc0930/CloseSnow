@@ -17,13 +17,11 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
-  const timelineDates = (today) => {
-    // Advance civil dates in UTC so DST never skips or duplicates a column.
-    return Array.from({ length: 22 }, (_, index) => {
-      const offset = index - 7;
-      const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
-      return { date: day.toISOString().slice(0, 10), offset };
-    });
+  const timelineOffsets = Array.from({ length: 22 }, (_, index) => index - 7);
+  // Advance civil dates in UTC so DST never skips or duplicates a column.
+  const timelineDay = (today, offset) => {
+    const day = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+    return { date: day.toISOString().slice(0, 10), offset };
   };
   const daysByDate = (report) => {
     const byDate = new Map();
@@ -36,7 +34,9 @@
     return byDate;
   };
   const precipitationTimeline = (reports, options, today = new Date()) => {
-    const dates = timelineDates(today);
+    const dates = timelineOffsets.map(offset => {
+      return timelineDay(today, offset);
+    });
     let maximumDaily = 0;
     const rows = reports.map((report) => {
       const byDate = daysByDate(report);
@@ -59,7 +59,7 @@
     return { dates, rows, maximumDaily };
   };
   const temperatureTimeline = (reports, today = new Date()) => {
-    const dates = timelineDates(today);
+    const dates = timelineOffsets.map(offset => timelineDay(today, offset));
     let minimum = 0;
     let maximum = 0;
     const rows = reports.map(report => {

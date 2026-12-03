@@ -258,12 +258,8 @@
       <button type="button" id="${kind}-view-toggle" class="precip-view-toggle" role="switch" aria-label="${title} table view" aria-checked="${tableView}">
         <span aria-hidden="true">Bar chart</span><span aria-hidden="true">Table</span>
       </button>`;
-    const _chartCalendarLabel = ({ date, offset }) => {
-      const weekday = _formatDayLabel(date).split(" ")[1];
-      return `<span class="precip-weekday">${offset === 0 ? "Today" : weekday}</span><span class="precip-date">${Number(date.slice(8))}</span>`;
-    };
-    const _chartResortHeading = (report, columns) => `<tr><th scope="rowgroup" colspan="${columns}" class="precip-resort-heading">
-      <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>`;
+    const _chartCalendarLabel = (date, weekday) =>
+      `<span class="precip-weekday">${weekday}</span><span class="precip-date">${Number(date.slice(8))}</span>`;
     const PRECIP_PERIODS = ["00–08", "08–16", "16–24"];
     const chartDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     const renderPrecipReading = (date, amounts) => {
@@ -277,7 +273,10 @@
       const unit = mode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
       const amountLabel = value => value === null ? "No data" : `${formatters.formatMeasure(value, kind, mode, { compact: true })} ${unit}`;
       const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
-      const calendar = dates.map(_chartCalendarLabel);
+      const calendar = dates.map(({ date, offset }) => {
+        const weekday = _formatDayLabel(date).split(" ")[1];
+        return _chartCalendarLabel(date, offset === 0 ? "Today" : weekday);
+      });
       const chartRows = rows.map(({ report, days }) => {
         const name = report.resort_id || _displayName(report);
         const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
@@ -300,7 +299,8 @@
             </button></td>`;
         }).join("");
         return `<tbody${_filterAttrs(report)}>
-          ${_chartResortHeading(report, dates.length)}
+          <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
+            <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
           <tr>${cells}</tr>
           <tr class="precip-detail-row"${reading ? "" : " hidden"}><td colspan="${dates.length}">
             <dl class="precip-pinned precip-reading" aria-live="polite">${reading}</dl>
@@ -347,7 +347,7 @@
       const percent = value => (value - minimum) * 100 / (maximum - minimum);
       const endpoint = (value, side) => value === null ? "" :
         `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${display(value)}</span>`;
-      const calendar = dates.map(_chartCalendarLabel);
+      const calendar = dates.map(({ date, offset }) => _chartCalendarLabel(date, offset === 0 ? "Today" : _formatDayLabel(date).split(" ")[1]));
       const chartRows = rows.map(({ report, days }) => {
         const cells = days.map(({ low, high }, index) => {
           const { date, offset } = dates[index];
@@ -365,7 +365,10 @@
             <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
           </td>`;
         }).join("");
-        return `<tbody${_filterAttrs(report)}>${_chartResortHeading(report, dates.length)}<tr>${cells}</tr></tbody>`;
+        return `<tbody${_filterAttrs(report)}>
+          <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
+            <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
+          <tr>${cells}</tr></tbody>`;
       }).join("");
       const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
       return `<div class="precip-legend">
