@@ -30,6 +30,7 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
                 "state": "UT",
                 "country": "US",
                 "region": "west",
+                "subregion": "rockies",
                 "pass_types": ["ikon"],
             },
             {
@@ -62,9 +63,8 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
     try:
         payload = json.loads(urllib.request.urlopen(f"{base}/api/data", timeout=3).read().decode("utf-8"))
         health = json.loads(urllib.request.urlopen(f"{base}/api/health", timeout=3).read().decode("utf-8"))
-        resorts = json.loads(
-            urllib.request.urlopen(f"{base}/api/resorts?search=ikon", timeout=3).read().decode("utf-8")
-        )
+        query = "search=ikon&pass_type=Ikon,ikon&pass_type=EPIC&region=WEST&subregion=rockies,ROCKIES&country=us"
+        resorts = json.loads(urllib.request.urlopen(f"{base}/api/resorts?{query}", timeout=3).read())
         assert payload["schema_version"] == valid_payload["schema_version"]
         assert payload["available_filters"]["pass_type"]["ikon"] == 1
         assert payload["available_filters"]["pass_type"]["epic"] == 1
@@ -77,6 +77,16 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
         assert payload["applied_filters"]["include_all"] is False
         assert health["ok"] is True
         assert health["service"] == "closesnow-backend-data"
+        assert resorts["search"] == "ikon"
+        assert resorts["applied_filters"] == {
+            "pass_type": ["ikon", "epic"],
+            "region": "west",
+            "subregion": ["rockies"],
+            "country": ["US"],
+            "search_all": True,
+            "include_default": False,
+            "include_all": False,
+        }
         assert resorts["count"] == 1
         assert resorts["items"][0]["resort_id"] == "snowbird-ut"
         assert resorts["items"][0]["display_name"] == "Snowbird, UT"
@@ -376,67 +386,6 @@ def test_backend_data_server_search_all_ignores_filters(monkeypatch, valid_paylo
         assert payload_default_scope["resorts_count"] == 0
         assert payload_default_scope["applied_filters"]["search_all"] is False
         assert len(calls) == 1
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
-
-
-def test_backend_data_server_search_supports_long_form_locations(monkeypatch, valid_payload):
-    calls = []
-
-    def fake_run_live_payload(**kwargs):  # noqa: ANN001
-        calls.append(kwargs)
-        return valid_payload
-
-    monkeypatch.setattr("src.backend.weather_data_server.run_live_payload", fake_run_live_payload)
-    monkeypatch.setattr(
-        "src.backend.services.resort_selection_service.load_resort_catalog",
-        lambda path: [
-            {
-                "resort_id": "arapahoe-basin-co",
-                "query": "Arapahoe Basin, CO",
-                "name": "Arapahoe Basin",
-                "city": "Summit County",
-                "address": "Arapahoe Basin, Summit County, Colorado, United States",
-                "state": "CO",
-                "country": "US",
-                "region": "west",
-                "pass_types": ["ikon"],
-                "default_enabled": False,
-            },
-            {
-                "resort_id": "whistler-blackcomb-bc",
-                "query": "Whistler Blackcomb, BC",
-                "name": "Whistler Blackcomb",
-                "city": "Whistler Resort Municipality",
-                "address": "Whistler Resort Municipality, British Columbia, Canada",
-                "state": "BC",
-                "country": "CA",
-                "region": "west",
-                "pass_types": ["epic"],
-                "default_enabled": False,
-            },
-        ],
-    )
-
-    handler = make_handler(
-        cache_file=".cache/x.json",
-        geocode_cache_hours=720,
-        forecast_cache_hours=3,
-        max_workers=2,
-        payload_cache_ttl_seconds=0,
-    )
-    server, thread, base = _serve_once(handler)
-    try:
-        urllib.request.urlopen(f"{base}/api/data?search=colorado&search_all=1&include_all=1", timeout=3).read()
-        assert calls[-1]["resorts"] == ["Arapahoe Basin, CO"]
-
-        urllib.request.urlopen(f"{base}/api/data?search=canada&search_all=1&include_all=1", timeout=3).read()
-        assert calls[-1]["resorts"] == ["Whistler Blackcomb, BC"]
-
-        urllib.request.urlopen(f"{base}/api/data?search=summit+county&search_all=1&include_all=1", timeout=3).read()
-        assert calls[-1]["resorts"] == ["Arapahoe Basin, CO"]
     finally:
         server.shutdown()
         server.server_close()

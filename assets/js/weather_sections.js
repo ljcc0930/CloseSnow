@@ -305,10 +305,16 @@
       </div>`;
     };
 
+    const _chartViewToggle = (kind, title, tableView) => `
+      <button type="button" id="${kind}-view-toggle" class="precip-view-toggle" role="switch" aria-label="${title} table view" aria-checked="${tableView}">
+        <span aria-hidden="true">Bar chart</span><span aria-hidden="true">Table</span>
+      </button>`;
+    const _chartCalendarLabel = (date, weekday) =>
+      `<span class="precip-weekday">${weekday}</span><span class="precip-date">${Number(date.slice(8))}</span>`;
     const PRECIP_PERIODS = ["00–08", "08–16", "16–24"];
-    const precipDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    const chartDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     const renderPrecipReading = (date, amounts) => {
-      const labels = [`${precipDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
+      const labels = [`${chartDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
       return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
     };
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
@@ -317,10 +323,10 @@
       const mode = state.unitModes?.[kind];
       const unit = mode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
       const amountLabel = value => value === null ? "No data" : `${formatters.formatMeasure(value, kind, mode, { compact: true })} ${unit}`;
-      const range = precipDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
+      const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
       const calendar = dates.map(({ date, offset }) => {
         const weekday = _formatDayLabel(date).split(" ")[1];
-        return `<span class="precip-weekday">${offset === 0 ? "Today" : weekday}</span><span class="precip-date">${Number(date.slice(8))}</span>`;
+        return _chartCalendarLabel(date, offset === 0 ? "Today" : weekday);
       });
       const chartBodies = rows.map(({ report, days }) => {
         const name = report.resort_id || _displayName(report);
@@ -377,13 +383,56 @@
       return `<section class="forecast-section forecast-section-precip${tableView ? "" : " precip-chart-section"}">
         <div class="section-header precip-header">
           <h2>${title}</h2>
-          <button type="button" id="${kind}-view-toggle" class="precip-view-toggle" role="switch" aria-label="${title} table view" aria-checked="${tableView}">
-            <span aria-hidden="true">Bar chart</span><span aria-hidden="true">Table</span>
-          </button>
+          ${_chartViewToggle(kind, title, tableView)}
           ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `id="${kind}-unit-switch" data-target-kind="${kind}"` })}
         </div>
         ${tableView ? _renderPrecipTable(kind, reports, options, emptyMessage) : _renderPrecipChart(title, kind, reports, options, emptyMessage)}
       </section>`;
+    };
+
+    const _renderTemperatureChart = (reports, emptyMessage) => {
+      const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
+      const { dates, rows, minimum, maximum } = reportModel.temperatureTimeline(reports, today);
+      const mode = state.unitModes?.temp;
+      const unit = mode === "imperial" ? "°F" : "°C";
+      const display = value => String(Number(formatters.formatMeasure(value, "temp", mode)));
+      const reading = value => value === null ? "No data" : display(value) + unit;
+      const percent = value => (value - minimum) * 100 / (maximum - minimum);
+      const endpoint = (value, side) => value === null ? "" :
+        `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${display(value)}</span>`;
+      const calendar = dates.map(({ date, offset }) => _chartCalendarLabel(date, offset === 0 ? "Today" : _formatDayLabel(date).split(" ")[1]));
+      const chartRows = rows.map(({ report, days }) => {
+        const cells = days.map(({ low, high }, index) => {
+          const { date, offset } = dates[index];
+          const label = `${_displayName(report)} · ${date} · Low: ${reading(low)} · High: ${reading(high)}`;
+          let bar = "";
+          if (low !== null && high !== null) {
+            const cold = high <= 0 ? 100 : low >= 0 ? 0 : -low * 100 / (high - low);
+            bar = `<i class="temp-range-bar" style="--low:${percent(low)}%;--high:${percent(high)}%;--cold:${cold}%"></i>`;
+          }
+          const mark = bar || (low === null && high === null ? '<span class="temp-missing">—</span>' :
+            `<i class="temp-point" style="bottom:${percent(low ?? high)}%"></i>`);
+          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}"${offset === 0 ? ' aria-current="date"' : ""}>
+            <span class="sr-only">${_escapeHtml(label)}</span>
+            <div class="temp-range-track" aria-hidden="true">${mark}${endpoint(high, "high")}${endpoint(low, "low")}</div>
+            <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
+          </td>`;
+        }).join("");
+        return `<tbody${_filterAttrs(report)}>
+          <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
+            <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
+          <tr>${cells}</tr></tbody>`;
+      }).join("");
+      const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
+      return `<div class="precip-legend">
+          <strong>${range}</strong><span>Low–high (${unit})</span><span><i class="temp-freeze-key"></i>${display(0)}° freezing</span>${_favoriteAllButtonHtml(reports)}
+        </div>
+        <div class="precip-chart-wrap" tabindex="0" role="region" aria-label="Daily temperature ranges by resort">
+          <table class="precip-chart temp-range-chart" style="--date-count:${dates.length};--freezing:${percent(0)}%">
+            <colgroup>${"<col>".repeat(dates.length)}</colgroup>
+            ${chartRows || `<tbody>${_emptyStateRow(dates.length, emptyMessage)}</tbody>`}
+          </table>
+        </div>`;
     };
 
     const _renderTemperatureTable = (reports, emptyMessage) => {
@@ -418,6 +467,18 @@
               <tbody>${rows}</tbody>
             </table>
           </div>`;
+    };
+
+    const _renderTemperatureSection = (reports, emptyMessage = "No resorts match the current filters.") => {
+      const compact = state.layoutMode === "compact";
+      const tableView = !compact || state.temperatureView === "table";
+      const header = `<div class="section-header${compact ? " precip-header" : ""}">
+        <h2>Temperature</h2>
+        ${compact ? _chartViewToggle("temp", "Temperature", tableView) : ""}
+        ${_unitSwitchHtml({ label: "Temperature in Fahrenheit", metricLabel: "°C", imperialLabel: "°F", mode: state.unitModes?.temp, attributes: 'id="temp-unit-switch" data-target-kind="temp"' })}
+      </div>`;
+      const body = tableView ? _renderTemperatureTable(reports, emptyMessage) : _renderTemperatureChart(reports, emptyMessage);
+      return `<section class="forecast-section forecast-section-temperature${tableView ? "" : " precip-chart-section"}">${header}${body}</section>`;
     };
 
     const _renderWeatherTable = (reports, emptyMessage = "No resorts match the current filters.") => {
@@ -529,10 +590,7 @@
           week2: (report) => report.week2_total_rain_mm,
           daily: (day) => day.rain_mm, blockField: "rain_8h_mm", color: _rainColor,
         }, emptyMessage),
-        temperature: () => _tableSection("temperature", "Temperature", _unitSwitchHtml({
-          label: "Temperature in Fahrenheit", metricLabel: "°C", imperialLabel: "°F",
-          mode: state.unitModes?.temp, attributes: 'data-target-kind="temp"',
-        }), _renderTemperatureTable(reports, emptyMessage)),
+        temperature: () => _renderTemperatureSection(reports, emptyMessage),
         weather: () => _tableSection("weather", "Weather", "", _renderWeatherTable(reports, emptyMessage)),
         daylight: () => _tableSection("sun", "Sunrise / Sunset", _unitSwitchHtml({
           label: "Sunrise and sunset 12-hour time", metricLabel: "24h", imperialLabel: "12h",

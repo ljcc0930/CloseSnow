@@ -144,7 +144,7 @@ test("all unit selectors expose one native keyboard button with a named binary s
 
 test("phone tables share a multi-day calendar and group rows by resort", () => {
   const shifted = { ...reports[0], resort_id: "later", daily: [{ date: "2026-09-13", snowfall_cm: 7 }] };
-  const { renderer, state } = create({ layoutMode: "compact", precipView: "table" });
+  const { renderer, state } = create({ layoutMode: "compact", precipView: "table", temperatureView: "table" });
   for (const { key } of sections.FORECAST_TABS) {
     state.forecastTab = key;
     const html = renderer.render([...reports, shifted]);
@@ -163,9 +163,27 @@ test("phone tables share a multi-day calendar and group rows by resort", () => {
 });
 
 test("one undated forecast still compares high and low and distinguishes zero from missing", () => {
-  const { renderer } = create({ layoutMode: "compact", forecastTab: "temperature", payload: { forecast_days: 1 } });
+  const { renderer } = create({ layoutMode: "compact", forecastTab: "temperature", temperatureView: "table", payload: { forecast_days: 1 } });
   const html = renderer.render([{ ...reports[0], daily: [{ temperature_max_c: 0 }] }]);
   assert.match(html, />Day 1<\/th>/);
   assert.match(html, />High<\/th><td[^>]+data-metric-value='0.000000'/);
   assert.match(html, />Low<\/th><td>—<\/td>/);
+});
+
+test("phone temperature charts and tables have an independent view and preserve freezing readings", () => {
+  const { state, renderer } = create({ forecastTab: "temperature", layoutMode: "compact", precipView: "table", unitModes: { temp: "imperial" } });
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", temperature_min_c: 0, temperature_max_c: 0 },
+    { date: "2026-09-13", temperature_min_c: -5, temperature_max_c: null },
+  ] }]);
+  assert.match(html, /Temperature table view" aria-checked="false"/);
+  assert.match(html, /32° freezing/);
+  assert.match(html, /Low: 32°F · High: 32°F/);
+  assert.match(html, /Low: 23°F · High: No data/);
+  assert.equal((html.match(/class="temp-range-bar"/g) || []).length, 1);
+  assert.equal((html.match(/class="temp-point"/g) || []).length, 1);
+  assert.equal((html.match(/class="temp-missing"/g) || []).length, 20);
+  assert.doesNotMatch(html, /NaN|Infinity/);
+  state.temperatureView = "table";
+  assert.match(renderer.render(reports), /class="mobile-forecast-table"/);
 });

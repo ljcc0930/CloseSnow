@@ -80,6 +80,7 @@ const appState = {
   sunTimeToggleMode: "metric",
   layoutMode: "desktop",
   precipView: "chart",
+  temperatureView: "chart",
   previewDate: pageBootstrap.previewDate,
   forecastTab: weatherSections.resolveTab(),
 };
@@ -914,7 +915,8 @@ const bindControls = () => {
     }
     const viewButton = event.target.closest(".precip-view-toggle");
     if (viewButton) {
-      appState.precipView = appState.precipView === "table" ? "chart" : "table";
+      const viewKey = viewButton.id === "temp-view-toggle" ? "temperatureView" : "precipView";
+      appState[viewKey] = appState[viewKey] === "table" ? "chart" : "table";
       renderPagePreservingScroll();
       focusForecastControl(document.getElementById(viewButton.id));
       return;

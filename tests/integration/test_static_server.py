@@ -6,7 +6,6 @@ import threading
 import urllib.request
 from pathlib import Path
 
-import pytest
 from src import cli
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.static_assets import copy_static_assets
@@ -47,16 +46,16 @@ def test_static_site_validator_accepts_complete_pages_artifact(tmp_path, capsys)
     assert "Static site validation passed" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("asset", WEB_ASSET_MANIFEST, ids=lambda asset: asset.repository_path)
-def test_static_site_validator_detects_each_missing_manifest_asset(tmp_path, asset):
+def test_static_site_validator_detects_each_missing_manifest_asset(tmp_path):
     site_dir = tmp_path / "site"
     _write_valid_pages_site(site_dir)
-    missing_path = site_dir / asset.repository_path
-    missing_path.unlink()
-
-    issues = validate_static_site(site_dir, require_pages_artifacts=True)
-
-    assert any(issue.path == missing_path and "missing manifest asset" in issue.message for issue in issues)
+    for asset in WEB_ASSET_MANIFEST:
+        path = site_dir / asset.repository_path
+        path.unlink()
+        issues = validate_static_site(site_dir, require_pages_artifacts=True)
+        assert [issue.path for issue in issues] == [path]
+        assert "missing manifest asset" in issues[0].message
+        path.write_bytes(asset.source_path().read_bytes())
 
 
 def test_static_site_validator_reports_actionable_required_entry_paths(tmp_path, capsys):
