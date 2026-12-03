@@ -464,6 +464,8 @@ https://deploy-preview-<pr-number>--<site-name>.netlify.app
 
 No Netlify token, account id, or site id is required in this repository. App authorization and project ownership remain in Netlify and GitHub settings.
 
+Each PR preview also serves `/device-preview/?view=desktop` (1280px) and `/device-preview/?view=mobile` (up to 390px). These pages open the existing site in a sized viewport. Add `&data=mock` for the synthetic weather scenarios or `&pr=NUMBER` to review another Netlify deploy preview of this project.
+
 ### Day/Night visual QA
 
 PR deploy previews include a `/theme-preview/` route containing clearly labeled synthetic weather. It exercises zero, light and heavy snow, rain, mixed precipitation, cold/freezing/warm temperatures, and missing observations across all six table tabs, compact summaries, and hourly charts. Mock pages disable analytics and search indexing; production builds do not add this fixture.
