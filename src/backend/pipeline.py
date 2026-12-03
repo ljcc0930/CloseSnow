@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.backend.airport_catalog import find_nearby_airports
@@ -21,11 +22,9 @@ from src.backend.constants import (
     DEFAULT_UNIFIED_PAYLOAD_FILE,
 )
 from src.backend.export.payload_exporter import export_payload_artifacts
-from src.backend.io import (
-    seed_coordinate_cache_from_catalog,
-    seed_coordinate_cache_from_unified,
-)
-from src.backend.resort_catalog import load_resort_catalog, read_resort_queries
+from src.backend.io import seed_coordinate_cache_from_entries, seed_coordinate_cache_from_unified
+from src.backend.resort_catalog import catalog_queries, load_resort_catalog
+from src.backend.resort_catalog import read_resort_queries as read_resorts
 from src.backend.runtime import WeatherPayloadBuildRequest
 from src.contract import SCHEMA_VERSION, FailedItem, WeatherPayloadV1, WeatherReport, validate_weather_payload_v1
 from src.shared.config import DEFAULT_RESORTS_FILE
@@ -41,24 +40,18 @@ __all__ = [
 ]
 
 
-def read_resorts(path: str, *, include_all: bool = False) -> List[str]:
-    return read_resort_queries(path, include_all=include_all)
-
-
-def _catalog_metadata_by_query(paths: List[str]) -> Dict[str, Dict[str, Any]]:
-    out: Dict[str, Dict[str, Any]] = {}
-    for path in paths:
+def _load_pipeline_catalogs(resorts_file: str) -> Dict[str, List[Dict[str, Any]]]:
+    # Apply the default catalog first so custom coordinates and metadata take precedence.
+    catalogs = {}
+    for path in dict.fromkeys((DEFAULT_RESORTS_FILE, resorts_file)):
         if not path:
             continue
         try:
-            entries = load_resort_catalog(path)
-        except (OSError, UnicodeDecodeError, ValueError):
-            continue
-        for item in entries:
-            query = str(item.get("query", "")).strip()
-            if query and query not in out:
-                out[query] = item
-    return out
+            catalogs[path] = load_resort_catalog(path)
+        except (OSError, ValueError):
+            if path == resorts_file:
+                raise
+    return catalogs
 
 
 def _enrich_reports_with_catalog_metadata(
@@ -144,12 +137,14 @@ def compute_pipeline_payload(
 
 def compute_pipeline_payload_for_request(request: WeatherPayloadBuildRequest) -> WeatherPayloadV1:
     runtime = request.runtime
+    resorts_file = str(Path(request.resorts_file).absolute()) if request.resorts_file else ""
+    catalogs = _load_pipeline_catalogs(resorts_file)
     selected = select_resorts(
         resorts=list(request.resorts),
-        resorts_file=request.resorts_file,
+        resorts_file=resorts_file,
         use_default_resorts=request.use_default_resorts,
         default_resorts=list(DEFAULT_RESORTS),
-        read_resorts_fn=lambda path: read_resorts(path, include_all=request.include_all_resorts),
+        read_resorts_fn=lambda path: catalog_queries(catalogs[path], include_all=request.include_all_resorts),
     )
     logger.info("Pipeline start: resorts=%d", len(selected))
 
@@ -159,9 +154,10 @@ def compute_pipeline_payload_for_request(request: WeatherPayloadBuildRequest) ->
     seed_coordinate_cache_from_unified(coord_cache, DEFAULT_UNIFIED_PAYLOAD_FILE)
     if request.output_json != DEFAULT_UNIFIED_PAYLOAD_FILE:
         seed_coordinate_cache_from_unified(coord_cache, request.output_json)
-    seed_coordinate_cache_from_catalog(coord_cache, DEFAULT_RESORTS_FILE)
-    if request.resorts_file and request.resorts_file != DEFAULT_RESORTS_FILE:
-        seed_coordinate_cache_from_catalog(coord_cache, request.resorts_file)
+    catalog_index = {}
+    for entries in catalogs.values():
+        seed_coordinate_cache_from_entries(coord_cache, entries)
+        catalog_index.update((item["query"], item) for item in entries)
     geocode_ttl = runtime.geocode_cache_hours * 3600
     forecast_ttl = runtime.forecast_cache_hours * 3600
 
@@ -178,7 +174,6 @@ def compute_pipeline_payload_for_request(request: WeatherPayloadBuildRequest) ->
     )
     reports: List[WeatherReport] = async_result["reports"]
     failed: List[FailedItem] = async_result["failed"]
-    catalog_index = _catalog_metadata_by_query([request.resorts_file, DEFAULT_RESORTS_FILE])
     _enrich_reports_with_catalog_metadata(reports, catalog_index)
     try:
         airports = load_airport_catalog_airports()
