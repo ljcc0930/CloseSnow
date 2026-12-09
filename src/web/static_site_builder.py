@@ -148,6 +148,27 @@ def _bundle_manifest_path(input_json: Path) -> Path:
     return input_json.parent / BUNDLE_MANIFEST_FILENAME
 
 
+def write_bundle_manifest(
+    daily_path: Path,
+    *,
+    hourly_hours: int,
+    hourly_paths: Mapping[str, Path],
+    missing_hourly_resort_ids: tuple[str, ...] = (),
+) -> None:
+    _atomic_write_json(
+        _bundle_manifest_path(daily_path),
+        {
+            "schema_version": _BUNDLE_SCHEMA,
+            "daily_json": daily_path.name,
+            "hourly_hours": hourly_hours,
+            "hourly": {
+                resort_id: path.relative_to(daily_path.parent).as_posix() for resort_id, path in hourly_paths.items()
+            },
+            "missing_hourly": list(missing_hourly_resort_ids),
+        },
+    )
+
+
 def _site_manifest_path(output_dir: Path) -> Path:
     return output_dir / SITE_MANIFEST_FILENAME
 
@@ -275,38 +296,29 @@ def fetch_static_bundle(request: StaticFetchRequest) -> StaticFetchResult:
     for resort_id in previously_owned_ids.union(resort_ids).difference(successful_ids):
         _unlink_owned_file(_hourly_path(bundle_root, resort_id))
 
-    hourly_paths: list[Path] = []
-    manifest_hourly: dict[str, str] = {}
-    for resort_id in resort_ids:
-        hourly_payload = hourly_payloads[resort_id]
+    hourly_paths: dict[str, Path] = {}
+    for resort_id, hourly_payload in hourly_payloads.items():
         if hourly_payload is None:
             continue
         hourly_path = _hourly_path(bundle_root, resort_id)
-        _atomic_write_json(hourly_path, hourly_payload)
-        hourly_paths.append(hourly_path)
-        manifest_hourly[resort_id] = _hourly_relative_path(resort_id)
+        hourly_paths[resort_id] = _atomic_write_json(hourly_path, hourly_payload)
 
     _atomic_write_json(output_json, payload)
-    missing_ids = tuple(resort_id for resort_id in resort_ids if resort_id not in successful_ids)
-    _atomic_write_json(
-        manifest_path,
-        {
-            "schema_version": _BUNDLE_SCHEMA,
-            "daily_json": output_json.name,
-            "hourly_hours": request.hourly_hours,
-            "hourly": manifest_hourly,
-            "missing_hourly": list(missing_ids),
-        },
-    )
     bundle = StaticBundle(
         payload=payload,
         input_json=output_json,
         manifest_path=manifest_path,
         hourly_payloads=MappingProxyType(hourly_payloads),
-        missing_hourly_resort_ids=missing_ids,
+        missing_hourly_resort_ids=tuple(resort_id for resort_id in resort_ids if resort_id not in successful_ids),
         hourly_hours=request.hourly_hours,
     )
-    return StaticFetchResult(bundle=bundle, hourly_json_paths=tuple(hourly_paths))
+    write_bundle_manifest(
+        output_json,
+        hourly_hours=bundle.hourly_hours,
+        hourly_paths=hourly_paths,
+        missing_hourly_resort_ids=bundle.missing_hourly_resort_ids,
+    )
+    return StaticFetchResult(bundle=bundle, hourly_json_paths=tuple(hourly_paths.values()))
 
 
 def load_static_bundle(input_json: str) -> StaticBundle:
@@ -449,20 +461,16 @@ def render_static_bundle(request: StaticRenderRequest) -> StaticRenderResult:
         rendered_issues = "; ".join(issue.render() for issue in issues)
         raise RuntimeError(f"Generated static site failed validation: {rendered_issues}")
 
-    rendered_hourly = {
-        resort_id: _hourly_relative_path(resort_id)
-        for resort_id in current_resort_ids
-        if bundle.hourly_payloads.get(resort_id) is not None
+    hourly_paths = {
+        resort_id: _hourly_path(output_dir, resort_id)
+        for resort_id, payload in bundle.hourly_payloads.items()
+        if payload is not None
     }
-    _atomic_write_json(
-        _bundle_manifest_path(output_json),
-        {
-            "schema_version": _BUNDLE_SCHEMA,
-            "daily_json": output_json.name,
-            "hourly_hours": bundle.hourly_hours,
-            "hourly": rendered_hourly,
-            "missing_hourly": [resort_id for resort_id in current_resort_ids if resort_id not in rendered_hourly],
-        },
+    write_bundle_manifest(
+        output_json,
+        hourly_hours=bundle.hourly_hours,
+        hourly_paths=hourly_paths,
+        missing_hourly_resort_ids=bundle.missing_hourly_resort_ids,
     )
     _atomic_write_json(
         _site_manifest_path(output_dir),
@@ -472,16 +480,11 @@ def render_static_bundle(request: StaticRenderRequest) -> StaticRenderResult:
             "assets": [asset.repository_path for asset in WEB_ASSET_MANIFEST],
         },
     )
-    hourly_json_paths = tuple(
-        _hourly_path(output_dir, resort_id)
-        for resort_id in current_resort_ids
-        if bundle.hourly_payloads.get(resort_id) is not None
-    )
     return StaticRenderResult(
         index_html=index_html,
         output_json=output_json,
         hourly_page_paths=tuple(hourly_pages),
-        hourly_json_paths=hourly_json_paths,
+        hourly_json_paths=tuple(hourly_paths.values()),
         asset_directories=tuple(asset_directories),
     )
 
@@ -506,4 +509,5 @@ __all__ = [
     "fetch_static_bundle",
     "load_static_bundle",
     "render_static_bundle",
+    "write_bundle_manifest",
 ]
