@@ -20,6 +20,7 @@ const metaEl = document.getElementById("hourly-meta");
 const errorEl = document.getElementById("hourly-error");
 const chartErrorEl = document.getElementById("hourly-chart-error");
 const chartsEl = document.getElementById("hourly-charts");
+const rawDataPanel = document.getElementById("hourly-raw-data");
 const table = document.getElementById("hourly-table");
 const thead = table ? table.querySelector("thead") : null;
 const tbody = table ? table.querySelector("tbody") : null;
@@ -27,6 +28,7 @@ let metaState = null;
 let localTimeTimerId = null;
 let timelineAutoCentered = false;
 let lastHourlyPayload = null;
+let pendingTablePayload = null;
 let chartResizeRafId = null;
 
 const metricDefs = Array.isArray(hourlyMetricHelpers.metricDefs) ? hourlyMetricHelpers.metricDefs : [];
@@ -469,6 +471,12 @@ const renderHourlyTable = (payload) => {
   tbody.innerHTML = rows.join("");
 };
 
+const renderPendingHourlyTable = () => {
+  if (!pendingTablePayload || (rawDataPanel && !rawDataPanel.open)) return;
+  renderHourlyTable(pendingTablePayload);
+  pendingTablePayload = null;
+};
+
 const loadHourly = async () => {
   if (!resortId) {
     setError("Missing resort id.");
@@ -513,7 +521,8 @@ const loadHourly = async () => {
     renderNearbyAirports(payload);
     renderMeta();
     syncLocalTimeTimer();
-    renderHourlyTable(payload);
+    pendingTablePayload = payload;
+    renderPendingHourlyTable();
     try {
       renderHourlyCharts(payload);
     } catch (chartErr) {
@@ -524,6 +533,7 @@ const loadHourly = async () => {
     setChartError("");
     metaState = null;
     lastHourlyPayload = null;
+    pendingTablePayload = null;
     syncLocalTimeTimer();
     renderLocalTime();
     renderWebsiteLink(null);
@@ -542,6 +552,7 @@ if (refreshBtn) {
 if (hoursSelect) {
   hoursSelect.addEventListener("change", loadHourly);
 }
+rawDataPanel?.addEventListener("toggle", renderPendingHourlyTable);
 window.addEventListener("resize", rerenderChartsForResize);
 
 renderResortSnapshot();
