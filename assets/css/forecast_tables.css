@@ -639,26 +639,6 @@ col.col-favorite {
   font-weight: 650;
 }
 
-.mobile-precip-resort-content {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.mobile-precip-resort-content .resort-cell {
-  flex: 1;
-}
-
-.mobile-precip-resort-head .favorite-btn, .mobile-precip-resort-cell .favorite-btn {
-  flex: 0 0 24px;
-  margin: 0;
-}
-
-.mobile-precip-resort-label {
-  min-width: 0;
-}
-
 .temperature-sticky-wrap {
   --temp-query-w: 220px;
 }
@@ -732,57 +712,300 @@ body.mobile-simple .mobile-only {
   display: block;
 }
 
-body.mobile-simple {
-  --mobile-leading-col-max: max(0px, calc(50vw - 28px));
-  --mobile-single-leading-col-max: 50vw;
+/* A shared calendar keeps every resort on the same horizontal scroll position. */
+.mobile-forecast-tools, .mobile-resort-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-body.mobile-simple .compact-grid-mobile-table col.col-query {
-  width: min(var(--compact-mobile-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-tools {
+  justify-content: space-between;
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 550;
 }
 
-body.mobile-simple .compact-grid-mobile-table .query-col {
-  max-width: min(var(--compact-mobile-query-w), var(--mobile-leading-col-max));
+.mobile-date-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-block: 4px;
+  font-weight: 400;
 }
 
-body.mobile-simple .snowfall-sticky-table col.col-query {
-  width: min(var(--snowfall-query-w), var(--mobile-single-leading-col-max));
+.mobile-date-ranges > span { white-space: nowrap; }
+.mobile-date-ranges b { font-weight: 600; }
+
+.mobile-forecast-tools .favorite-btn, .mobile-resort-line .favorite-btn {
+  flex: 0 0 40px;
+  height: 36px;
 }
 
-body.mobile-simple .snowfall-sticky-table .query-col {
-  max-width: min(var(--snowfall-query-w), var(--mobile-single-leading-col-max));
+.mobile-forecast-wrap {
+  position: relative;
+  container-type: inline-size;
+  overflow: auto;
+  max-height: min(72svh, 640px);
+  border-block: 1px solid var(--border);
+  scrollbar-width: thin;
 }
 
-body.mobile-simple .rain-sticky-table col.col-query {
-  width: min(var(--rain-query-w), var(--mobile-single-leading-col-max));
+.mobile-forecast-table {
+  --day-width: 52px;
+  table-layout: fixed;
+  width: max(100%, calc(var(--days) * var(--day-width) + var(--label-width)));
 }
 
-body.mobile-simple .rain-sticky-table .query-col {
-  max-width: min(var(--rain-query-w), var(--mobile-single-leading-col-max));
+.forecast-section-daily .mobile-forecast-table { --day-width: 66px; }
+.forecast-section-sun .mobile-forecast-table { --day-width: 68px; }
+.forecast-section-weather .mobile-forecast-table { --day-width: 66px; }
+
+.mobile-forecast-table th, .mobile-forecast-table td {
+  padding: 6px 3px;
+  border: 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 18px;
 }
 
-body.mobile-simple .temperature-single-table col.col-query {
-  width: min(var(--temp-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-table tbody tr:hover td {
+  box-shadow: none;
 }
 
-body.mobile-simple .temperature-single-table .query-col {
-  max-width: min(var(--temp-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-table td[data-kind] {
+  outline: 2px solid var(--surface);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
 }
 
-body.mobile-simple .weather-table col.col-query {
-  width: min(var(--weather-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-table td[data-kind],
+.mobile-forecast-table td[data-sun-time-raw] {
+  color: var(--ink-950);
+  font-weight: 550;
 }
 
-body.mobile-simple .weather-table .query-col {
-  max-width: min(var(--weather-query-w), var(--mobile-leading-col-max));
+.forecast-section-precip .mobile-forecast-table td[data-metric-value="0.000000"] {
+  color: var(--ink-500);
+  font-weight: 400;
 }
 
-body.mobile-simple .sun-single-table col.col-query {
-  width: min(var(--sun-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-block: 6px;
+  color: var(--ink-950);
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
 }
 
-body.mobile-simple .sun-single-table .query-col {
-  max-width: min(var(--sun-query-w), var(--mobile-leading-col-max));
+.mobile-forecast-table .day-label-weekday {
+  color: var(--ink-700);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.mobile-forecast-table thead time {
+  display: block;
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 650;
+}
+
+.mobile-forecast-table thead .mobile-history-day {
+  background: var(--surface);
+  color: var(--ink-700);
+}
+
+.mobile-forecast-table thead [aria-current="date"] {
+  color: var(--on-accent);
+  background: var(--glacier-600);
+}
+
+.mobile-forecast-table [aria-current="date"] .day-label-weekday {
+  color: inherit;
+}
+
+.mobile-forecast-table tbody td.mobile-today {
+  border-inline: 2px solid var(--glacier-500);
+  border-radius: 0;
+  outline: 0;
+  background-color: var(--today-heading);
+}
+
+.mobile-forecast-table .mobile-resort-heading {
+  padding: 0;
+  background: var(--surface);
+}
+
+.mobile-forecast-table tbody + tbody .mobile-resort-heading {
+  border-top: 1px solid var(--border);
+}
+
+.mobile-resort-line {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 0 2px 6px;
+  text-align: left;
+}
+
+.mobile-resort-info {
+  position: relative;
+  display: grid;
+  align-content: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+}
+
+.mobile-resort-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--ink-950);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+}
+
+.mobile-resort-name .resort-link {
+  display: block;
+  padding-block: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mobile-resort-name .resort-link:hover { text-decoration: underline; }
+
+.mobile-resort-name .resort-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.mobile-week-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  color: var(--ink-700);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 400;
+}
+
+.mobile-week-totals > span + span {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.mobile-week-totals b {
+  margin-left: 2px;
+  color: var(--ink-900);
+  font-weight: 650;
+}
+
+.mobile-metric-col { width: var(--label-width); }
+
+.mobile-forecast-table .mobile-metric-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--ink-700);
+}
+
+.mobile-forecast-table thead .mobile-metric-label { z-index: 4; background: var(--surface-soft); }
+
+.mobile-forecast-table .mobile-condition {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.mobile-condition > span {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 20px;
+  line-height: 22px;
+}
+
+.mobile-forecast-table .mobile-summary-day {
+  vertical-align: top;
+  padding: 8px 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-condition {
+  display: block;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.summary-temperatures, .summary-amount {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.summary-temperatures {
+  gap: 1px;
+  font-size: 13px;
+  color: var(--ink-700);
+}
+
+.summary-temperatures > :first-child {
+  color: var(--ink-950);
+  font-weight: 650;
+}
+
+.summary-temperatures > [aria-hidden] { color: var(--placeholder); }
+
+.summary-amount {
+  color: var(--ink-700);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.summary-amount small { font-size: inherit; }
+
+.mobile-table-empty {
+  margin: 0;
+  padding: 16px 10px;
+  background: var(--surface-soft);
+  color: var(--ink-700);
+}
+
+body.mobile-simple .forecast-section .unit-toggle { min-height: 38px; align-items: center; }
+body.mobile-simple .precip-view-toggle { min-height: 38px; }
+body.mobile-simple .forecast-section .section-header { margin-bottom: 4px; }
+
+body.mobile-simple .forecast-section .unit-toggle::before {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+body.mobile-simple .forecast-section .unit-toggle-option.is-active {
+  color: var(--glacier-600);
+}
+
+body.mobile-simple .precip-view-toggle[aria-checked="true"] span:last-child,
+body.mobile-simple .precip-view-toggle[aria-checked="false"] span:first-child {
+  color: var(--ink-950);
+  background: var(--surface);
+}
+
+body.mobile-simple .forecast-section h2 {
+  font-size: 18px;
+  line-height: 1.2;
 }
 
 .empty-state-cell {

@@ -61,15 +61,15 @@
 
   const { snowColor, rainColor, tempColor } = window.CloseSnowWeatherColors;
 
-  const metricCellHtml = (rawValue, kind, style = "", klass = "") => {
+  const metricHtml = (rawValue, kind, style = "", klass = "", { missing = "", tag = "td" } = {}) => {
     const klassAttr = klass ? ` class='${klass}'` : "";
     const styleAttr = style ? ` style='${style}'` : "";
     const numeric = asFiniteNumber(rawValue);
     if (numeric === null) {
-      return `<td${klassAttr}${styleAttr}></td>`;
+      return `<${tag}${klassAttr}${styleAttr}>${escapeHtml(missing)}</${tag}>`;
     }
     const value = kind === "temp" ? String(rawValue) : formatMeasure(numeric, kind, "metric");
-    return `<td${klassAttr}${styleAttr} data-kind='${kind}' data-metric-value='${numeric.toFixed(6)}'>${escapeHtml(value)}</td>`;
+    return `<${tag}${klassAttr}${styleAttr} data-kind='${kind}' data-metric-value='${numeric.toFixed(6)}'>${escapeHtml(value)}</${tag}>`;
   };
 
   window.CloseSnowWeatherPageFormatters = {
@@ -80,7 +80,8 @@
     formatMeasure,
     formatTemp,
     isTruthyParam,
-    metricCellHtml,
+    metricHtml,
+    metricCellHtml: metricHtml,
     normalizeSearch,
     rainColor,
     snowColor,

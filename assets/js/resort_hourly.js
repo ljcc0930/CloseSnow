@@ -461,7 +461,9 @@ const renderHourlyTable = (payload) => {
   thead.innerHTML = `<tr>${["time", ...metricDefs.map((m) => m.label)].map((h) => `<th>${h}</th>`).join("")}</tr>`;
 
   const rows = times.map((time, idx) => {
-    const cells = [`<td>${time}</td>`];
+    const timestamp = String(time ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const heading = timestamp.replace(/^(\d{4}-\d{2}-\d{2})T/, '<span class="hour-date">$1</span><span class="hour-separator">T</span>');
+    const cells = [`<th scope="row">${heading}</th>`];
     metricDefs.forEach((metric) => {
       const values = Array.isArray(hourly[metric.key]) ? hourly[metric.key] : [];
       cells.push(`<td>${formatValue(values[idx])}</td>`);
