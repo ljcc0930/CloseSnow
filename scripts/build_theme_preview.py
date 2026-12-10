@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.contract import HOURLY_METRIC_KEYS, SCHEMA_VERSION, validate_weather_payload_v1  # noqa: E402
-from src.web.static_site_builder import BUNDLE_MANIFEST_FILENAME  # noqa: E402
+from src.web.static_site_builder import write_bundle_manifest  # noqa: E402
 
 START = date(2026, 1, 12)
 DAYS = 15
@@ -237,19 +237,14 @@ def main() -> int:
         "reports": reports,
     }
     validate_weather_payload_v1(payload)
-    write_json(output_dir / "data.json", payload)
+    daily_path = output_dir / "data.json"
+    write_json(daily_path, payload)
+    hourly_paths = {}
     for report in reports:
-        write_json(output_dir / "resort" / report["resort_id"] / "hourly.json", hourly_for(report))
-    write_json(
-        output_dir / BUNDLE_MANIFEST_FILENAME,
-        {
-            "schema_version": "closesnow_static_bundle_v1",
-            "daily_json": "data.json",
-            "hourly_hours": HOURS,
-            "hourly": {report["resort_id"]: f"resort/{report['resort_id']}/hourly.json" for report in reports},
-            "missing_hourly": [],
-        },
-    )
+        resort_id = report["resort_id"]
+        hourly_paths[resort_id] = output_dir / "resort" / resort_id / "hourly.json"
+        write_json(hourly_paths[resort_id], hourly_for(report))
+    write_bundle_manifest(daily_path, hourly_hours=HOURS, hourly_paths=hourly_paths)
     command = [
         sys.executable,
         "-m",
