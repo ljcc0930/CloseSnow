@@ -1,26 +1,15 @@
 from __future__ import annotations
 
-import argparse
 import json
-import threading
 import urllib.request
+from functools import partial
+from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
-from src import cli
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.static_assets import copy_static_assets
 from src.web.static_site_validator import main as validate_static_site_main
 from src.web.static_site_validator import validate_static_site
-
-
-def _start_static_server(site_dir: Path):
-    args = argparse.Namespace(host="127.0.0.1", port=0, directory=str(site_dir))
-    handler = cli.partial(cli.SimpleHTTPRequestHandler, directory=str(site_dir.resolve()))
-    server = cli.ThreadingHTTPServer((args.host, args.port), handler)
-    host, port = server.server_address
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    return server, thread, f"http://{host}:{port}"
 
 
 def _write_valid_pages_site(site_dir: Path) -> None:
@@ -96,7 +85,7 @@ def test_static_site_validator_requires_pages_artifacts_for_every_payload_resort
     assert "resort/alta-ut/hourly.json" in missing
 
 
-def test_static_server_serves_site_and_resort_routes(tmp_path):
+def test_static_server_serves_site_and_resort_routes(tmp_path, http_server):
     site_dir = tmp_path / "site"
     resort_dir = site_dir / "resort" / "snowbird-ut"
     resort_dir.mkdir(parents=True)
@@ -104,8 +93,8 @@ def test_static_server_serves_site_and_resort_routes(tmp_path):
     (site_dir / "data.json").write_text('{"ok":true}', encoding="utf-8")
     (resort_dir / "index.html").write_text("<!doctype html><title>Snowbird</title>", encoding="utf-8")
 
-    server, thread, base = _start_static_server(site_dir)
-    try:
+    handler = partial(SimpleHTTPRequestHandler, directory=str(site_dir))
+    with http_server(handler) as base:
         root_html = urllib.request.urlopen(f"{base}/", timeout=3).read().decode("utf-8")
         assert "CloseSnow" in root_html
 
@@ -114,7 +103,3 @@ def test_static_server_serves_site_and_resort_routes(tmp_path):
 
         resort_html = urllib.request.urlopen(f"{base}/resort/snowbird-ut/", timeout=3).read().decode("utf-8")
         assert "Snowbird" in resort_html
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)

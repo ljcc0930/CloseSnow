@@ -1,24 +1,14 @@
 from __future__ import annotations
 
 import json
-import threading
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
 
 import pytest
 from src.backend.weather_data_server import make_handler
 
 
-def _serve_once(handler_cls):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
-    host, port = server.server_address
-    t = threading.Thread(target=server.serve_forever, daemon=True)
-    t.start()
-    return server, t, f"http://{host}:{port}"
-
-
-def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
+def test_backend_data_server_api_and_health(monkeypatch, valid_payload, http_server):
     monkeypatch.setattr("src.backend.weather_data_server.run_live_payload", lambda **kwargs: valid_payload)
     monkeypatch.setattr(
         "src.backend.services.resort_selection_service.load_resort_catalog",
@@ -59,8 +49,7 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         payload = json.loads(urllib.request.urlopen(f"{base}/api/data", timeout=3).read().decode("utf-8"))
         health = json.loads(urllib.request.urlopen(f"{base}/api/health", timeout=3).read().decode("utf-8"))
         query = "search=ikon&pass_type=Ikon,ikon&pass_type=EPIC&region=WEST&subregion=rockies,ROCKIES&country=us"
@@ -90,13 +79,9 @@ def test_backend_data_server_api_and_health(monkeypatch, valid_payload):
         assert resorts["count"] == 1
         assert resorts["items"][0]["resort_id"] == "snowbird-ut"
         assert resorts["items"][0]["display_name"] == "Snowbird, UT"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_data_filters(monkeypatch, valid_payload):
+def test_backend_data_server_data_filters(monkeypatch, valid_payload, http_server):
     captured = {}
 
     def fake_run_live_payload(**kwargs):  # noqa: ANN001
@@ -143,8 +128,7 @@ def test_backend_data_server_data_filters(monkeypatch, valid_payload):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         payload = json.loads(
             urllib.request.urlopen(f"{base}/api/data?pass_type=epic&region=east&country=US", timeout=3)
             .read()
@@ -157,13 +141,9 @@ def test_backend_data_server_data_filters(monkeypatch, valid_payload):
         assert payload["applied_filters"]["country"] == ["US"]
         assert payload["applied_filters"]["search_all"] is True
         assert payload["applied_filters"]["include_all"] is False
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_caches_repeated_payload_requests(monkeypatch, valid_payload):
+def test_backend_data_server_caches_repeated_payload_requests(monkeypatch, valid_payload, http_server):
     calls = []
 
     def fake_run_live_payload(**kwargs):  # noqa: ANN001
@@ -192,20 +172,15 @@ def test_backend_data_server_caches_repeated_payload_requests(monkeypatch, valid
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         first = json.loads(urllib.request.urlopen(f"{base}/api/data?pass_type=ikon", timeout=3).read().decode("utf-8"))
         second = json.loads(urllib.request.urlopen(f"{base}/api/data?pass_type=ikon", timeout=3).read().decode("utf-8"))
         assert first["applied_filters"]["pass_type"] == ["ikon"]
         assert second["applied_filters"]["pass_type"] == ["ikon"]
         assert len(calls) == 1
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_data_include_all(monkeypatch, valid_payload):
+def test_backend_data_server_data_include_all(monkeypatch, valid_payload, http_server):
     captured = {}
 
     def fake_run_live_payload(**kwargs):  # noqa: ANN001
@@ -252,20 +227,15 @@ def test_backend_data_server_data_include_all(monkeypatch, valid_payload):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         payload = json.loads(urllib.request.urlopen(f"{base}/api/data?include_all=1", timeout=3).read().decode("utf-8"))
         assert captured["resorts"] == ["Snowbird, UT", "Mt Brighton, MI"]
         assert "Powder Ridge, MN" not in captured["resorts"]
         assert captured["resorts_file"] == ""
         assert payload["applied_filters"]["include_all"] is True
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_data_include_default(monkeypatch, valid_payload):
+def test_backend_data_server_data_include_default(monkeypatch, valid_payload, http_server):
     captured = {}
 
     def fake_run_live_payload(**kwargs):  # noqa: ANN001
@@ -305,8 +275,7 @@ def test_backend_data_server_data_include_default(monkeypatch, valid_payload):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         payload = json.loads(
             urllib.request.urlopen(f"{base}/api/data?include_default=1", timeout=3).read().decode("utf-8")
         )
@@ -315,13 +284,9 @@ def test_backend_data_server_data_include_default(monkeypatch, valid_payload):
         assert payload["applied_filters"]["include_default"] is True
         assert payload["applied_filters"]["search_all"] is True
         assert payload["applied_filters"]["include_all"] is False
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_search_all_ignores_filters(monkeypatch, valid_payload):
+def test_backend_data_server_search_all_ignores_filters(monkeypatch, valid_payload, http_server):
     calls = []
 
     def fake_run_live_payload(**kwargs):  # noqa: ANN001
@@ -361,8 +326,7 @@ def test_backend_data_server_search_all_ignores_filters(monkeypatch, valid_paylo
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         payload = json.loads(
             urllib.request.urlopen(
                 f"{base}/api/data?include_default=1&pass_type=ikon&region=west&country=US&search=brighton&search_all=1",
@@ -386,13 +350,9 @@ def test_backend_data_server_search_all_ignores_filters(monkeypatch, valid_paylo
         assert payload_default_scope["resorts_count"] == 0
         assert payload_default_scope["applied_filters"]["search_all"] is False
         assert len(calls) == 1
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_hourly_endpoint(monkeypatch):
+def test_backend_data_server_hourly_endpoint(monkeypatch, http_server):
     monkeypatch.setattr("src.backend.weather_data_server.run_live_payload", lambda **kwargs: {"reports": []})
 
     def fake_hourly(**kwargs):  # noqa: ANN001
@@ -423,8 +383,7 @@ def test_backend_data_server_hourly_endpoint(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         hourly = json.loads(
             urllib.request.urlopen(f"{base}/api/resort-hourly?resort_id=snowbird-ut&hours=3", timeout=3)
             .read()
@@ -437,13 +396,9 @@ def test_backend_data_server_hourly_endpoint(monkeypatch):
         with pytest.raises(urllib.error.HTTPError) as exc:
             urllib.request.urlopen(f"{base}/api/resort-hourly?resort_id=unknown", timeout=3)
         assert exc.value.code == 404
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_backend_data_server_cors_and_404(monkeypatch):
+def test_backend_data_server_cors_and_404(monkeypatch, http_server):
     monkeypatch.setattr(
         "src.backend.weather_data_server.run_live_payload",
         lambda **kwargs: {"schema_version": "weather_payload_v1", "reports": [], "failed": []},
@@ -455,8 +410,7 @@ def test_backend_data_server_cors_and_404(monkeypatch):
         max_workers=2,
         allow_origin="https://example.test",
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         with urllib.request.urlopen(f"{base}/api/data", timeout=3) as resp:
             assert resp.getheader("Access-Control-Allow-Origin") == "https://example.test"
         try:
@@ -464,7 +418,3 @@ def test_backend_data_server_cors_and_404(monkeypatch):
             raise AssertionError("expected HTTPError for unknown path")
         except urllib.error.HTTPError as exc:
             assert exc.code == 404
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)

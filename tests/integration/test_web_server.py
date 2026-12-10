@@ -2,22 +2,12 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
 
 import pytest
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.weather_page_server import make_handler
-
-
-def _serve_once(handler_cls):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
-    host, port = server.server_address
-    t = threading.Thread(target=server.serve_forever, daemon=True)
-    t.start()
-    return server, t, f"http://{host}:{port}"
 
 
 def _hourly_context_from_html(html: str) -> dict:
@@ -26,26 +16,21 @@ def _hourly_context_from_html(html: str) -> dict:
     return json.loads(match.group(1))
 
 
-def test_server_serves_every_manifest_asset_with_expected_mime_type():
+def test_server_serves_every_manifest_asset_with_expected_mime_type(http_server):
     handler = make_handler(
         cache_file=".cache/x.json",
         geocode_cache_hours=720,
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         for asset in WEB_ASSET_MANIFEST:
             with urllib.request.urlopen(f"{base}{asset.public_url}", timeout=3) as response:
                 assert response.headers["Content-Type"] == asset.mime_type
                 assert response.read() == asset.source_path().read_bytes()
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_api_root_and_asset(monkeypatch):
+def test_server_api_root_and_asset(monkeypatch, http_server):
     sample_payload = {
         "schema_version": "weather_payload_v1",
         "generated_at_utc": "2026-03-03T23:00:00Z",
@@ -69,8 +54,7 @@ def test_server_api_root_and_asset(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         api_body = urllib.request.urlopen(f"{base}/api/data", timeout=3).read().decode("utf-8")
         payload = json.loads(api_body)
         assert payload["schema_version"] == "weather_payload_v1"
@@ -87,13 +71,9 @@ def test_server_api_root_and_asset(monkeypatch):
         assert hourly_metrics_asset == b"body{}"
         asset_with_prefix = urllib.request.urlopen(f"{base}/CloseSnow/assets/css/weather_page.css", timeout=3).read()
         assert asset_with_prefix == b"body{}"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_asset_not_found(monkeypatch):
+def test_server_asset_not_found(monkeypatch, http_server):
     monkeypatch.setattr("src.web.weather_page_server.load_request_payload", lambda **kwargs: {"reports": []})
     monkeypatch.setattr(
         "src.web.weather_page_server.read_asset_bytes", lambda name: (_ for _ in ()).throw(OSError("x"))
@@ -105,18 +85,13 @@ def test_server_asset_not_found(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         with pytest.raises(urllib.error.HTTPError) as exc:
             urllib.request.urlopen(f"{base}/assets/css/weather_page.css", timeout=3)
         assert exc.value.code == 404
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_query_resort_pass_through(monkeypatch):
+def test_server_query_resort_pass_through(monkeypatch, http_server):
     captured = {}
 
     def fake_load_request_payload(**kwargs):  # noqa: ANN001
@@ -144,19 +119,14 @@ def test_server_query_resort_pass_through(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         urllib.request.urlopen(f"{base}/api/data?resort=A&resort=B", timeout=3).read()
         assert captured["mode"] == "local"
         assert captured["query_params"]["resort"] == ["A", "B"]
         assert captured["source"] == ""
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_api_mode_passes_query_to_request_adapter(monkeypatch):
+def test_server_api_mode_passes_query_to_request_adapter(monkeypatch, http_server):
     calls = {}
 
     def fake_load_request_payload(mode, source, timeout=20, **kwargs):  # noqa: ANN001
@@ -190,8 +160,7 @@ def test_server_api_mode_passes_query_to_request_adapter(monkeypatch):
         data_source="http://127.0.0.1:8020/api/data",
         data_timeout=11,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         urllib.request.urlopen(
             f"{base}/api/data?resort=A&resort=B&pass_type=ikon&region=west&subregion=rockies&country=US&search=snow&include_all=1&search_all=0",
             timeout=3,
@@ -208,13 +177,9 @@ def test_server_api_mode_passes_query_to_request_adapter(monkeypatch):
         assert calls["kwargs"]["query_params"]["search_all"] == ["0"]
         assert calls["kwargs"]["apply_server_filters"] is True
         assert calls["timeout"] == 11
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_root_ignores_filter_query_in_local_mode(monkeypatch):
+def test_server_root_ignores_filter_query_in_local_mode(monkeypatch, http_server):
     captured = {}
 
     def fake_load_request_payload(**kwargs):  # noqa: ANN001
@@ -242,8 +207,7 @@ def test_server_root_ignores_filter_query_in_local_mode(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         body = urllib.request.urlopen(
             f"{base}/?pass_type=ikon&region=west&subregion=rockies&country=US&search=snow&include_default=0&search_all=0",
             timeout=3,
@@ -253,13 +217,9 @@ def test_server_root_ignores_filter_query_in_local_mode(monkeypatch):
         assert captured["source"] == ""
         assert captured["query_params"] == {}
         assert captured["apply_server_filters"] is False
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_root_api_mode_does_not_forward_filter_query(monkeypatch):
+def test_server_root_api_mode_does_not_forward_filter_query(monkeypatch, http_server):
     calls = {}
 
     def fake_load_request_payload(mode, source, timeout=20, **kwargs):  # noqa: ANN001
@@ -293,8 +253,7 @@ def test_server_root_api_mode_does_not_forward_filter_query(monkeypatch):
         data_source="http://127.0.0.1:8020/api/data",
         data_timeout=11,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         urllib.request.urlopen(
             f"{base}/?resort=A&pass_type=ikon&region=west&subregion=rockies&country=US&search=snow&include_all=1&search_all=0",
             timeout=3,
@@ -304,13 +263,9 @@ def test_server_root_api_mode_does_not_forward_filter_query(monkeypatch):
         assert calls["kwargs"]["query_params"] == {"resort": ["A"]}
         assert calls["kwargs"]["apply_server_filters"] is False
         assert calls["timeout"] == 11
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_local_mode_uses_request_adapter_for_filter_queries(monkeypatch):
+def test_server_local_mode_uses_request_adapter_for_filter_queries(monkeypatch, http_server):
     captured = {}
 
     def fake_load_request_payload(**kwargs):  # noqa: ANN001
@@ -349,8 +304,7 @@ def test_server_local_mode_uses_request_adapter_for_filter_queries(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         body = urllib.request.urlopen(f"{base}/api/data?pass_type=ikon&region=west&country=US&search=snow", timeout=3)
         payload = json.loads(body.read().decode("utf-8"))
         assert captured["apply_server_filters"] is True
@@ -358,13 +312,9 @@ def test_server_local_mode_uses_request_adapter_for_filter_queries(monkeypatch):
         assert payload["available_filters"]["pass_type"]["ikon"] == 1
         assert payload["applied_filters"]["pass_type"] == ["ikon"]
         assert payload["applied_filters"]["search"] == "snow"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_health_endpoint(monkeypatch):
+def test_server_health_endpoint(monkeypatch, http_server):
     monkeypatch.setattr("src.web.weather_page_server.load_request_payload", lambda **kwargs: {"reports": []})
     handler = make_handler(
         cache_file=".cache/x.json",
@@ -372,15 +322,10 @@ def test_server_health_endpoint(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         health = json.loads(urllib.request.urlopen(f"{base}/api/health", timeout=3).read().decode("utf-8"))
         assert health["ok"] is True
         assert health["mode"] == "local"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
 def test_server_requires_data_source_for_api_mode():
@@ -395,7 +340,7 @@ def test_server_requires_data_source_for_api_mode():
         )
 
 
-def test_server_hourly_api_and_hourly_page_route(monkeypatch):
+def test_server_hourly_api_and_hourly_page_route(monkeypatch, http_server):
     monkeypatch.setattr(
         "src.web.weather_page_server.load_request_payload",
         lambda **kwargs: {
@@ -464,8 +409,7 @@ def test_server_hourly_api_and_hourly_page_route(monkeypatch):
         forecast_cache_hours=3,
         max_workers=2,
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         hourly = json.loads(
             urllib.request.urlopen(f"{base}/api/resort-hourly?resort_id=snowbird-ut&hours=2", timeout=3)
             .read()
@@ -498,13 +442,9 @@ def test_server_hourly_api_and_hourly_page_route(monkeypatch):
         assert "Resort Forecast" in prefixed_page
         assert "Resort Forecast: snowbird-ut" not in prefixed_page
         assert _hourly_context_from_html(prefixed_page)["resortId"] == "snowbird-ut"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
 
 
-def test_server_file_mode_hourly_api_reads_static_hourly_json(tmp_path):
+def test_server_file_mode_hourly_api_reads_static_hourly_json(tmp_path, http_server):
     data_json = tmp_path / "data.json"
     data_json.write_text(json.dumps({"reports": []}), encoding="utf-8")
     hourly_dir = tmp_path / "resort" / "snowbird-ut"
@@ -537,8 +477,7 @@ def test_server_file_mode_hourly_api_reads_static_hourly_json(tmp_path):
         data_mode="file",
         data_source=str(data_json),
     )
-    server, thread, base = _serve_once(handler)
-    try:
+    with http_server(handler) as base:
         hourly = json.loads(
             urllib.request.urlopen(f"{base}/api/resort-hourly?resort_id=snowbird-ut&hours=1", timeout=3)
             .read()
@@ -547,7 +486,3 @@ def test_server_file_mode_hourly_api_reads_static_hourly_json(tmp_path):
         assert hourly["resort_id"] == "snowbird-ut"
         assert hourly["hours"] == 1
         assert hourly["hourly"]["time"] == ["2026-03-04T00:00"]
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)

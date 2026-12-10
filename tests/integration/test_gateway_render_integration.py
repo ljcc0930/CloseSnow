@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import json
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 from src.web.data_sources.gateway import load_payload
@@ -21,7 +20,7 @@ def test_file_gateway_to_renderer_integration(tmp_path, valid_payload):
 
 
 @pytest.mark.integration
-def test_api_gateway_to_renderer_integration(valid_payload):
+def test_api_gateway_to_renderer_integration(valid_payload, http_server):
     body = json.dumps(valid_payload).encode("utf-8")
 
     class Handler(BaseHTTPRequestHandler):
@@ -35,16 +34,8 @@ def test_api_gateway_to_renderer_integration(valid_payload):
         def log_message(self, format, *args):  # noqa: A003, ANN001
             return
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    host, port = server.server_address
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        payload = load_payload(mode="api", source=f"http://{host}:{port}/api/data", timeout=3)
+    with http_server(Handler) as base:
+        payload = load_payload(mode="api", source=f"{base}/api/data", timeout=3)
         html = render_payload_html(payload)
         assert payload["schema_version"] == valid_payload["schema_version"]
         assert "window.CLOSESNOW_PAGE_BOOTSTRAP" in html
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=3)
