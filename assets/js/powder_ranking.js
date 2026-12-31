@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const rank = (reports, date) => reports.flatMap(report => {
-    const day = report.daily.find(d => d.date === date);
+    const day = report.daily.slice(0, 7).find(d => d.date === date);
     if (!day) return [];
     const { snowfall_cm: snow, rain_mm: rain, temperature_max_c: high } = day;
     const wind = report.max_wind_kmh_by_date?.[date];
@@ -10,10 +10,18 @@
     return [{ report, snow, high, rain, wind, score }];
   }).sort((a, b) => b.score - a.score || b.snow - a.snow);
 
-  const update = (reports, modes) => {
+  const rankingDates = (reports, today) => {
+    const available = new Set(reports.flatMap(r => r.daily.slice(0, 7).map(day => day.date)));
+    const first = Date.parse(today + "T00:00:00Z");
+    return Array.from({ length: 7 }, (_, i) => new Date(first + i * 86400000).toISOString().slice(0, 10))
+      .filter(date => available.has(date));
+  };
+  const update = (reports, modes, previewDate) => {
     const panel = document.getElementById("powder-ranking");
     if (!panel) return;
-    const dates = [...new Set(reports.flatMap(r => r.daily.slice(0, 7).map(day => day.date)).filter(Boolean))].sort();
+    const now = new Date();
+    const today = previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+    const dates = rankingDates(reports, today);
     panel.hidden = !dates.length;
     const select = panel.querySelector("select");
     const previous = select.value;
@@ -26,7 +34,7 @@
       if (!panel.open) return;
       const result = rank(reports, select.value);
       const rows = result.map(({ report, score, snow, high, rain, wind }) =>
-        `<tr><th scope="row"><a href="resort/${encodeURIComponent(report.resort_id)}/">${escapeHtml(report.display_name || report.query)}</a></th>
+        `<tr><th scope="row"><a href="${escapeHtml(window.CloseSnowWeatherReportModel.resortHref(report))}">${escapeHtml(report.display_name || report.query)}</a></th>
         <td>${score.toFixed(1)}</td><td>${amount(snow, "snow")}</td><td>${amount(high, "temp")}</td>
         <td>${amount(rain, "rain")}</td><td>${wind.toFixed(1)}</td></tr>`);
       panel.querySelector("div").innerHTML = result.length ? `<table class="weather-table"><thead><tr>
@@ -42,6 +50,6 @@
     if (!event.target.closest(".unit-toggle")) return;
     queueMicrotask(() => document.getElementById("powder-ranking")?.ontoggle?.());
   });
-  if (typeof module === "object") module.exports = { rank };
+  if (typeof module === "object") module.exports = { rank, rankingDates };
   if (typeof window !== "undefined") window.CloseSnowPowder = { update };
 }());

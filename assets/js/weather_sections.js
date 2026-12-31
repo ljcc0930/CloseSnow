@@ -89,9 +89,9 @@
 
     const _resortLinkHtml = (report) => {
       const text = _escapeHtml(_displayName(report));
-      const resortId = String(report.resort_id || "").trim();
-      return resortId
-        ? `<a class='resort-link' href='resort/${encodeURIComponent(resortId)}'>${text}</a>`
+      const href = reportModel.resortHref(report);
+      return href
+        ? `<a class='resort-link' href='${_escapeHtml(href)}'>${text}</a>`
         : text;
     };
 

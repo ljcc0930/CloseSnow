@@ -130,3 +130,9 @@ test("payload and filter metadata tolerate invalid rows and normalize pass label
   assert.deepEqual(model.payloadReports({ reports: [null, false, [], ...reports] }), reports);
   assert.deepEqual(model.deriveAvailableFilters(reports).pass_type, { ikon: 2, epic: 1 });
 });
+
+test("resort links use the dynamic route without a trailing slash", () => {
+  assert.equal(model.resortHref({ resort_id: "snowbird-ut" }), "resort/snowbird-ut");
+  assert.equal(model.resortHref({ resort_id: "a b" }), "resort/a%20b");
+  assert.equal(model.resortHref({}), "");
+});

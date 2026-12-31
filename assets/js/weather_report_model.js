@@ -12,6 +12,10 @@
     const number = Number(value);
     return Number.isFinite(number) ? number : null;
   };
+  const resortHref = report => {
+    const id = String(report?.resort_id || "").trim();
+    return id ? "resort/" + encodeURIComponent(id) : "";
+  };
   const displayName = (report) => String(report?.display_name || report?.query || "").trim();
   const dailyAt = (report, index) => {
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
@@ -204,5 +208,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { dailyAt, resortHref, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));

@@ -560,7 +560,7 @@ const renderPage = () => {
       ? "No favorite resorts match the current filters."
       : "No resorts match the current filters.");
   const tabStripScrollLeft = pageContentRoot.querySelector(".forecast-tabs")?.scrollLeft || 0;
-  window.CloseSnowPowder.update(visibleReports, appState.unitModes);
+  window.CloseSnowPowder.update(visibleReports, appState.unitModes, appState.previewDate);
   updateLayoutMode();
   pageContentRoot.innerHTML = sectionRenderer.render(visibleReports, emptyMessage);
   const tabStrip = pageContentRoot.querySelector(".forecast-tabs");
