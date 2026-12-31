@@ -42,7 +42,8 @@
     const samples = daily.slice(0, 7).map(day => day?.[key]).filter(Number.isFinite);
     if (!samples.length) return "—";
     const total = samples.reduce((sum, value) => sum + value, 0);
-    return `${total.toFixed(1)} ${unit}`;
+    const coverage = samples.length === 7 ? "" : ` (${samples.length}/7 days)`;
+    return `${total.toFixed(1)} ${unit}${coverage}`;
   };
 
   window.CloseSnowResortHourlyMetrics = {

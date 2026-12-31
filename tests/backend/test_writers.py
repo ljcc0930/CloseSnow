@@ -53,6 +53,8 @@ def test_write_temp_csv(tmp_path):
     assert rows[0]["day_1_max_c"] == "-1"
     assert rows[0]["day_2_min_c"] == "-3"
     assert rows[0]["day_2_above_0"] == "1"
+    assert rows[0]["day_1_above_0"] == "0"
+    assert rows[0]["day_3_above_0"] == ""
 
 
 def test_write_unified_json(tmp_path):

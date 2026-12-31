@@ -380,6 +380,7 @@ test("resort snapshot preserves unknown, dry and partial weeks", () => {
   const { weekAmount } = metricContext.window.CloseSnowResortHourlyMetrics;
   const format = values => weekAmount(values.map(rain_mm => ({ rain_mm })), "rain_mm", "mm");
   assert.equal(format([null, null]), "—");
-  assert.equal(format([0, null]), "0.0 mm");
-  assert.equal(format([1, null, 0.5, 0, 0, 0, 0, 99]), "1.5 mm");
+  assert.equal(format([0, null]), "0.0 mm (1/7 days)");
+  assert.equal(format([1, null, 0.5, 0, 0, 0, 0, 99]), "1.5 mm (6/7 days)");
+  assert.equal(format(Array(7).fill(0)), "0.0 mm");
 });

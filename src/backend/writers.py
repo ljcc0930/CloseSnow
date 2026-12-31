@@ -71,7 +71,7 @@ def write_temp_csv(path: str, reports: List[Dict[str, Any]]) -> None:
                 day = daily[idx] if idx < len(daily) else {}
                 row[f"day_{idx + 1}_max_c"] = day.get("temperature_max_c", "")
                 row[f"day_{idx + 1}_min_c"] = day.get("temperature_min_c", "")
-                row[f"day_{idx + 1}_above_0"] = day.get("above_0", 0)
+                row[f"day_{idx + 1}_above_0"] = day.get("above_0")
             writer.writerow(row)
 
 

@@ -221,3 +221,13 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
 });
+
+test("partial precipitation totals include coverage in cards and both tables", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const { renderer } = create({ layoutMode, forecastTab: "snowfall", precipView: "table" });
+    const html = renderer.render(reports);
+    assert.equal(html.split("(1/7 days)").length - 1, 2);
+    const full = renderer.render([{ ...reports[0], daily: Array(7).fill(reports[0].daily[0]) }]);
+    assert.doesNotMatch(full, /week-coverage/);
+  }
+});
