@@ -80,13 +80,13 @@
       const days = dates.map(({ date }) => {
         const day = byDate.get(date);
         const source = day?.[options.blockField];
-        if (Array.isArray(source)) hasBlockData = true;
         const rawTotal = day && asNumber(options.daily(day));
         const total = rawTotal != null && rawTotal >= 0 ? rawTotal : null;
         if (total !== null) maximumDaily = Math.max(maximumDaily, total);
         const amounts = [0, 1, 2].map(index => {
-          const value = source?.[index];
+          const value = Array.isArray(source) ? source[index] : null;
           if (!Number.isFinite(value) || value < 0) return null;
+          hasBlockData = true;
           maximum = Math.max(maximum, value);
           return value;
         });

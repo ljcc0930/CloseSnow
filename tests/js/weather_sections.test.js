@@ -251,3 +251,31 @@ test("desktop precipitation headers work for both populated and empty charts", (
     assert.match(renderer.render([], "No resorts"), /colspan="23">No resorts/);
   }
 });
+
+test("desktop precipitation uses daily bars when no interval contains a reading", () => {
+  const { renderer } = create({ forecastTab: "snowfall", precipView: "chart" });
+  const daily = [
+    { date: "2026-09-12", snowfall_cm: 16, snowfall_8h_cm: [null, null, null] },
+    { date: "2026-09-13", snowfall_cm: 0, snowfall_8h_cm: [] },
+  ];
+  const html = renderer.render([{ ...reports[0], daily }]);
+  assert.match(html, /Daily total \(cm\)/);
+  assert.match(html, /class="precip-daily-mark" style="--fraction:1"><span>16<\/span>/);
+  assert.match(html, /class="precip-daily-mark" style="--fraction:0"><span>0<\/span>/);
+  assert.doesNotMatch(html, /Mean per 8h/);
+});
+
+test("mixed desktop charts label daily totals separately from measured intervals", () => {
+  const { renderer } = create({ forecastTab: "rainfall", precipView: "chart", unitModes: { rain: "imperial" } });
+  const daily = [
+    { date: "2026-09-12", rain_mm: 25.4, rain_8h_mm: [null, null, null] },
+    { date: "2026-09-13", rain_mm: 0, rain_8h_mm: [null, 0, null] },
+    { date: "2026-09-14", rain_mm: null, rain_8h_mm: [null, null, null] },
+  ];
+  const html = renderer.render([{ ...reports[0], daily }]);
+  assert.match(html, /Mean per 8h/);
+  assert.equal((html.match(/class="precip-total-fallback"/g) || []).length, 1);
+  assert.match(html, /<span>Day<\/span><strong>1<\/strong><span>in<\/span>/);
+  assert.match(html, /<rect class="precip-band band-1"/);
+  assert.doesNotMatch(html, /precip-daily-mark/);
+});

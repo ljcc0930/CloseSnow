@@ -385,6 +385,10 @@
             const label = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
             const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
             plot = `<span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(label)}</span></span>`;
+          } else if (day.total !== null && day.amounts.every(value => value === null)) {
+            // A daily total cannot share the eight-hour bar scale.
+            const value = formatters.formatMeasure(day.total, kind, mode, { compact: true });
+            plot = `<span class="precip-total-fallback"><span>Day</span><strong>${_escapeHtml(value)}</strong><span>${unit}</span></span>`;
           } else {
             plot = _precipDayPlot(day, y, curves[index]);
           }
