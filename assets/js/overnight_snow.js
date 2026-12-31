@@ -8,13 +8,14 @@
     }));
     return { dates, rows };
   };
-  const bind = (panel, reports, mode) => {
+  const bind = (panel, reports, modes) => {
     if (!panel) return;
-    const unit = mode === "imperial" ? "in" : "cm";
     const { escapeHtml, formatMeasure } = window.CloseSnowWeatherPageFormatters;
     panel.hidden = !reports.some(r => Object.keys(r.overnight_snowfall_cm || {}).length);
     panel.ontoggle = () => {
       if (!panel.open) return;
+      const mode = modes.snow;
+      const unit = mode === "imperial" ? "in" : "cm";
       const { dates, rows } = compare(reports);
       const header = dates.map(date => `<th scope="col">${escapeHtml(date.slice(5))}</th>`).join("");
       const table = rows.map(({ report, values }) => {
@@ -25,6 +26,11 @@
     };
     panel.ontoggle();
   };
+  // Legacy table switches can change units without a full page render.
+  if (typeof document !== "undefined") document.addEventListener("click", event => {
+    if (!event.target.closest(".unit-toggle")) return;
+    queueMicrotask(() => document.getElementById("overnight-panel")?.ontoggle?.());
+  });
   if (typeof module === "object") module.exports = { compare };
   if (typeof window !== "undefined") window.CloseSnowOvernight = { bind };
 }());

@@ -483,7 +483,6 @@ const applyUnitModes = () => {
   Object.entries(appState.unitModes).forEach(([kind, mode]) => {
     renderUnitValues(kind, mode);
   });
-  window.CloseSnowOvernight.bind(document.getElementById("overnight-panel"), _filteredReports(), appState.unitModes.snow);
   renderCompactSummaryValues();
   renderSunTimeValues();
   syncToggleButtons();
@@ -553,6 +552,7 @@ const renderPage = () => {
   if (!pageContentRoot || !appState.payload) return;
   pageRenderRevision += 1;
   const visibleReports = _filteredReports();
+  window.CloseSnowOvernight.bind(document.getElementById("overnight-panel"), visibleReports, appState.unitModes);
   const keyword = _normalizeSearch(appState.filterState.search);
   const searchAllActive = Boolean(keyword) && appState.filterState.searchAll;
   const emptyMessage = !searchAllActive && appState.filterState.favoritesOnly && appState.favoriteResortIds.size === 0
