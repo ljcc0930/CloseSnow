@@ -529,6 +529,7 @@ const setSunTimeToggleMode = (mode) => {
 };
 
 const renderReportDate = () => {
+  refreshForecastAge();
   if (!reportDateEl) return;
   const raw = appState.payload && appState.payload.generated_at_utc
     ? appState.payload.generated_at_utc
@@ -545,6 +546,14 @@ const renderReportDate = () => {
     hour12: false,
     timeZoneName: "short",
   })}`;
+};
+
+const refreshForecastAge = () => {
+  const notice = document.getElementById("forecast-delay");
+  if (!notice || !appState.payload || appState.previewDate) return;
+  const message = weatherPageFormatters.forecastAgeNotice(appState.payload.generated_at_utc);
+  if (notice.textContent !== message) notice.textContent = message;
+  notice.hidden = !message;
 };
 
 let pageRenderRevision = 0;
@@ -996,4 +1005,6 @@ const initialize = async () => {
 };
 
 bindControls();
+window.setInterval(refreshForecastAge, 60000);
+document.addEventListener("visibilitychange", refreshForecastAge);
 void initialize();

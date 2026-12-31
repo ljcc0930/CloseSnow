@@ -22,6 +22,15 @@
   color: var(--ink-500);
 }
 
+#forecast-delay {
+  background: var(--warning-surface);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+  font-weight: 650;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
 .report-powered a {
   color: var(--ink-700);
   text-decoration: none;
