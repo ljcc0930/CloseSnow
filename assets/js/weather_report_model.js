@@ -85,7 +85,9 @@
     const dates = timelineOffsets.map(offset => {
       return timelineDay(today, offset);
     });
+    let maximum = 0;
     let maximumDaily = 0;
+    let hasBlockData = false;
     const rows = reports.map((report) => {
       const byDate = daysByDate(report);
       const days = dates.map(({ date }) => {
@@ -95,8 +97,10 @@
         const total = rawTotal != null && rawTotal >= 0 ? rawTotal : null;
         if (total !== null) maximumDaily = Math.max(maximumDaily, total);
         const amounts = [0, 1, 2].map(index => {
-          const value = source?.[index];
+          const value = Array.isArray(source) ? source[index] : null;
           if (!Number.isFinite(value) || value < 0) return null;
+          hasBlockData = true;
+          maximum = Math.max(maximum, value);
           return value;
         });
         const mean = amounts.includes(null) ? null : (amounts[0] + amounts[1] + amounts[2]) / 3;
@@ -104,7 +108,7 @@
       });
       return { report, days };
     });
-    return { dates, rows, maximumDaily };
+    return { dates, rows, maximum, maximumDaily, hasBlockData };
   };
   const temperatureTimeline = (reports, today = new Date()) => {
     const dates = timelineOffsets.map(offset => timelineDay(today, offset));

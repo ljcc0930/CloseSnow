@@ -95,6 +95,36 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
   assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
+test("the daily mean curve levels off at the peak and stops at an incomplete day", () => {
+  const { renderer } = create();
+  const daily = [0, 16, 0, null, 8].map((value, i) => ({
+    date: `2026-09-${12 + i}`,
+    snowfall_8h_cm: [value, value, value],
+  }));
+  const html = renderer.render([{ ...reports[0], daily }]);
+  const paths = Array.from(html.matchAll(/class="precip-mean-line" d="([^"]+)"/g), match => match[1]);
+  assert.equal(paths.length, 3);
+  // At the peak both control points touching the sample have its y coordinate.
+  assert.match(paths[1], /10 4 30 4M30 4 C50 4 /);
+  assert.equal((html.match(/class="precip-mean-dot"/g) || []).length, 4);
+});
+
+test("desktop charts center each day's three bars and leave a wider gap between dates", () => {
+  const { renderer } = create();
+  const html = renderer.render([{ ...reports[0], daily: [
+    { date: "2026-09-12", snowfall_cm: 6, snowfall_8h_cm: [1, 2, 3] },
+  ] }]);
+  const [, cellWidth, bars] = html.match(/<svg class="precip-bars" viewBox="0 0 (\d+) 72"[^>]*>(<rect[^<]+<rect[^<]+<rect[^<]+)<\/svg>/);
+  const [first, middle, last] = Array.from(bars.matchAll(/ x="([\d.]+)"[^>]* width="([\d.]+)"/g), match => ({
+    x: Number(match[1]), width: Number(match[2]),
+  }));
+  const innerGap = middle.x - first.x - first.width;
+  const rightMargin = Number(cellWidth) - last.x - last.width;
+  assert.equal(first.x, rightMargin);
+  assert.equal(last.x - middle.x - middle.width, innerGap);
+  assert.ok(innerGap > 0 && innerGap < first.width && innerGap < rightMargin);
+});
+
 test("mobile precipitation charts share one horizontal scroller across independently rendered resorts", () => {
   const pair = [...reports, { ...reports[0], resort_id: "second", query: "Second Mountain" }];
   for (const forecastTab of ["snowfall", "rainfall"]) {
@@ -107,16 +137,6 @@ test("mobile precipitation charts share one horizontal scroller across independe
       assert.equal((group.match(/class="precip-resort-heading"/g) || []).length, 1);
       assert.equal((group.match(/class="precip-day"/g) || []).length, 22);
     }
-  }
-});
-
-test("desktop precipitation tabs keep the weekly and daily tables", () => {
-  for (const forecastTab of ["snowfall", "rainfall"]) {
-    const { renderer } = create({ forecastTab, layoutMode: "desktop" });
-    const html = renderer.render(reports);
-    assert.match(html, /data-sticky-leading-cols="4"/);
-    assert.match(html, /class='week-group'>Weekly/);
-    assert.doesNotMatch(html, /class="precip-chart|class="precip-view-toggle"/);
   }
 });
 
@@ -220,4 +240,42 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.match(mixed, /&lt;0.01/);
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
+});
+
+test("desktop precipitation headers work for both populated and empty charts", () => {
+  for (const forecastTab of ["snowfall", "rainfall"]) {
+    const { renderer } = create({ forecastTab, precipView: "chart" });
+    const chart = renderer.render(reports).split("precip-chart-desktop")[1];
+    assert.match(chart, /scope="row" class="query-col"[\s\S]*resort\/test/);
+    assert.match(chart, /favorite-all-btn/);
+    assert.match(renderer.render([], "No resorts"), /colspan="23">No resorts/);
+  }
+});
+
+test("desktop precipitation uses daily bars when no interval contains a reading", () => {
+  const { renderer } = create({ forecastTab: "snowfall", precipView: "chart" });
+  const daily = [
+    { date: "2026-09-12", snowfall_cm: 16, snowfall_8h_cm: [null, null, null] },
+    { date: "2026-09-13", snowfall_cm: 0, snowfall_8h_cm: [] },
+  ];
+  const html = renderer.render([{ ...reports[0], daily }]);
+  assert.match(html, /Daily total \(cm\)/);
+  assert.match(html, /class="precip-daily-mark" style="--fraction:1"><span>16<\/span>/);
+  assert.match(html, /class="precip-daily-mark" style="--fraction:0"><span>0<\/span>/);
+  assert.doesNotMatch(html, /Mean per 8h/);
+});
+
+test("mixed desktop charts label daily totals separately from measured intervals", () => {
+  const { renderer } = create({ forecastTab: "rainfall", precipView: "chart", unitModes: { rain: "imperial" } });
+  const daily = [
+    { date: "2026-09-12", rain_mm: 25.4, rain_8h_mm: [null, null, null] },
+    { date: "2026-09-13", rain_mm: 0, rain_8h_mm: [null, 0, null] },
+    { date: "2026-09-14", rain_mm: null, rain_8h_mm: [null, null, null] },
+  ];
+  const html = renderer.render([{ ...reports[0], daily }]);
+  assert.match(html, /Mean per 8h/);
+  assert.equal((html.match(/class="precip-total-fallback"/g) || []).length, 1);
+  assert.match(html, /<span>Day<\/span><strong>1<\/strong><span>in<\/span>/);
+  assert.match(html, /<rect class="precip-band band-1"/);
+  assert.doesNotMatch(html, /precip-daily-mark/);
 });
