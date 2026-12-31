@@ -38,7 +38,7 @@
         const cells = days.map(day => value(day.snowfall_cm, "snow") + value(day.rain_mm, "rain")
           + value(day.temperature_max_c, "temp")).join("");
         const label = escapeHtml(report.display_name || report.query);
-        return `<tr><th scope="row"><a href="resort/${encodeURIComponent(report.resort_id)}/">${label}</a></th>${value(total, "snow")}${cells}</tr>`;
+        return `<tr><th scope="row"><a href="${escapeHtml(window.CloseSnowWeatherReportModel.resortHref(report))}">${label}</a></th>${value(total, "snow")}${cells}</tr>`;
       });
       panel.querySelector("div").innerHTML = `<table><thead><tr><th rowspan="2">Resort</th><th rowspan="2">Total snow</th>
         ${heading.map(h => `<th colspan="3">${h}</th>`).join("")}</tr>
