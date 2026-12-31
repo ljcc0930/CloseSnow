@@ -142,15 +142,16 @@
     };
 
     const _renderForecastOverview = (reports) => {
-      const snowSorted = [...reports].sort((a, b) => (_weeklySnowfall(b) || 0) - (_weeklySnowfall(a) || 0));
-      const hasSnow = snowSorted.some((report) => (_weeklySnowfall(report) || 0) > 0);
-      const candidates = (hasSnow
-        ? snowSorted
-        : [...reports].sort((a, b) => (Number(b?.week1_total_rain_mm) || 0) - (Number(a?.week1_total_rain_mm) || 0)))
+      const weeklyRain = report => _asFiniteNumber(report?.week1_total_rain_mm);
+      const useSnow = reports.some(report => _weeklySnowfall(report) > 0)
+        || !reports.some(report => weeklyRain(report) !== null);
+      const total = useSnow ? _weeklySnowfall : weeklyRain;
+      const candidates = reports.filter(report => total(report) !== null)
+        .sort((a, b) => total(b) - total(a))
         .slice(0, 3);
-      const outlookKind = hasSnow ? "snow" : "rain";
-      const outlookLabel = hasSnow ? "7-day snow" : "7-day rain";
-      const outlookUnit = hasSnow ? "cm" : "mm";
+      const outlookKind = useSnow ? "snow" : "rain";
+      const outlookLabel = useSnow ? "7-day snow" : "7-day rain";
+      const outlookUnit = useSnow ? "cm" : "mm";
       const cards = candidates.map((report, index) => {
         const today = _dailyAt(report, 0);
         const code = today.weather_code;
@@ -164,20 +165,20 @@
             <h3>${_resortLinkHtml(report)}</h3>
             <p>${_escapeHtml(_overviewLocation(report))}</p>
             <div class="snow-pick-metrics">
-              <span><small>${outlookLabel}${_coverage(report, outlookKind)}</small><strong>${_overviewValue(outlookKind, hasSnow ? _weeklySnowfall(report) : report?.week1_total_rain_mm)}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
+              <span><small>${outlookLabel}${_coverage(report, outlookKind)}</small><strong>${_overviewValue(outlookKind, total(report))}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
               <span><small>Today high</small><strong>${_overviewValue("temp", today.temperature_max_c)}<em data-compact-unit-label="temp">°C</em></strong></span>
             </div>
           </article>`;
       }).join("");
       const empty = `
         <div class="overview-empty">
-          <strong>No resorts found</strong>
-          <span>Try another search or adjust your filters.</span>
+          <strong>${reports.length ? "No weekly totals available" : "No resorts found"}</strong>
+          <span>${reports.length ? "Check the daily forecasts below." : "Try another search or adjust your filters."}</span>
         </div>`;
       return `
         <section class="forecast-overview" aria-labelledby="forecast-overview-title">
           <div class="overview-heading">
-            <h2 id="forecast-overview-title">${hasSnow ? "Most snow this week" : "Precipitation this week"}</h2>
+            <h2 id="forecast-overview-title">${useSnow && candidates.length ? "Most snow this week" : "Precipitation this week"}</h2>
           </div>
           <div class="snow-pick-grid">${cards || empty}</div>
         </section>`;
