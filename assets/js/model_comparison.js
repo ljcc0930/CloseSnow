@@ -9,9 +9,13 @@
   };
   const compare = daily => {
     if (!Array.isArray(daily?.time) || !daily.time.length) throw Error("No model forecasts available.");
-    return daily.time.map((date, index) => {
+    const rows = daily.time.map((date, index) => {
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+        || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
+        || (index > 0 && daily.time[index - 1] >= date)) throw Error("Invalid forecast date");
       const read = key => {
-        const value = daily[key]?.[index];
+        if (!Array.isArray(daily[key])) return null;
+        const value = daily[key][index];
         return Number.isFinite(value) && value >= 0 ? value : null;
       };
       const ecmwf = read("snowfall_sum_ecmwf_ifs025");
@@ -19,6 +23,21 @@
       const spread = ecmwf === null || gfs === null ? null : Math.abs(ecmwf - gfs);
       return [date, ecmwf, gfs, spread];
     });
+    if (!rows.some(([, a, b]) => a !== null || b !== null)) throw Error("No snowfall readings");
+    return rows;
+  };
+  const availability = rows => {
+    const missing = ["ECMWF IFS", "GFS"].filter((_, i) => rows.every(row => row[i + 1] === null));
+    if (missing.length) return `${missing[0]} unavailable. Only one model returned data.`;
+    if (rows.length < 7 || rows.some(row => row[3] === null)) return "Partial comparison. Some daily readings are missing.";
+    return "Gap is the absolute difference between models.";
+  };
+  const loadModels = async (payload, request = fetch) => {
+    const response = await request(query(payload), { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw Error("Model service unavailable.");
+    const result = await response.json();
+    if (result.error) throw Error("Forecast request rejected.");
+    return compare(result.daily);
   };
   const connect = payload => {
     const panel = document.getElementById("model-comparison");
@@ -34,29 +53,27 @@
       message.textContent = "Comparing model forecasts…";
       tbody.replaceChildren();
       try {
-        let daily;
+        let rows;
         if (synthetic) {
           const days = window.CLOSESNOW_HOURLY_CONTEXT.dailySummary.daily.slice(0, 7);
-          daily = { time: days.map(d => d.date), snowfall_sum_ecmwf_ifs025: days.map(d => d.snowfall_cm),
-            snowfall_sum_gfs_global: days.map(d => d.snowfall_cm == null ? null : d.snowfall_cm * 0.8) };
+          rows = compare({ time: days.map(d => d.date), snowfall_sum_ecmwf_ifs025: days.map(d => d.snowfall_cm),
+            snowfall_sum_gfs_global: days.map(d => d.snowfall_cm == null ? null : d.snowfall_cm * 0.8) });
         } else {
-          const response = await fetch(query(payload), { signal: AbortSignal.timeout(15000) });
-          if (!response.ok) throw Error("Model service unavailable.");
-          daily = (await response.json()).daily;
+          rows = await loadModels(payload);
         }
-        for (const values of compare(daily)) {
+        for (const values of rows) {
           const row = tbody.insertRow();
           values.forEach((v, i) => { row.insertCell().textContent = i === 0 ? v : v === null ? "—" : v.toFixed(1); });
         }
         message.textContent = (synthetic ? "Synthetic comparison" : "Live daily estimates from Open-Meteo")
-          + " · Snowfall in cm. Gap is the absolute difference between models.";
+          + " · Snowfall in cm. " + availability(rows);
       } catch {
-        message.textContent = "Forecasts unavailable. Check your connection and retry.";
+        message.textContent = "No usable model forecasts. Try again later.";
       } finally {
         button.disabled = false;
       }
     };
   };
-  if (typeof module === "object") module.exports = { query, compare };
+  if (typeof module === "object") module.exports = { query, compare, availability, loadModels };
   if (typeof window !== "undefined") window.CloseSnowModels = { connect };
 }());

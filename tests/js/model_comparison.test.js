@@ -11,7 +11,32 @@ test("models share the same input point, time zone and horizon", () => {
 });
 
 test("model spread distinguishes zero, disagreement and unavailable values", () => {
-  assert.deepEqual(compare({ time: ["a", "b", "c"], snowfall_sum_ecmwf_ifs025: [0, 2, null],
-    snowfall_sum_gfs_global: [0, 5] }), [["a", 0, 0, 0], ["b", 2, 5, 3], ["c", null, null, null]]);
+  assert.deepEqual(compare({ time: ["2027-01-01", "2027-01-02", "2027-01-03"], snowfall_sum_ecmwf_ifs025: [0, 2, null],
+    snowfall_sum_gfs_global: [0, 5] }), [["2027-01-01", 0, 0, 0], ["2027-01-02", 2, 5, 3], ["2027-01-03", null, null, null]]);
   assert.throws(() => compare({}));
 });
+
+test("provider payloads distinguish outages, partial forecasts and measured zero", async () => {
+  const { loadModels, availability } = require("../../assets/js/model_comparison.js");
+  const point = {input_latitude:40.58, input_longitude:-111.66};
+  const request = daily => async () => ({ ok:true, json:async () => ({daily}) });
+  const time = ["2027-01-01"];
+  for (const daily of [{time}, {time, snowfall_sum:[5]}, {time, snowfall_sum_gfs_global:[null]},
+    {time, snowfall_sum_ecmwf_ifs025:[-1]}, {time:["2027-02-31"], snowfall_sum_gfs_global:[1]}]) {
+    await assert.rejects(loadModels(point, request(daily)));
+  }
+  const partial = await loadModels(point, request({time, snowfall_sum_gfs_global:[0]}));
+  assert.deepEqual(partial, [[time[0], null, 0, null]]);
+  assert.match(availability(partial), /ECMWF IFS unavailable/);
+  assert.match(availability(compare({time, snowfall_sum_ecmwf_ifs025:[4]})), /GFS unavailable/);
+  await assert.rejects(loadModels(point, async () => ({ok:false})));
+});
+
+if (process.env.CLOSESNOW_LIVE_TESTS === "1") {
+  test("Open-Meteo returns a usable seven-day ECMWF and GFS comparison", async () => {
+    const { loadModels } = require("../../assets/js/model_comparison.js");
+    const rows = await loadModels({input_latitude:40.5807318, input_longitude:-111.6573737});
+    assert.equal(rows.length, 7);
+    assert(rows.some(row => Number.isFinite(row[3])));
+  });
+}
