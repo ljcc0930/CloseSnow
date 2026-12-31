@@ -355,6 +355,7 @@
 .snow-pick-metrics > span {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 5px;
 }
 
@@ -386,13 +387,24 @@
   font-size: 21px;
 }
 
+/* Anchor the last digit and the start of the suffix independently in both
+   layouts. Weekly rain totals can need an extra digit compared with snow. */
+.snow-pick-metrics .overview-value { text-align: end; }
+.snow-pick-metrics [data-compact-unit-kind="snow"] { min-inline-size: 4.6ch; }
+.snow-pick-metrics [data-compact-unit-kind="rain"] { min-inline-size: 5.6ch; }
+
 .snow-pick-metrics em {
+  inline-size: 1.55em;
+  text-align: start;
   font-size: 12px;
   font-weight: 400;
   font-style: normal;
   letter-spacing: 0;
   color: var(--ink-500);
 }
+
+.snow-pick-metrics em[data-compact-unit-label="rain"] { inline-size: 2em; }
+.snow-pick-metrics em[data-compact-unit-label="temp"] { inline-size: 1.3em; }
 
 .overview-empty {
   grid-column: 1 / -1;
@@ -611,6 +623,12 @@
 
 }
 
+@media (min-width: 701px) and (max-width: 860px) {
+  .snow-pick-metrics { gap: 8px; }
+  .snow-pick-metrics strong { font-size: 20px; }
+  .snow-pick-metrics > span:last-child strong { font-size: 16px; }
+}
+
 @media (max-width: 700px) {
   .forecast-heading {
     align-items: flex-start;
@@ -743,18 +761,7 @@
   .snow-pick-metrics small { white-space: nowrap; }
   .snow-pick-metrics strong { font-size: 17px; letter-spacing: -0.4px; }
   .snow-pick-metrics > span:last-child strong { font-size: 14px; }
-  /* Anchor the last digit and the start of the unit independently. Leave
-     space for a three-digit weekly total without rewrapping the resort. */
-  .snow-pick-metrics .overview-value { text-align: end; }
-  .snow-pick-metrics [data-compact-unit-kind="snow"] { min-inline-size: 4.6ch; }
-  .snow-pick-metrics [data-compact-unit-kind="rain"] { min-inline-size: 5.6ch; }
-  .snow-pick-metrics em {
-    font-size: 10px;
-    text-align: start;
-    inline-size: 1.55em;
-  }
-  .snow-pick-metrics em[data-compact-unit-label="rain"] { inline-size: 2em; }
-  .snow-pick-metrics em[data-compact-unit-label="temp"] { inline-size: 1.3em; }
+  .snow-pick-metrics em { font-size: 10px; }
 
   .forecast-tabs {
     margin: 0 -4px;
