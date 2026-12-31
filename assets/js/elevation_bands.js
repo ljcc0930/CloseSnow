@@ -1,30 +1,53 @@
 (function () {
   "use strict";
+  const meters = feet => Math.round(feet * 0.3048);
+  const requestedMeters = heights => {
+    const values = heights.map(meters);
+    if (values.length !== 3 || !values.every(Number.isFinite)
+      || values[0] >= values[1] || values[1] >= values[2]) {
+      throw Error("Choose a wider elevation range so all three heights differ in whole meters.");
+    }
+    return values;
+  };
   const bands = (base, summit) => {
     if (![base, summit].every(Number.isFinite) || base < 0 || summit > 30000 || summit <= base) {
       throw Error("Enter a summit above the base.");
     }
-    return [base, Math.round((base + summit) / 2), summit];
+    const heights = [base, Math.round((base + summit) / 2), summit];
+    requestedMeters(heights);
+    return heights;
   };
   const query = (point, heights) => {
     if (![point.input_latitude, point.input_longitude].every(Number.isFinite)) throw Error("Missing location");
     return "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
       latitude: heights.map(() => point.input_latitude).join(","),
       longitude: heights.map(() => point.input_longitude).join(","),
-      elevation: heights.map(ft => Math.round(ft * 0.3048)).join(","),
+      elevation: requestedMeters(heights).join(","),
       models: "ecmwf_ifs025", timezone: "auto", forecast_days: 5,
       daily: "temperature_2m_min,temperature_2m_max,snowfall_sum",
     });
   };
   const rows = (data, heights) => {
     if (!Array.isArray(data) || data.length !== 3) throw Error("Missing bands");
-    const dates = data[0]?.daily?.time;
+    // All three coordinates are identical. Match each series to the requested
+    // elevation or provider location ID, and reject conflicting identifiers.
+    const expected = requestedMeters(heights);
+    const ordered = [];
+    for (const result of data) {
+      const id = result?.location_id;
+      const elevation = result?.elevation;
+      const index = id ?? expected.indexOf(elevation);
+      if (!Number.isInteger(index) || index < 0 || index >= expected.length || ordered[index]
+        || (elevation != null && elevation !== expected[index])) throw Error("Ambiguous forecast elevation");
+      ordered[index] = result;
+    }
+    const dates = ordered[0].daily?.time;
     if (!Array.isArray(dates) || !dates.length || dates.length > 5 || dates.some((date, i) =>
       typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
       || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
-      || (i > 0 && dates[i - 1] >= date))) throw Error("Invalid dates");
+      || (i > 0 && Date.parse(date) - Date.parse(dates[i - 1]) !== 86400000))) throw Error("Invalid dates");
 
-    const readings = data.map((result, index) => {
+    const readings = ordered.map((result, index) => {
       const daily = result?.daily;
       if (result?.error || !Array.isArray(daily?.time) || daily.time.length !== dates.length
         || dates.some((date, j) => date !== daily.time[j])) throw Error("Misaligned forecast dates");
@@ -79,20 +102,22 @@
       event.preventDefault();
       const fields = form.querySelector("fieldset");
       tbody.replaceChildren();
-      if (base.valueAsNumber >= summit.valueAsNumber) {
-        message.textContent = "Summit must be above base.";
+      let heights;
+      try {
+        heights = bands(base.valueAsNumber, summit.valueAsNumber);
+      } catch (error) {
+        message.textContent = error.message;
         return;
       }
       fields.disabled = true;
       message.textContent = "Loading forecasts…";
       try {
-        const heights = bands(base.valueAsNumber, summit.valueAsNumber);
         let readings;
         if (synthetic) {
           const days = window.CLOSESNOW_HOURLY_CONTEXT.dailySummary.daily.slice(0, 5);
           const results = heights.map((_, i) => {
             const temperature = key => days.map(d => d[key] == null ? null : d[key] - 3 * i);
-            return { daily: { time: days.map(d => d.date), temperature_2m_min: temperature("temperature_min_c"),
+            return { location_id: i, daily: { time: days.map(d => d.date), temperature_2m_min: temperature("temperature_min_c"),
               temperature_2m_max: temperature("temperature_max_c"), snowfall_sum: days.map(d => d.snowfall_cm) } };
           });
           readings = rows(results, heights);
