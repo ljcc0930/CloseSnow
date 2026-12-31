@@ -364,25 +364,29 @@
       });
       const chartBodies = rows.map(({ report, days }) => {
         const name = report.resort_id || _displayName(report);
-        const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
+        const selection = () => dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
         let reading = "";
-        const cells = chartCells(rows, () => days.map((day, index) => {
-          const { date, offset } = dates[index];
-          const key = `${name}/${date}`;
-          const selected = index === selectedIndex;
-          const focusable = selectedIndex === -1 ? offset === 0 : selected;
-          const amounts = [day.total, ...day.amounts, day.mean].map(amountLabel);
-          const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
-          const label = `${_displayName(report)} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
-          if (selected) reading = renderPrecipReading(date, amounts);
-          const total = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
-          const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
-          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
-            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
-              <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
-              <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
-            </button></td>`;
-        }).join(""), dates.length, 90, selectedIndex >= 0);
+        const renderCells = () => {
+          const selectedIndex = selection();
+          return days.map((day, index) => {
+            const { date, offset } = dates[index];
+            const key = `${name}/${date}`;
+            const selected = index === selectedIndex;
+            const focusable = selectedIndex === -1 ? offset === 0 : selected;
+            const amounts = [day.total, ...day.amounts, day.mean].map(amountLabel);
+            const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
+            const label = `${_displayName(report)} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
+            if (selected) reading = renderPrecipReading(date, amounts);
+            const total = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
+            const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
+            return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
+              <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
+                <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
+                <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
+              </button></td>`;
+          }).join("");
+        };
+        const cells = chartCells(rows, renderCells, dates.length, 90, selection() >= 0);
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>

@@ -40,7 +40,7 @@ test("large mobile charts window the bars and retain all keyboard-accessible res
   try {
     const large = Array.from({ length: 170 }, (_, index) => ({ ...reports[0], resort_id: "r" + index }));
     for (const forecastTab of ["snowfall", "rainfall", "temperature"]) {
-      const { renderer } = create({ layoutMode: "compact", forecastTab });
+      const { renderer, state } = create({ layoutMode: "compact", forecastTab, precipReading: "r0/2026-09-13" });
       const html = renderer.render(large);
       assert.equal((html.match(/class="precip-bar-cell/g) || []).length, 8 * 22);
       assert.match(html, /resort\/r169/);
@@ -49,6 +49,11 @@ test("large mobile charts window the bars and retain all keyboard-accessible res
         matches: () => false, querySelector: () => null,
       }));
       renderer.observeCharts({ querySelectorAll: () => groups });
+      if (forecastTab === "snowfall") {
+        state.precipReading = "r169/2026-09-12";
+        callback([{ target: groups[0], isIntersecting: true }]);
+        assert.doesNotMatch(groups[0].rows[1].innerHTML, /aria-pressed="true"/);
+      }
       const target = groups.at(-1);
       callback([{ target, isIntersecting: true }]);
       assert.equal((target.rows[1].innerHTML.match(/class="precip-bar-cell/g) || []).length, 22);
@@ -133,7 +138,7 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
 test("mobile precipitation charts share one horizontal scroller across independently rendered resorts", () => {
   const pair = [...reports, { ...reports[0], resort_id: "second", query: "Second Mountain" }];
   for (const forecastTab of ["snowfall", "rainfall"]) {
-    const { renderer } = create({ layoutMode: "compact", forecastTab });
+    const { renderer, state } = create({ layoutMode: "compact", forecastTab, precipReading: "r0/2026-09-13" });
     const html = renderer.render(pair);
     assert.equal((html.match(/class="precip-chart-wrap"/g) || []).length, 1);
     const groups = [...html.matchAll(/class="precip-chart-group">([\s\S]*?)<\/table>/g)];
