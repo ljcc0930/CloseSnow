@@ -35,10 +35,8 @@ const favoritesOnlyToggle = document.getElementById("favorites-only-toggle");
 const filterFavoritesOnlyInput = document.getElementById("filter-favorites-only");
 const filterPassTypeInputs = Array.from(document.querySelectorAll("input[name='filter-pass-type']"));
 
-const UNIT_STORAGE_KEY_PREFIX = "closesnow_unit_mode_";
 const FILTER_STORAGE_KEY = "closesnow_filter_state_v1";
 const FAVORITES_STORAGE_KEY = "closesnow_favorite_resorts_v1";
-const VALID_UNIT_KINDS = new Set(["snow", "rain", "temp"]);
 const DEFAULT_AVAILABLE_FILTERS = { pass_type: {}, region: {}, subregion: {} };
 const SUBREGION_OPTIONS = [
   { value: "rockies", label: "Rockies" },
@@ -55,8 +53,6 @@ const compactDailySummary = window.CloseSnowCompactDailySummary || {};
 const filterStateHelpers = window.CloseSnowFilterState || {};
 const unitSwitch = window.CloseSnowUnitSwitch;
 const weatherSections = window.CloseSnowWeatherSections;
-const COMPACT_SUMMARY_UNIT_KIND = "compact_summary";
-const SUN_TIME_TOGGLE_KIND = "sun_time";
 const appState = {
   payload: null,
   reports: [],
@@ -71,13 +67,7 @@ const appState = {
     search: "",
     favoritesOnly: false,
   },
-  unitModes: {
-    snow: "metric",
-    rain: "metric",
-    temp: "metric",
-  },
-  compactSummaryUnitMode: "metric",
-  sunTimeToggleMode: "metric",
+  unitModes: unitSwitch.load(window),
   layoutMode: "desktop",
   precipView: "chart",
   temperatureView: "chart",
@@ -378,156 +368,6 @@ const syncFilterSummary = (visibleReports) => {
 
 let dynamicPayloadAbortController = null;
 
-const getStoredUnitMode = (kind) => {
-  try {
-    const saved = localStorage.getItem(`${UNIT_STORAGE_KEY_PREFIX}${kind}`);
-    return saved === "imperial" || saved === "metric" ? saved : "metric";
-  } catch (error) {
-    return "metric";
-  }
-};
-
-const syncCompactSummaryToggle = () => {
-  document.querySelectorAll(".unit-toggle[data-compact-summary-toggle='1']").forEach((toggle) => {
-    unitSwitch.sync(toggle, appState.compactSummaryUnitMode);
-  });
-};
-
-const syncSunTimeToggle = () => {
-  document.querySelectorAll(".unit-toggle[data-sun-time-toggle='1']").forEach((toggle) => {
-    unitSwitch.sync(toggle, appState.sunTimeToggleMode);
-  });
-};
-
-const renderCompactSummaryValues = () => {
-  const mode = appState.compactSummaryUnitMode || "metric";
-  document.querySelectorAll("[data-compact-unit-kind][data-compact-metric-value]").forEach((el) => {
-    const kind = String(el.getAttribute("data-compact-unit-kind") || "").trim();
-    const metricValue = Number(el.getAttribute("data-compact-metric-value"));
-    if (!Number.isFinite(metricValue)) return;
-    if (kind === "temp") {
-      el.textContent = mode === "imperial"
-        ? String(Math.round((metricValue * 9 / 5) + 32))
-        : String(Math.round(metricValue));
-      return;
-    }
-    if (el.closest(".summary-amount")) {
-      el.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { compact: true });
-      return;
-    }
-    if (kind === "snow") {
-      el.textContent = mode === "imperial"
-        ? (metricValue / 2.54).toFixed(1)
-        : metricValue.toFixed(1);
-      return;
-    }
-    if (kind === "rain") {
-      el.textContent = mode === "imperial"
-        ? (metricValue / 25.4).toFixed(2)
-        : metricValue.toFixed(1);
-    }
-  });
-  document.querySelectorAll("[data-compact-unit-label]").forEach((el) => {
-    const kind = String(el.getAttribute("data-compact-unit-label") || "").trim();
-    if (kind === "snow") el.textContent = mode === "imperial" ? "in" : "cm";
-    if (kind === "temp") el.textContent = mode === "imperial" ? "°F" : "°C";
-    if (kind === "rain") el.textContent = mode === "imperial" ? "in" : "mm";
-  });
-};
-
-const renderSunTimeValues = () => {
-  const mode = appState.sunTimeToggleMode || "metric";
-  document.querySelectorAll("[data-sun-time-raw]").forEach((el) => {
-    const raw = String(el.getAttribute("data-sun-time-raw") || "").trim();
-    if (!raw) {
-      el.textContent = "";
-      return;
-    }
-    if (mode !== "imperial") {
-      el.textContent = raw;
-      return;
-    }
-    const match = /^(\d{2}):(\d{2})$/.exec(raw);
-    if (!match) {
-      el.textContent = raw;
-      return;
-    }
-    const hour24 = Number(match[1]);
-    if (!Number.isFinite(hour24)) {
-      el.textContent = raw;
-      return;
-    }
-    const minute = match[2];
-    const suffix = hour24 >= 12 ? "PM" : "AM";
-    const hour12 = hour24 % 12 || 12;
-    el.textContent = `${hour12}:${minute} ${suffix}`;
-  });
-};
-
-const renderUnitValues = (kind, mode) => {
-  document.querySelectorAll(`[data-kind="${kind}"][data-metric-value]`).forEach((cell) => {
-    const metricValue = Number(cell.getAttribute("data-metric-value"));
-    if (!Number.isFinite(metricValue)) return;
-    cell.textContent = weatherPageFormatters.formatMeasure(metricValue, kind, mode, { showTrace: appState.layoutMode === "compact" });
-  });
-};
-
-const syncToggleButtons = () => {
-  document.querySelectorAll(".unit-toggle[data-target-kind]").forEach((toggle) => {
-    const kind = toggle.getAttribute("data-target-kind");
-    unitSwitch.sync(toggle, appState.unitModes[kind]);
-  });
-};
-
-const applyUnitModes = () => {
-  Object.entries(appState.unitModes).forEach(([kind, mode]) => {
-    renderUnitValues(kind, mode);
-  });
-  renderCompactSummaryValues();
-  renderSunTimeValues();
-  syncToggleButtons();
-  syncCompactSummaryToggle();
-  syncSunTimeToggle();
-};
-
-const setUnitMode = (kind, mode) => {
-  if (!VALID_UNIT_KINDS.has(kind)) return;
-  appState.unitModes[kind] = mode === "imperial" ? "imperial" : "metric";
-  try {
-    localStorage.setItem(`${UNIT_STORAGE_KEY_PREFIX}${kind}`, appState.unitModes[kind]);
-  } catch (error) {
-    // Ignore storage failures.
-  }
-  if (pageContentRoot?.querySelector(".precip-chart")) {
-    renderPagePreservingScroll();
-  } else {
-    applyUnitModes();
-    applyLayout();
-  }
-};
-
-const setCompactSummaryUnitMode = (mode) => {
-  appState.compactSummaryUnitMode = mode === "imperial" ? "imperial" : "metric";
-  try {
-    localStorage.setItem(`${UNIT_STORAGE_KEY_PREFIX}${COMPACT_SUMMARY_UNIT_KIND}`, appState.compactSummaryUnitMode);
-  } catch (error) {
-    // Ignore storage failures.
-  }
-  renderCompactSummaryValues();
-  syncCompactSummaryToggle();
-};
-
-const setSunTimeToggleMode = (mode) => {
-  appState.sunTimeToggleMode = mode === "imperial" ? "imperial" : "metric";
-  try {
-    localStorage.setItem(`${UNIT_STORAGE_KEY_PREFIX}${SUN_TIME_TOGGLE_KIND}`, appState.sunTimeToggleMode);
-  } catch (error) {
-    // Ignore storage failures.
-  }
-  renderSunTimeValues();
-  syncSunTimeToggle();
-};
-
 const renderReportDate = () => {
   refreshForecastAge();
   if (!reportDateEl) return;
@@ -578,8 +418,6 @@ const renderPage = () => {
   pageContentRoot.removeAttribute("data-loading");
   syncFilterSummary(visibleReports.length);
   renderReportDate();
-  applyUnitModes();
-  document.body.classList.remove("units-pending");
 };
 
 const _SCROLLABLE_WRAP_SELECTORS = [
@@ -923,7 +761,7 @@ const bindControls = () => {
       day.setAttribute("aria-pressed", "true");
       const detail = day.closest("tbody").querySelector(".precip-detail-row");
       detail.hidden = false;
-      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, day.dataset.amounts.split("|"));
+      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, JSON.parse(day.dataset.chartValues));
       return;
     }
     const viewButton = event.target.closest(".precip-view-toggle");
@@ -963,17 +801,6 @@ const bindControls = () => {
       }
       return;
     }
-    const request = unitSwitch.requestFor(event.target);
-    if (!request) return;
-    if (request.scope === "summary") {
-      setCompactSummaryUnitMode(request.mode);
-      return;
-    }
-    if (request.scope === "sun") {
-      setSunTimeToggleMode(request.mode);
-      return;
-    }
-    setUnitMode(request.kind, request.mode);
   });
   window.addEventListener("resize", () => {
     if (appState.payload && getLayoutModeForWidth() !== appState.layoutMode) {
@@ -985,11 +812,9 @@ const bindControls = () => {
 };
 
 const initialize = async () => {
-  Object.keys(appState.unitModes).forEach((kind) => {
-    appState.unitModes[kind] = getStoredUnitMode(kind);
+  unitSwitch.bind(window, appState.unitModes, (kind) => {
+    if (pageContentRoot && appState.payload) sectionRenderer.updateUnits(pageContentRoot, kind);
   });
-  appState.compactSummaryUnitMode = getStoredUnitMode(COMPACT_SUMMARY_UNIT_KIND);
-  appState.sunTimeToggleMode = getStoredUnitMode(SUN_TIME_TOGGLE_KIND);
   appState.favoriteResortIds = new Set(loadFavoriteResortIds());
   try {
     appState.payload = reportModel.expandHomePayload(initialPayload) || await loadPayload();
@@ -1000,7 +825,6 @@ const initialize = async () => {
     renderPage();
   } catch (error) {
     renderPageLoadError(error);
-    document.body.classList.remove("units-pending");
   }
 };
 

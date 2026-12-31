@@ -31,9 +31,7 @@ LayoutRenderer = Callable[[List[Dict[str, str]], List[str], List[str]], str]
 @dataclass(frozen=True)
 class MetricViewConfig:
     title: str
-    kind: str
     metric_unit: str
-    imperial_unit: str
     desktop_renderer: LayoutRenderer
     mobile_renderer: Optional[LayoutRenderer]
     has_weekly: bool = True
@@ -91,11 +89,7 @@ def _render_metric_section(data: List[Dict[str, str]], cfg: MetricViewConfig) ->
     <section>
       <div class="section-header">
         <h2>{cfg.title}</h2>
-        <button type="button" class="unit-toggle" role="switch" aria-label="{cfg.title} imperial units"
-          aria-checked="false" data-mode="metric" data-target-kind="{cfg.kind}" title="Switch to {cfg.imperial_unit}">
-          <span class="unit-toggle-option is-active" data-unit-mode="metric" aria-hidden="true">{cfg.metric_unit}</span>
-          <span class="unit-toggle-option" data-unit-mode="imperial" aria-hidden="true">{cfg.imperial_unit}</span>
-        </button>
+        <span>{cfg.metric_unit}</span>
       </div>
       {layout}
     </section>
@@ -104,27 +98,21 @@ def _render_metric_section(data: List[Dict[str, str]], cfg: MetricViewConfig) ->
 
 _RAINFALL_VIEW = MetricViewConfig(
     title="Rainfall",
-    kind="rain",
     metric_unit="mm",
-    imperial_unit="in",
     desktop_renderer=render_rainfall_desktop_layout,
     mobile_renderer=render_rainfall_mobile_layout,
 )
 
 _SNOWFALL_VIEW = MetricViewConfig(
     title="Snowfall",
-    kind="snow",
     metric_unit="cm",
-    imperial_unit="in",
     desktop_renderer=render_snowfall_desktop_layout,
     mobile_renderer=render_snowfall_mobile_layout,
 )
 
 _TEMPERATURE_VIEW = MetricViewConfig(
     title="Temperature",
-    kind="temp",
     metric_unit="°C",
-    imperial_unit="°F",
     desktop_renderer=_render_temperature_desktop_adapter,
     mobile_renderer=None,
     has_weekly=False,

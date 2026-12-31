@@ -15,7 +15,7 @@
     const document = window.document;
     const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     const reducedMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-    let controlsBound = false;
+    let standalone = false;
     let activeTransition = null;
     let revision = 0;
     let targetTheme = null;
@@ -62,7 +62,9 @@
         // remove every live control from hit-testing for the entire animation.
         delete document.documentElement.dataset.themeSnapshot;
       };
-      if (!animate || !controlsBound || reducedMotion?.matches || !document.startViewTransition) {
+      // A preview frame and its host can receive the same theme change via
+      // localStorage. Keep both live instead of capturing overlapping pages.
+      if (!animate || !standalone || reducedMotion?.matches || !document.startViewTransition || document.querySelector("iframe")) {
         paint();
         return;
       }
@@ -101,7 +103,8 @@
     // This script runs in the head so the first styled paint uses the right theme.
     applyTheme();
     function bindControls() {
-      document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+      const controls = document.querySelectorAll("[data-theme-toggle]");
+      controls.forEach((button) => {
         button.addEventListener("click", toggleTheme);
       });
       // During snapshot capture the browser can retarget a rapid second click
@@ -116,7 +119,7 @@
         if (hitToggle) toggleTheme();
       });
       applyTheme();
-      controlsBound = true;
+      standalone = window.top === window && controls.length > 0;
     }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", bindControls, { once: true });

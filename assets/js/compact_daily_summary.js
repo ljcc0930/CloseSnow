@@ -33,32 +33,13 @@
 
   const { snowColor: _snowColor, tempColor: _tempColor } = window.CloseSnowWeatherColors;
 
-  const _formatCompactValue = (value, digits = 1) => {
-    const num = _asFiniteNumber(value);
-    return num === null ? "--" : num.toFixed(digits);
-  };
-
-  const _normalizeUnitMode = (value) => (value === "imperial" ? "imperial" : "metric");
-
-  const _formatCompactSnowValue = (value, unitMode) => {
+  const formatValue = (kind, value, mode) => {
     const num = _asFiniteNumber(value);
     if (num === null) return "--";
-    if (_normalizeUnitMode(unitMode) === "imperial") return (num / 2.54).toFixed(1);
-    return _formatCompactValue(num);
-  };
-
-  const _formatCompactRainValue = (value, unitMode) => {
-    const num = _asFiniteNumber(value);
-    if (num === null) return "--";
-    if (_normalizeUnitMode(unitMode) === "imperial") return (num / 25.4).toFixed(2);
-    return _formatCompactValue(num);
-  };
-
-  const _formatCompactTempValue = (value, unitMode) => {
-    const num = _asFiniteNumber(value);
-    if (num === null) return "--";
-    if (_normalizeUnitMode(unitMode) === "imperial") return String(Math.round((num * 9 / 5) + 32));
-    return String(Math.round(num));
+    const imperial = mode === "imperial";
+    if (kind === "temp") return String(Math.round(imperial ? num * 9 / 5 + 32 : num));
+    if (!imperial) return num.toFixed(1);
+    return kind === "snow" ? (num / 2.54).toFixed(1) : (num / 25.4).toFixed(2);
   };
 
   const _compactValueSpan = (kind, value, displayValue) => {
@@ -86,13 +67,13 @@
   };
 
   const dayCellHtml = (day, options = {}) => {
-    const unitMode = _normalizeUnitMode(options.unitMode);
+    const { unitModes = {} } = options;
     const weatherCode = day?.weather_code;
     const weatherEmoji = _weatherEmoji(weatherCode);
-    const highTemp = _formatCompactTempValue(day?.temperature_max_c, unitMode);
-    const lowTemp = _formatCompactTempValue(day?.temperature_min_c, unitMode);
-    const snowValue = _formatCompactSnowValue(day?.snowfall_cm, unitMode);
-    const rainValue = _formatCompactRainValue(day?.rain_mm, unitMode);
+    const highTemp = formatValue("temp", day?.temperature_max_c, unitModes.temp);
+    const lowTemp = formatValue("temp", day?.temperature_min_c, unitModes.temp);
+    const snowValue = formatValue("snow", day?.snowfall_cm, unitModes.snow);
+    const rainValue = formatValue("rain", day?.rain_mm, unitModes.rain);
     return `
       <div class="compact-day-card">
         <div class="compact-row compact-row-primary">
@@ -109,7 +90,7 @@
       </div>`;
   };
 
-  const mobileDayHtml = (day, unitMode) => {
+  const mobileDayHtml = (day, unitModes = {}) => {
     const high = _asFiniteNumber(day.temperature_max_c);
     const low = _asFiniteNumber(day.temperature_min_c);
     const code = _asFiniteNumber(day.weather_code);
@@ -120,7 +101,7 @@
     }
     if (high !== null || low !== null) {
       const temperature = (label, value) => {
-        const reading = value === null ? "—" : _compactValueSpan("temp", value, _formatCompactTempValue(value, unitMode)) + "°";
+        const reading = value === null ? "—" : _compactValueSpan("temp", value, formatValue("temp", value, unitModes.temp)) + "°";
         return `<span><span class="sr-only">${label} </span>${reading}</span>`;
       };
       parts.push(`<span class="summary-temperatures">${temperature("High", high)}<span aria-hidden="true">/</span>${temperature("Low", low)}</span>`);
@@ -130,8 +111,8 @@
     for (const [kind, label, icon, raw] of amounts) {
       const value = _asFiniteNumber(raw);
       if (value === null || value < 0 || (hasWeather && value === 0)) continue;
-      const amount = window.CloseSnowWeatherPageFormatters.formatMeasure(value, kind, unitMode, { compact: true });
-      const unit = unitMode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
+      const amount = window.CloseSnowWeatherPageFormatters.formatMeasure(value, kind, unitModes[kind], { compact: true });
+      const unit = window.CloseSnowWeatherPageFormatters.measureUnit(kind, unitModes[kind]);
       parts.push(`<span class="summary-amount"><span aria-hidden="true">${icon}</span><span class="sr-only">${label} </span>${_compactValueSpan(kind, value, amount)}<small data-compact-unit-label="${kind}">${unit}</small></span>`);
     }
     return parts.length ? parts.join("") : '<span aria-label="No data">—</span>';
@@ -175,6 +156,7 @@
 
   window.CloseSnowCompactDailySummary = {
     dayCellHtml,
+    formatValue,
     dayLabelFor,
     mobileDayHtml,
     dayStyle,

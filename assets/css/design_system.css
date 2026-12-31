@@ -292,7 +292,7 @@ h1, h2, h3 {
 .site-header-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
 }
 
 .theme-toggle {
@@ -312,13 +312,15 @@ h1, h2, h3 {
   background: var(--surface-soft);
 }
 
-.theme-toggle-thumb {
+.theme-toggle-thumb,
+.sliding-switch::before {
   position: absolute;
   inset: 3px auto 3px 3px;
   width: calc((100% - 6px) / 2);
   border-radius: 50%;
   background: var(--glacier-500);
   box-shadow: var(--shadow-control);
+  pointer-events: none;
   transition: transform 180ms ease-out;
 }
 
@@ -350,7 +352,8 @@ h1, h2, h3 {
   stroke-linejoin: round;
 }
 
-:root[data-theme="dark"] .theme-toggle-thumb {
+:root[data-theme="dark"] .theme-toggle-thumb,
+.sliding-switch[aria-checked="true"]::before {
   transform: translateX(100%);
 }
 
@@ -362,67 +365,139 @@ h1, h2, h3 {
   color: var(--on-accent);
 }
 
-.unit-toggle {
+/* Keep both labels on a single hit target, including the selected half. */
+.sliding-switch {
   position: relative;
+  touch-action: manipulation;
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: 0 0 auto;
-  min-height: 32px;
+  grid-template-columns: repeat(2, 1fr);
+  align-items: center;
+  min-height: 40px;
   padding: 3px;
   background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  cursor: pointer;
+  color: var(--ink-700);
 }
 
-.unit-toggle:hover {
+.sliding-switch:hover {
   background: var(--surface-soft);
 }
 
-.unit-toggle::before {
+.sliding-switch::before {
   content: "";
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc((100% - 6px) / 2);
-  border-radius: 4px;
-  background: var(--glacier-500);
-  box-shadow: var(--shadow-control);
-  pointer-events: none;
-  transition: transform 180ms ease-out;
+  border-radius: 5px;
 }
 
-.unit-toggle[data-mode="imperial"]::before {
-  transform: translateX(100%);
-}
-
-.unit-toggle-option,
-.unit-btn {
+.sliding-switch > span {
   position: relative;
-  min-width: 42px;
-  border: 0;
-  border-radius: 4px;
-  padding: 4px 8px;
-  background: transparent;
-  color: var(--ink-700);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.unit-toggle-option {
+  padding: 0 6px;
   pointer-events: none;
+  transition: color 140ms ease-out;
 }
 
-.unit-btn:hover {
-  background: transparent;
-}
-
-.unit-toggle-option.is-active,
-.unit-btn.is-active {
+.sliding-switch[aria-checked="false"] > :first-child,
+.sliding-switch[aria-checked="true"] > :last-child {
   color: var(--on-accent);
 }
 
-.unit-btn:focus-visible {
-  outline-offset: 0;
+.unit-settings {
+  position: relative;
+}
+
+.settings-trigger,
+.settings-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.settings-trigger {
+  background: var(--surface-soft);
+}
+
+.settings-trigger[aria-expanded="true"] {
+  color: var(--glacier-600);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.unit-settings svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: min(332px, 100vw - 32px);
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  color: var(--ink-900);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -6px 8px 0;
+}
+
+.settings-heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.settings-close {
+  color: var(--ink-700);
+  border-color: transparent;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50%;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-left: 50%;
+  text-align: center;
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-summary {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.settings-summary select {
+  min-width: 0;
+  min-height: 38px;
+  padding: 4px 8px;
 }
 
 main {
@@ -524,7 +599,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle-thumb,
-  .unit-toggle::before {
+  .sliding-switch::before,
+  .sliding-switch > span {
     transition: none !important;
   }
 

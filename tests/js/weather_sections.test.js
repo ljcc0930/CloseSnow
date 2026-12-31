@@ -14,7 +14,7 @@ for (const file of ["weather_colors.js", "weather_page_formatters.js", "compact_
 const create = (overrides = {}) => {
   const state = {
     payload: { forecast_days: 4 }, previewDate: "2026-09-12", layoutMode: "desktop",
-    favoriteResortIds: new Set(), compactSummaryUnitMode: "metric", sunTimeToggleMode: "metric",
+    favoriteResortIds: new Set(), unitModes: {},
     ...overrides,
   };
   return { state, renderer: sections.createRenderer({
@@ -54,7 +54,7 @@ test("tab navigation wraps and supports Home and End", () => {
 
 test("rendering reads current explicit state while preserving selected view", () => {
   const { state, renderer } = create({ forecastTab: "daylight" });
-  state.sunTimeToggleMode = "imperial";
+  state.unitModes.sun_time = "imperial";
   state.favoriteResortIds.add("test");
   const html = renderer.render(reports);
   assert.match(html, /6:30 AM/);
@@ -120,25 +120,43 @@ test("desktop precipitation tabs keep the weekly and daily tables", () => {
   }
 });
 
-test("all unit selectors expose one native keyboard button with a named binary state", () => {
-  for (const forecastTab of ["summary", "snowfall", "rainfall", "temperature", "daylight"]) {
-    for (const mode of ["metric", "imperial"]) {
-      const { renderer } = create({
-        forecastTab, compactSummaryUnitMode: mode, sunTimeToggleMode: mode,
-        unitModes: { snow: mode, rain: mode, temp: mode },
-      });
+test("forecast tabs show the current units without per-table unit buttons", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const { state, renderer } = create({
+      layoutMode, precipView: "table", temperatureView: "table",
+      unitModes: { snow: "imperial", rain: "metric", temp: "imperial", sun_time: "imperial" },
+    });
+    const units = { snowfall: "in", rainfall: "mm", temperature: "°F", daylight: "12h", summary: "°F / in / mm" };
+    for (const { key } of sections.FORECAST_TABS) {
+      state.forecastTab = key;
       const html = renderer.render(reports);
-      const switches = [...html.matchAll(/<button type="button" class="unit-toggle"([^>]*)>([\s\S]*?)<\/button>/g)];
-      assert.ok(switches.length > 0, forecastTab);
-      for (const [, attributes, content] of switches) {
-        assert.match(attributes, /role="switch"/);
-        assert.match(attributes, /aria-label="[^"]+"/);
-        assert.match(attributes, new RegExp(`aria-checked="${mode === "imperial"}"`));
-        assert.doesNotMatch(content, /<button\b/);
-        assert.equal((content.match(/aria-hidden="true"/g) || []).length, 2);
-      }
-      assert.doesNotMatch(html, /class="unit-btn/);
+      assert.doesNotMatch(html, /unit-toggle|unit-switch|data-target-kind/);
+      if (units[key]) assert.ok(html.includes(`class="forecast-unit">${units[key]}</span>`), key);
+      if (key === "snowfall") assert.match(html, /data-metric-value='12\.500000'>4\.9<\/\w+>/);
+      if (key === "temperature") assert.match(html, /data-metric-value='3\.000000'>37\.4<\/td>/);
+      if (key === "daylight") assert.match(html, />7:15 PM<\/td>/);
     }
+  }
+});
+
+test("summary and overview can follow mixed units or use an independent override", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const unitModes = { snow: "imperial", rain: "metric", temp: "metric", compact_summary: "auto" };
+    const { renderer } = create({ forecastTab: "summary", layoutMode, unitModes });
+    const data = [{ ...reports[0], daily: [{ ...reports[0].daily[0], snowfall_cm: 2.54, rain_mm: 25.4 }] }];
+    const mixed = renderer.render(data);
+    assert.match(mixed, /data-compact-unit-label="snow">in<\/em>/);
+    assert.match(mixed, /data-compact-metric-value="2\.540000">1(?:\.0)?<\/span>/);
+    assert.match(mixed, /data-compact-metric-value="25\.400000">25\.4<\/span>/);
+    assert.match(mixed, /data-compact-metric-value="3\.000000">3<\/span>/);
+    unitModes.compact_summary = "imperial";
+    const imperial = renderer.render(data);
+    assert.match(imperial, /data-compact-metric-value="25\.400000">1(?:\.00)?<\/span>/);
+    assert.match(imperial, /data-compact-metric-value="3\.000000">37<\/span>/);
+    unitModes.compact_summary = "metric";
+    assert.match(renderer.render(data), /data-compact-unit-label="snow">cm<\/em>/);
+    unitModes.compact_summary = "auto";
+    assert.equal(renderer.render(data), mixed);
   }
 });
 
@@ -209,15 +227,215 @@ test("phone temperature charts and tables have an independent view and preserve 
 
 test("mobile summary hides repeated labels and dry amounts, and keeps mixed precipitation and trace amounts", () => {
   const summary = browser.window.CloseSnowCompactDailySummary.mobileDayHtml;
-  const dry = summary({ weather_code: 0, temperature_max_c: 0, temperature_min_c: -4, snowfall_cm: 0, rain_mm: 0 }, "metric");
+  const dry = summary({ weather_code: 0, temperature_max_c: 0, temperature_min_c: -4, snowfall_cm: 0, rain_mm: 0 });
   assert.match(dry, /aria-label="Clear sky"/);
   assert.match(dry, /class="sr-only">High /);
   assert.match(dry, />0<\/span>°/);
   assert.doesNotMatch(dry, /summary-amount/);
-  const mixed = summary({ weather_code: 73, snowfall_cm: 2.54, rain_mm: 0.01 }, "imperial");
+  const mixed = summary({ weather_code: 73, snowfall_cm: 2.54, rain_mm: 0.01 }, { snow: "imperial", rain: "imperial" });
   assert.equal((mixed.match(/class="summary-amount"/g) || []).length, 2);
   assert.match(mixed, /data-compact-metric-value="2.540000">1<\/span>/);
   assert.match(mixed, /&lt;0.01/);
   assert.doesNotMatch(mixed, /summary-temperatures/);
-  assert.match(summary({}, "metric"), /aria-label="No data">—/);
+  assert.match(summary({}), /aria-label="No data">—/);
+});
+
+// A unit change may edit existing readings, but must never reset the forecast or its scrollers.
+function scope(selectors) {
+  return {
+    querySelectorAll: selector => selectors[selector] || [],
+    querySelector: selector => selectors[selector]?.[0] || null,
+    set innerHTML(_) { assert.fail("replaced the forecast"); },
+    set scrollLeft(_) { assert.fail("reset the scroller"); },
+    set scrollTop(_) { assert.fail("reset the scroller"); },
+  };
+}
+
+test("unit changes edit the mounted cells and skip unrelated tabs and overridden summaries", () => {
+  const { state, renderer } = create({ forecastTab: "snowfall", unitModes: { compact_summary: "auto" } });
+  const heading = { textContent: "cm" };
+  const cell = { dataset: { metricValue: "2.540000" }, textContent: "2.5" };
+  const card = { dataset: { compactUnitKind: "snow", compactMetricValue: "12.700000" }, closest: () => null };
+  const label = { dataset: { compactUnitLabel: "snow" } };
+  const root = scope({
+    ".forecast-unit": [heading],
+    '[data-kind="snow"][data-metric-value]': [cell],
+    '[data-compact-unit-kind="snow"]': [card],
+    '[data-compact-unit-label="snow"]': [label],
+  });
+  state.unitModes.snow = "imperial";
+  renderer.updateUnits(root, "snow");
+  assert.deepEqual([heading, cell, label, card].map(el => el.textContent), ["in", "1.0", "in", "5.0"]);
+  state.unitModes.rain = "imperial";
+  renderer.updateUnits(root, "rain");
+  assert.equal(heading.textContent, "in");
+  state.unitModes.compact_summary = "imperial";
+  state.unitModes.snow = "metric";
+  renderer.updateUnits(root, "snow");
+  assert.deepEqual([heading, cell, label, card].map(el => el.textContent), ["cm", "2.5", "in", "5.0"]);
+});
+
+test("returning to mixed units updates the summary heading, rounded temperatures and phone trace labels", () => {
+  const { state, renderer } = create({
+    forecastTab: "summary", layoutMode: "compact",
+    unitModes: { compact_summary: "auto", rain: "imperial", temp: "metric", snow: "metric" },
+  });
+  const heading = {};
+  const temp = { dataset: { compactUnitKind: "temp", compactMetricValue: "-3.4" }, closest: () => null };
+  const rain = { dataset: { compactUnitKind: "rain", compactMetricValue: "0.1" }, closest: () => true };
+  const label = { dataset: { compactUnitLabel: "rain" } };
+  const root = scope({
+    ".forecast-unit": [heading], "[data-compact-unit-kind]": [temp, rain], "[data-compact-unit-label]": [label],
+  });
+  renderer.updateUnits(root, "compact_summary");
+  assert.deepEqual([heading, temp, rain, label].map(el => el.textContent), ["°C / cm / in", "-3", "<0.01", "in"]);
+  state.unitModes.compact_summary = "imperial";
+  renderer.updateUnits(root, "compact_summary");
+  assert.equal(heading.textContent, "°F / in / in");
+  assert.equal(temp.textContent, "26");
+});
+
+test("the selected rain bar and its detail readings stay in sync across rapid reversals", () => {
+  const { renderer, state } = create({ forecastTab: "rainfall", layoutMode: "compact" });
+  const total = {};
+  const legend = {};
+  const day = {
+    ...scope({ ".precip-daily-mark span": [total] }),
+    dataset: { chartValues: "[25.4,0.1,0,null,null]", date: "2026-09-12" },
+    "aria-pressed": "true",
+    getAttribute(key) { return this[key]; },
+    setAttribute(key, value) { this[key] = value; },
+  };
+  const details = Array.from({ length: 5 }, (_, i) => i >= 3 ? { textContent: "No data" } : {
+    ...scope({ ".reading-value": [{}], ".reading-unit": [{}] }),
+    get textContent() {
+      return `${this.querySelector(".reading-value").textContent} ${this.querySelector(".reading-unit").textContent}`;
+    },
+  });
+  const row = {
+    ...scope({ "[data-chart-values]": [day], ".precip-reading dd": details }),
+    dataset: { chartName: "Test <Mountain>" },
+  };
+  const root = scope({ ".precip-chart-wrap": [{}], "[data-chart-name]": [row], "[data-chart-unit]": [legend] });
+  for (const mode of ["imperial", "metric", "imperial"]) {
+    state.unitModes.rain = mode;
+    renderer.updateUnits(root, "rain");
+    assert.equal(total.textContent, mode === "imperial" ? "1" : "25.4");
+    assert.equal(day["aria-pressed"], "true");
+    const expected = mode === "imperial"
+      ? ["1 in", "<0.01 in", "0 in", "No data", "No data"]
+      : ["25.4 mm", "0.1 mm", "0 mm", "No data", "No data"];
+    assert.deepEqual(details.map(item => item.textContent), expected);
+    const html = renderer.renderPrecipReading(day.dataset.date, JSON.parse(day.dataset.chartValues));
+    assert.equal((html.match(/class="reading-value"/g) || []).length, 3);
+    assert.equal((html.match(/<dd>No data<\/dd>/g) || []).length, 2);
+    assert.ok(html.includes(mode === "imperial"
+      ? 'class="reading-value">&lt;0.01</span> <span class="reading-unit">in</span>'
+      : 'class="reading-value">0.1</span> <span class="reading-unit">mm</span>'));
+  }
+  assert.equal(legend.textContent, "Daily total (in)");
+  assert.match(day["aria-label"], /Total: 1 in · 00–08: <0.01 in · 08–16: 0 in · 16–24: No data/);
+});
+
+test("temperature marks, missing readings, accessible text and freezing legend update together", () => {
+  const { renderer } = create({ forecastTab: "temperature", layoutMode: "compact", unitModes: { temp: "imperial" } });
+  const low = {};
+  const label = {};
+  const freezing = {};
+  const day = {
+    ...scope({ ".sr-only": [label], ".temp-low": [low] }),
+    dataset: { chartValues: "[-5,null]", date: "2026-09-12" },
+  };
+  const row = { ...scope({ "[data-chart-values]": [day] }), dataset: { chartName: "Test" } };
+  const root = scope({ ".precip-chart-wrap": [{}], "[data-chart-name]": [row], "[data-freezing]": [freezing] });
+  renderer.updateUnits(root, "temp");
+  assert.equal(low.textContent, "23");
+  assert.equal(label.textContent, "Test · 2026-09-12 · Low: 23°F · High: No data");
+  assert.equal(freezing.textContent, "32° freezing");
+});
+
+test("daylight switches back to the raw times without resetting the table", () => {
+  const { renderer, state } = create({ forecastTab: "daylight" });
+  const cells = ["00:00", "12:15", "19:30", ""].map(sunTimeRaw => ({ dataset: { sunTimeRaw } }));
+  const heading = {};
+  const root = scope({ ".forecast-unit": [heading], "[data-sun-time-raw]": cells });
+  state.unitModes.sun_time = "imperial";
+  renderer.updateUnits(root, "sun_time");
+  assert.equal(heading.textContent, "12h");
+  assert.deepEqual(cells.map(cell => cell.textContent), ["12:00 AM", "12:15 PM", "7:30 PM", ""]);
+  state.unitModes.sun_time = "metric";
+  renderer.updateUnits(root, "sun_time");
+  assert.equal(heading.textContent, "24h");
+  assert.deepEqual(cells.map(cell => cell.textContent), ["00:00", "12:15", "19:30", ""]);
+});
+
+test("only changed readings in view animate and a rapid reversal keeps the latest value", () => {
+  const { state, renderer } = create({ forecastTab: "snowfall", unitModes: { snow: "imperial" } });
+  const bounds = { left: 0, top: 60, right: 440, bottom: 200 };
+  const scroller = { contains: () => true, getBoundingClientRect: () => bounds };
+  const doc = {
+    defaultView: { innerWidth: 800, innerHeight: 600, matchMedia: () => ({ matches: true }) },
+    createRange: () => ({
+      selectNodeContents(node) { this.node = node; },
+      getBoundingClientRect() { return { left: this.node.getBoundingClientRect().left + 8 }; },
+    }),
+    createElement: () => ({
+      dataset: {},
+      style: { setProperty(key, value) { this[key] = value; } },
+      getBoundingClientRect: () => ({ left: 120 }),
+      appendChild(child) { this.child = child; },
+      addEventListener(name, fn) { this[name] = fn; },
+      get firstChild() { return { textContent: this.textContent }; },
+    }),
+  };
+  const reading = (left, top) => ({
+    ownerDocument: doc, classList: { contains: () => false },
+    dataset: { metricValue: "127" }, textContent: "127.0",
+    getBoundingClientRect: () => ({ left, top, width: 60, height: 20, right: left + 60, bottom: top + 20 }),
+    replaceChildren(layer) {
+      this.layer = layer;
+      this.textContent = layer.child.textContent;
+      layer.replaceWith = text => {
+        if (this.layer !== layer) return;
+        this.textContent = text.textContent;
+        delete this.layer;
+      };
+    },
+  });
+  const visible = reading(100, 80);
+  const clipped = reading(460, 80);
+  const unchanged = { ...reading(200, 80), textContent: "50.0" };
+  const root = scope({
+    "[data-sticky-single-table-section], .mobile-forecast-wrap, .precip-chart-wrap": [scroller],
+    '[data-kind="snow"][data-metric-value]': [visible, clipped, unchanged],
+  });
+  root.ownerDocument = doc;
+  renderer.updateUnits(root, "snow");
+  const first = visible.layer;
+  assert.equal(first.dataset.previous, "127.0");
+  assert.equal(first.style["--unit-offset"], "-12px");
+  assert.equal(visible.textContent, "50.0");
+  assert.equal(clipped.textContent, "50.0");
+  assert.equal(clipped.layer, undefined);
+  assert.equal(unchanged.layer, undefined);
+
+  state.unitModes.snow = "metric";
+  renderer.updateUnits(root, "snow");
+  first.child.animationcancel();
+  assert.equal(visible.layer.dataset.previous, "50.0");
+  visible.layer.child.animationend();
+  assert.equal(visible.textContent, "127.0");
+  assert.equal(visible.layer, undefined);
+});
+
+test("reduced motion updates the final text immediately without measuring the layout", () => {
+  const { renderer } = create({ forecastTab: "snowfall", unitModes: { snow: "imperial" } });
+  const heading = { textContent: "cm" };
+  const root = scope({ ".forecast-unit": [heading] });
+  root.ownerDocument = { defaultView: { matchMedia(query) {
+    assert.equal(query, "(prefers-reduced-motion: no-preference)");
+    return { matches: false };
+  } } };
+  renderer.updateUnits(root, "snow");
+  assert.equal(heading.textContent, "in");
 });
