@@ -568,6 +568,7 @@ const renderPage = () => {
   observeLayoutContainers();
   pageContentRoot.removeAttribute("data-loading");
   syncFilterSummary(visibleReports.length);
+  window.CloseSnowWeekend.render(visibleReports, appState.previewDate, appState.unitModes);
   renderReportDate();
   applyUnitModes();
   document.body.classList.remove("units-pending");
