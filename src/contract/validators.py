@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from datetime import date
 from typing import Any, Mapping
 
 from src.contract.weather_payload_v1 import (
@@ -106,5 +107,17 @@ def validate_weather_payload_v1(payload: Mapping[str, Any]) -> None:
             _require_optional_number(report, key, path)
         if "pass_types" in report and not isinstance(report.get("pass_types"), list):
             raise ContractValidationError(f"Invalid {path}.pass_types: expected list")
+        if "overnight_snowfall_cm" in report:
+            nights = report["overnight_snowfall_cm"]
+            if not isinstance(nights, Mapping):
+                raise ContractValidationError(f"Invalid {path}.overnight_snowfall_cm: expected a map of mornings")
+            for morning, amount in nights.items():
+                try:
+                    if date.fromisoformat(morning).isoformat() != morning:
+                        raise ValueError
+                except (ValueError, TypeError) as exc:
+                    raise ContractValidationError(f"Invalid {path}.overnight_snowfall_cm date: {morning}") from exc
+                if amount is not None and (type(amount) not in (int, float) or not math.isfinite(amount) or amount < 0):
+                    raise ContractValidationError(f"Invalid {path}.overnight_snowfall_cm[{morning}]")
         _validate_daily_list(report, "daily", path)
         _validate_daily_list(report, "past_14d_daily", path)
