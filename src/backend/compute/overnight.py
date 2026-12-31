@@ -7,19 +7,25 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 
-def overnight_snow(forecast: dict, rows: list) -> dict[str, float | None]:
+def overnight_snow(forecast: dict, rows: list, *, now: datetime | None = None) -> dict[str, float | None]:
     hourly = forecast.get("hourly") or {}
     clock = timezone(timedelta(seconds=forecast.get("utc_offset_seconds", 0)))
     zone = ZoneInfo(forecast["timezone"]) if forecast.get("timezone") else clock
     samples = dict(zip(hourly.get("time", []), hourly.get("snowfall", [])))
     totals = {}
-    for row in rows[1:8]:
+    local_now = (now or datetime.now(zone)).astimezone(zone)
+    for row in rows:
+        if len(totals) == 7:
+            break
         date = row.get("date")
         if not date:
             continue
         midnight = datetime.fromisoformat(date).replace(tzinfo=zone)
+        opening = midnight + timedelta(hours=9)
+        if opening <= local_now:
+            continue
         start = (midnight - timedelta(hours=8)).astimezone(clock)
-        end = (midnight + timedelta(hours=9)).astimezone(clock)
+        end = opening.astimezone(clock)
         values = []
         # Preceding-hour totals, so 16:00 is excluded and 09:00 included.
         while start < end:

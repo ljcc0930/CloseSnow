@@ -405,6 +405,8 @@ def _forecast_params(location: ResortLocation) -> Dict[str, Any]:
         "longitude": location.longitude,
         # The midnight sample of the following day completes the final 16–24 total.
         "forecast_days": FORECAST_DAYS + 1,
+        # Before opening, the active overnight interval starts yesterday.
+        "past_days": 1,
         "timezone": "auto",
         "models": ECMWF_MODEL,
         "daily": _DAILY_FIELDS,
@@ -439,13 +441,21 @@ def _hourly_params(location: ResortLocation, hours: int = DEFAULT_HOURLY_HOURS) 
     }
 
 
+def _forecast_window(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep yesterday's hourly samples, but start the public daily forecast today."""
+    daily = payload.get("daily")
+    if not isinstance(daily, dict):
+        return payload
+    return {**payload, "daily": {k: v[1:] if isinstance(v, list) else v for k, v in daily.items()}}
+
+
 def fetch_forecast(
     location: ResortLocation,
     cache: JsonCache,
     ttl_seconds: int,
     api_retries: int = API_RETRY_TIMES,
 ) -> Dict[str, Any]:
-    return fetch_json(
+    payload = fetch_json(
         FORECAST_URL,
         _forecast_params(location),
         cache=cache,
@@ -453,6 +463,7 @@ def fetch_forecast(
         ttl_seconds=ttl_seconds,
         api_retries=api_retries,
     )
+    return _forecast_window(payload)
 
 
 def fetch_history(
@@ -522,7 +533,7 @@ async def fetch_forecast_async(
     ttl_seconds: int,
     api_retries: int = API_RETRY_TIMES,
 ) -> Dict[str, Any]:
-    return await fetch_json_async(
+    payload = await fetch_json_async(
         FORECAST_URL,
         _forecast_params(location),
         cache=cache,
@@ -530,6 +541,7 @@ async def fetch_forecast_async(
         ttl_seconds=ttl_seconds,
         api_retries=api_retries,
     )
+    return _forecast_window(payload)
 
 
 async def fetch_history_async(
