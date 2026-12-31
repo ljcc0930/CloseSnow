@@ -103,3 +103,27 @@ def test_static_server_serves_site_and_resort_routes(tmp_path, http_server):
 
         resort_html = urllib.request.urlopen(f"{base}/resort/snowbird-ut/", timeout=3).read().decode("utf-8")
         assert "Snowbird" in resort_html
+
+
+def test_catalog_coverage_cannot_be_hidden_by_fewer_reports(tmp_path):
+    site = tmp_path / "site"
+    _write_valid_pages_site(site)
+    expected = {"snowbird-ut", "alta-ut"}
+    issues = validate_static_site(site, require_pages_artifacts=True, expected_ids=expected)
+    assert len(issues) == 1 and "alta-ut" in issues[0].message
+    assert validate_static_site_main(["--site-dir", str(site), "--expected-catalog", "resorts.yml"]) == 1
+    assert not validate_static_site(site, require_pages_artifacts=True, expected_ids={"snowbird-ut"})
+
+
+def test_pages_reject_dropped_duplicate_or_empty_reports_even_with_leftover_files(tmp_path):
+    _write_valid_pages_site(tmp_path)
+    report = {"resort_id": "snowbird-ut"}
+    for payload in [
+        {"reports": [report], "failed_count": 28},
+        {"reports": [report, report]},
+        {"reports": [report], "resorts_count": 2},
+        {"reports": []},
+    ]:
+        (tmp_path / "data.json").write_text(json.dumps(payload), encoding="utf-8")
+        assert validate_static_site(tmp_path, require_pages_artifacts=True)
+        assert not validate_static_site(tmp_path)

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Optional, Sequence
 
+from src.backend.resort_catalog import load_resort_catalog
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.pipelines.static_site import resort_artifact_path
 
@@ -27,7 +28,9 @@ class StaticSiteValidationIssue:
         return f"{self.path}: {self.message}"
 
 
-def _pages_resort_ids(root: Path, issues: list[StaticSiteValidationIssue]) -> tuple[str, ...]:
+def _pages_resort_ids(
+    root: Path, issues: list[StaticSiteValidationIssue], expected_ids: set[str] | None = None
+) -> tuple[str, ...]:
     data_path = root / "data.json"
     if not data_path.is_file():
         return ()
@@ -40,6 +43,10 @@ def _pages_resort_ids(root: Path, issues: list[StaticSiteValidationIssue]) -> tu
     if not isinstance(reports, list):
         issues.append(StaticSiteValidationIssue(data_path, "Pages payload must contain a reports list"))
         return ()
+    if not reports:
+        issues.append(StaticSiteValidationIssue(data_path, "No resort reports available for publication"))
+    if payload.get("resorts_count", len(reports)) != len(reports):
+        issues.append(StaticSiteValidationIssue(data_path, "resorts_count does not match reports"))
     resort_ids: list[str] = []
     seen: set[str] = set()
     for index, report in enumerate(reports):
@@ -60,11 +67,25 @@ def _pages_resort_ids(root: Path, issues: list[StaticSiteValidationIssue]) -> tu
         if resort_id not in seen:
             seen.add(resort_id)
             resort_ids.append(resort_id)
+        else:
+            issues.append(StaticSiteValidationIssue(data_path, f"Duplicate resort_id: {resort_id}"))
+    if expected_ids is not None:
+        missing = sorted(expected_ids - seen)
+        if missing:
+            issues.append(
+                StaticSiteValidationIssue(
+                    data_path, f"Missing {len(missing)}/{len(expected_ids)} catalog resorts: {', '.join(missing)}"
+                )
+            )
+    elif payload.get("failed_count") or payload.get("failed"):
+        issues.append(StaticSiteValidationIssue(data_path, "Incomplete forecast: some resorts failed"))
     return tuple(resort_ids)
 
 
-def _validate_pages_resort_artifacts(root: Path, issues: list[StaticSiteValidationIssue]) -> None:
-    for resort_id in _pages_resort_ids(root, issues):
+def _validate_pages_resort_artifacts(
+    root: Path, issues: list[StaticSiteValidationIssue], expected_ids: set[str] | None
+) -> None:
+    for resort_id in _pages_resort_ids(root, issues, expected_ids):
         for filename in ("index.html", "hourly.json"):
             try:
                 path = resort_artifact_path(root, resort_id, filename)
@@ -89,6 +110,7 @@ def validate_static_site(
     directory: str | Path,
     *,
     require_pages_artifacts: bool = False,
+    expected_ids: set[str] | None = None,
 ) -> tuple[StaticSiteValidationIssue, ...]:
     root = Path(directory).resolve()
     if not root.is_dir():
@@ -120,7 +142,7 @@ def validate_static_site(
                         "no generated artifact matches required Pages pattern",
                     )
                 )
-        _validate_pages_resort_artifacts(root, issues)
+        _validate_pages_resort_artifacts(root, issues, expected_ids)
 
     return tuple(issues)
 
@@ -133,13 +155,22 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also require .nojekyll and generated resort index/hourly artifacts.",
     )
+    parser.add_argument("--expected-catalog", help="Require every resort in this catalog before publishing Pages.")
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     site_root = Path(args.site_dir).resolve()
-    issues = validate_static_site(site_root, require_pages_artifacts=args.require_pages_artifacts)
+    expected_ids = None
+    if args.expected_catalog:
+        expected_ids = {item["resort_id"] for item in load_resort_catalog(args.expected_catalog)}
+        if not expected_ids:
+            print("Expected catalog is empty", file=sys.stderr)
+            return 1
+    issues = validate_static_site(
+        site_root, require_pages_artifacts=args.require_pages_artifacts or bool(expected_ids), expected_ids=expected_ids
+    )
     if issues:
         for issue in issues:
             print(issue.render(), file=sys.stderr)
