@@ -13,7 +13,7 @@ const flushPromises = async () => { await Promise.resolve(); await Promise.resol
 
 function page({
   saved = null, dark = false, blocked = false, loading = false, reducedMotion = false,
-  viewTransitions = "unavailable", matchMedia = true,
+  viewTransitions = "unavailable", matchMedia = true, framed = false, host = false, hasSwitch = true,
 } = {}) {
   const windowEvents = {};
   const documentEvents = {};
@@ -44,7 +44,8 @@ function page({
   const document = {
     documentElement: { dataset: {} },
     readyState: loading ? "loading" : "complete",
-    querySelectorAll: () => controlsReady ? [button] : [],
+    querySelector: selector => selector === "iframe" && host ? {} : null,
+    querySelectorAll: () => controlsReady && hasSwitch ? [button] : [],
     addEventListener: (name, listener) => { documentEvents[name] = listener; },
   };
   if (viewTransitions !== "unavailable") {
@@ -92,6 +93,7 @@ function page({
     },
     addEventListener: (name, listener) => { windowEvents[name] = listener; },
   };
+  window.top = framed ? {} : window;
   if (matchMedia) window.matchMedia = (query) => query.includes("reduced-motion") ? motion : media;
   createThemeController(window);
   return {
@@ -370,4 +372,30 @@ test("a rejected finished promise cleans up without leaving the page in animatio
   view.click();
   await view.transitions[1].complete();
   assert.equal(view.theme(), "light");
+});
+
+test("a framed forecast switches immediately without capturing a page snapshot", () => {
+  const preview = page({ framed: true, viewTransitions: "supported" });
+  for (const expected of ["dark", "light", "dark"]) {
+    preview.click();
+    assert.equal(preview.theme(), expected);
+    assert.equal(preview.attributes["aria-checked"], String(expected === "dark"));
+    assert.equal(preview.storage.get("closesnow_theme_v1"), expected);
+  }
+  preview.sync("closesnow_theme_v1", "light");
+  assert.equal(preview.theme(), "light");
+  assert.equal(preview.transitions.length, 0);
+  assert.equal(preview.capturesPage(), false);
+});
+
+test("a preview host syncs its palette without starting a second page transition", () => {
+  for (const config of [{ hasSwitch: false }, { host: true }, { host: true, hasSwitch: false }]) {
+    const host = page({ ...config, viewTransitions: "supported" });
+    host.system(true);
+    assert.equal(host.theme(), "dark");
+    host.sync("closesnow_theme_v1", "light");
+    assert.equal(host.theme(), "light");
+    assert.equal(host.transitions.length, 0);
+    assert.equal(host.capturesPage(), false);
+  }
 });
