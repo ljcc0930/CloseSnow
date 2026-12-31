@@ -518,6 +518,7 @@ const loadHourly = async () => {
       timezone: String(payload.timezone || "").trim(),
     };
     renderLocalTime();
+    window.CloseSnowModels?.connect(payload);
     renderWebsiteLink(payload);
     renderResortLocationLink(payload);
     renderNearbyAirports(payload);

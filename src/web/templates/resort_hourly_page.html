@@ -74,6 +74,17 @@
         </div>
       </details>
     </section>
+    <details id="model-comparison" class="raw-data-panel" hidden>
+      <summary>Compare snowfall models · 7 days</summary>
+      <button type="button" class="back-link">Compare ECMWF and GFS</button>
+      <p class="hourly-meta" role="status">Load both forecasts together for the resort coordinates.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Snowfall model comparison">
+        <table class="hourly-table">
+          <thead><tr><th>Date</th><th>ECMWF IFS</th><th>GFS</th><th>Gap</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
     <section id="resort-timeline-section" class="resort-timeline-section" hidden>
       <div class="section-heading">
         <h2>Past 14 days + forecast</h2>
@@ -96,6 +107,7 @@
   <script src="{{asset_prefix}}/js/weather_code_emoji.js"></script>
   <script src="{{asset_prefix}}/js/weather_colors.js"></script>
   <script src="{{asset_prefix}}/js/compact_daily_summary.js"></script>
+  <script src="{{asset_prefix}}/js/model_comparison.js"></script>
   <script src="{{asset_prefix}}/js/resort_hourly_metrics.js"></script>
   <script src="{{asset_prefix}}/js/airport_travel_links.js"></script>
   <script src="{{asset_prefix}}/js/hourly_explorer.js"></script>
