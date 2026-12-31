@@ -490,6 +490,8 @@
   position: relative;
   white-space: nowrap;
   pointer-events: none;
+  /* Clip vertically to one line while allowing a wider outgoing value. */
+  clip-path: inset(0 -6em);
 }
 
 .unit-swap::before {
@@ -507,22 +509,23 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .unit-swap::before {
-    animation: unit-exit 110ms ease-in both;
+  /* Move together, one line apart, so old and new digits never overlap. */
+  .unit-swap::before, .unit-swap > span {
+    animation: unit-enter 180ms cubic-bezier(0.32, 0, 0.2, 1) both;
   }
 
-  .unit-swap > span {
-    animation: unit-enter 150ms ease-out 30ms both;
+  .unit-swap::before {
+    animation-name: unit-exit;
   }
 }
 
 @keyframes unit-exit {
   from { opacity: 1; }
-  to { opacity: 0; transform: translateY(-0.18em); }
+  to { opacity: 0; transform: translateY(-1em); }
 }
 
 @keyframes unit-enter {
-  from { opacity: 0; transform: translateY(0.18em); }
+  from { opacity: 0; transform: translateY(1em); }
   to { opacity: 1; }
 }
 
