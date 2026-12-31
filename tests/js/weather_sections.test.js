@@ -239,3 +239,118 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}), /aria-label="No data">—/);
 });
+
+// A unit change may edit existing readings, but must never reset the forecast or its scrollers.
+function scope(selectors) {
+  return {
+    querySelectorAll: selector => selectors[selector] || [],
+    querySelector: selector => selectors[selector]?.[0] || null,
+    set innerHTML(_) { assert.fail("replaced the forecast"); },
+    set scrollLeft(_) { assert.fail("reset the scroller"); },
+    set scrollTop(_) { assert.fail("reset the scroller"); },
+  };
+}
+
+test("unit changes edit the mounted cells and skip unrelated tabs and overridden summaries", () => {
+  const { state, renderer } = create({ forecastTab: "snowfall", unitModes: { compact_summary: "auto" } });
+  const heading = { textContent: "cm" };
+  const cell = { dataset: { metricValue: "2.540000" }, textContent: "2.5" };
+  const card = { dataset: { compactUnitKind: "snow", compactMetricValue: "12.700000" }, closest: () => null };
+  const label = { dataset: { compactUnitLabel: "snow" } };
+  const root = scope({
+    ".forecast-unit": [heading],
+    '[data-kind="snow"][data-metric-value]': [cell],
+    '[data-compact-unit-kind="snow"]': [card],
+    '[data-compact-unit-label="snow"]': [label],
+  });
+  state.unitModes.snow = "imperial";
+  renderer.updateUnits(root, "snow");
+  assert.deepEqual([heading, cell, label, card].map(el => el.textContent), ["in", "1.0", "in", "5.0"]);
+  state.unitModes.rain = "imperial";
+  renderer.updateUnits(root, "rain");
+  assert.equal(heading.textContent, "in");
+  state.unitModes.compact_summary = "imperial";
+  state.unitModes.snow = "metric";
+  renderer.updateUnits(root, "snow");
+  assert.deepEqual([heading, cell, label, card].map(el => el.textContent), ["cm", "2.5", "in", "5.0"]);
+});
+
+test("returning to mixed units updates the summary heading, rounded temperatures and phone trace labels", () => {
+  const { state, renderer } = create({
+    forecastTab: "summary", layoutMode: "compact",
+    unitModes: { compact_summary: "auto", rain: "imperial", temp: "metric", snow: "metric" },
+  });
+  const heading = {};
+  const temp = { dataset: { compactUnitKind: "temp", compactMetricValue: "-3.4" }, closest: () => null };
+  const rain = { dataset: { compactUnitKind: "rain", compactMetricValue: "0.1" }, closest: () => true };
+  const label = { dataset: { compactUnitLabel: "rain" } };
+  const root = scope({
+    ".forecast-unit": [heading], "[data-compact-unit-kind]": [temp, rain], "[data-compact-unit-label]": [label],
+  });
+  renderer.updateUnits(root, "compact_summary");
+  assert.deepEqual([heading, temp, rain, label].map(el => el.textContent), ["°C / cm / in", "-3", "<0.01", "in"]);
+  state.unitModes.compact_summary = "imperial";
+  renderer.updateUnits(root, "compact_summary");
+  assert.equal(heading.textContent, "°F / in / in");
+  assert.equal(temp.textContent, "26");
+});
+
+test("the selected rain bar and its detail readings stay in sync across rapid reversals", () => {
+  const { renderer, state } = create({ forecastTab: "rainfall", layoutMode: "compact" });
+  const total = {};
+  const legend = {};
+  const day = {
+    ...scope({ ".precip-daily-mark span": [total] }),
+    dataset: { chartValues: "[25.4,0.1,0,null,null]", date: "2026-09-12" },
+    "aria-pressed": "true",
+    getAttribute(key) { return this[key]; },
+    setAttribute(key, value) { this[key] = value; },
+  };
+  const details = Array.from({ length: 5 }, () => ({}));
+  const row = {
+    ...scope({ "[data-chart-values]": [day], ".precip-reading dd": details }),
+    dataset: { chartName: "Test <Mountain>" },
+  };
+  const root = scope({ ".precip-chart-wrap": [{}], "[data-chart-name]": [row], "[data-chart-unit]": [legend] });
+  for (const mode of ["imperial", "metric", "imperial"]) {
+    state.unitModes.rain = mode;
+    renderer.updateUnits(root, "rain");
+    assert.equal(total.textContent, mode === "imperial" ? "1" : "25.4");
+    assert.equal(day["aria-pressed"], "true");
+    assert.deepEqual(details.map(item => item.textContent), day.dataset.amounts.split("|"));
+  }
+  assert.equal(legend.textContent, "Daily total (in)");
+  assert.match(day["aria-label"], /Total: 1 in · 00–08: <0.01 in · 08–16: 0 in · 16–24: No data/);
+});
+
+test("temperature marks, missing readings, accessible text and freezing legend update together", () => {
+  const { renderer } = create({ forecastTab: "temperature", layoutMode: "compact", unitModes: { temp: "imperial" } });
+  const low = {};
+  const label = {};
+  const freezing = {};
+  const day = {
+    ...scope({ ".sr-only": [label], ".temp-low": [low] }),
+    dataset: { chartValues: "[-5,null]", date: "2026-09-12" },
+  };
+  const row = { ...scope({ "[data-chart-values]": [day] }), dataset: { chartName: "Test" } };
+  const root = scope({ ".precip-chart-wrap": [{}], "[data-chart-name]": [row], "[data-freezing]": [freezing] });
+  renderer.updateUnits(root, "temp");
+  assert.equal(low.textContent, "23");
+  assert.equal(label.textContent, "Test · 2026-09-12 · Low: 23°F · High: No data");
+  assert.equal(freezing.textContent, "32° freezing");
+});
+
+test("daylight switches back to the raw times without resetting the table", () => {
+  const { renderer, state } = create({ forecastTab: "daylight" });
+  const cells = ["00:00", "12:15", "19:30", ""].map(sunTimeRaw => ({ dataset: { sunTimeRaw } }));
+  const heading = {};
+  const root = scope({ ".forecast-unit": [heading], "[data-sun-time-raw]": cells });
+  state.unitModes.sun_time = "imperial";
+  renderer.updateUnits(root, "sun_time");
+  assert.equal(heading.textContent, "12h");
+  assert.deepEqual(cells.map(cell => cell.textContent), ["12:00 AM", "12:15 PM", "7:30 PM", ""]);
+  state.unitModes.sun_time = "metric";
+  renderer.updateUnits(root, "sun_time");
+  assert.equal(heading.textContent, "24h");
+  assert.deepEqual(cells.map(cell => cell.textContent), ["00:00", "12:15", "19:30", ""]);
+});

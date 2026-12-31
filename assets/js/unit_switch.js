@@ -44,7 +44,7 @@
       } catch (_) {
         // The in-memory preference still applies.
       }
-      onChange();
+      onChange(name);
     };
 
     panel.querySelectorAll("[data-unit]").forEach((row) => {

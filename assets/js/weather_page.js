@@ -811,21 +811,10 @@ const bindControls = () => {
   }, { passive: true });
 };
 
-// Give the switch a frame to start sliding before rebuilding the forecast.
-let unitRenderPending = false;
-const scheduleUnitRender = () => {
-  if (unitRenderPending) return;
-  unitRenderPending = true;
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      unitRenderPending = false;
-      renderPagePreservingScroll();
-    });
-  });
-};
-
 const initialize = async () => {
-  unitSwitch.bind(window, appState.unitModes, scheduleUnitRender);
+  unitSwitch.bind(window, appState.unitModes, (kind) => {
+    if (pageContentRoot && appState.payload) sectionRenderer.updateUnits(pageContentRoot, kind);
+  });
   appState.favoriteResortIds = new Set(loadFavoriteResortIds());
   try {
     appState.payload = reportModel.expandHomePayload(initialPayload) || await loadPayload();

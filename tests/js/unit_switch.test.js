@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 const CloseSnowSlidingSwitch = require("../../assets/js/sliding_switch.js");
 const { bind, load } = require("../../assets/js/unit_switch.js");
 
@@ -10,7 +11,7 @@ const mockStorage = (saved = {}) => ({
   setItem: (key, value) => { saved[key] = value; },
 });
 
-function settings(localStorage = mockStorage()) {
+function settingsDom(localStorage = mockStorage()) {
   const window = { localStorage, CloseSnowSlidingSwitch };
   function element(tagName) {
     const listeners = {};
@@ -41,11 +42,21 @@ function settings(localStorage = mockStorage()) {
     contains: target => target === trigger || target === panel || rows.some(row => row.children.includes(target)),
   };
   window.document = { ...element(), createElement: element, querySelector: () => container };
+  return { window, container, trigger, panel, close, rows, summary };
+}
+
+function settings(localStorage) {
+  const dom = settingsDom(localStorage);
+  const { window, rows } = dom;
   const modes = load(window);
   const updates = [];
-  bind(window, modes, () => updates.push({ ...modes }));
+  const changes = [];
+  bind(window, modes, kind => {
+    changes.push(kind);
+    updates.push({ ...modes });
+  });
   const buttons = Object.fromEntries(rows.map(row => [row.dataset.unit, row.children[0]]));
-  return { window, container, trigger, panel, close, buttons, summary, modes, updates };
+  return { ...dom, buttons, modes, updates, changes };
 }
 
 test("the header restores each existing table preference and rejects unknown values", () => {
@@ -108,7 +119,7 @@ test("the shared thumb slides like Day/Night and honors reduced motion", () => {
 });
 
 test("changes apply immediately and persist independently even for inactive views", () => {
-  const { window, buttons, updates, summary } = settings();
+  const { window, buttons, updates, changes, summary } = settings();
   assert.equal(summary.value, "auto");
   const changeSummary = value => {
     summary.value = value;
@@ -125,6 +136,7 @@ test("changes apply immediately and persist independently even for inactive view
     snow: "metric", rain: "metric", temp: "imperial", sun_time: "imperial", compact_summary: "auto",
   });
   assert.deepEqual(updates.at(-1), load(window));
+  assert.deepEqual(changes, ["temp", "compact_summary", "sun_time", "compact_summary"]);
 });
 
 test("blocked storage still permits in-memory unit changes", () => {
@@ -161,4 +173,49 @@ test("the gear focuses the first switch and dismisses on Escape, close, outside 
     assert.equal(panel.hidden, true);
     assert.notEqual(document.activeElement, trigger);
   }
+});
+
+test("the page controller never replaces or repositions the forecast on settings clicks", () => {
+  const { window, rows, trigger, panel, summary } = settingsDom();
+  const { document, localStorage } = window;
+  const cell = { dataset: { metricValue: "25.400000" }, textContent: "25.4" };
+  const heading = { textContent: "cm" };
+  let renders = 0;
+  let frames = 0;
+  const root = {
+    set innerHTML(_) { renders += 1; },
+    querySelector: selector => selector === ".forecast-unit" ? heading : null,
+    querySelectorAll: selector => selector === '[data-kind="snow"][data-metric-value]' ? [cell] : [],
+    removeAttribute() {},
+  };
+  Object.assign(document, {
+    getElementById: id => id === "page-content-root" ? root : null,
+    querySelectorAll: () => [],
+    body: { classList: { toggle() {} } },
+  });
+  Object.assign(window, {
+    CLOSESNOW_INITIAL_PAYLOAD: { reports: [] },
+    CloseSnowUnitSwitch: { bind, load },
+    innerWidth: 1280, location: { search: "" }, addEventListener() {}, setInterval() {},
+    requestAnimationFrame() { return ++frames; },
+  });
+  const context = vm.createContext({ window, document, localStorage, URLSearchParams });
+  for (const name of ["weather_colors", "weather_page_formatters", "weather_filter_state", "weather_report_model",
+    "weather_sections", "weather_table_layout", "weather_page"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../../assets/js/" + name + ".js"), "utf8"), context);
+  }
+  assert.equal(renders, 1);
+  const initialFrames = frames;
+  trigger.emit("click");
+  const snow = rows[0].children[0];
+  snow.emit("click");
+  assert.deepEqual([cell.textContent, heading.textContent], ["10.0", "in"]);
+  for (const row of rows) row.children[0].emit("click");
+  summary.value = "imperial";
+  summary.emit("change");
+  assert.deepEqual([cell.textContent, heading.textContent], ["25.4", "cm"]);
+  assert.equal(document.activeElement, snow);
+  assert.equal(panel.hidden, false);
+  assert.equal(renders, 1);
+  assert.equal(frames, initialFrames);
 });

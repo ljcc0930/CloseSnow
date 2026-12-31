@@ -1,4 +1,4 @@
-// Pure HTML rendering: state and helpers are supplied by the page controller.
+// Forecast rendering and in-place unit updates share the same display formatters.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -49,12 +49,18 @@
     });
 
     const _unit = kind => measureUnit(kind, state.unitModes?.[kind]);
-    const _summaryModes = () => {
+    const _summaryOverride = () => {
       const mode = state.unitModes?.compact_summary;
-      return mode === "metric" || mode === "imperial"
+      return mode === "metric" || mode === "imperial" ? mode : null;
+    };
+    const _summaryModes = () => {
+      const mode = _summaryOverride();
+      return mode
         ? { temp: mode, snow: mode, rain: mode }
         : state.unitModes || {};
     };
+    const _summaryUnits = modes => ["temp", "snow", "rain"].map(kind => measureUnit(kind, modes[kind])).join(" / ");
+    const _timeUnit = () => state.unitModes?.sun_time === "imperial" ? "12h" : "24h";
     const _heading = (title, unit) => `<h2>${title} <span class="forecast-unit">${unit}</span></h2>`;
 
     const _weatherEmoji = (rawCode) => {
@@ -317,12 +323,17 @@
       const labels = [`${chartDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
       return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
     };
+    const _precipLabels = (kind, name, date, values) => {
+      const display = value => formatters.formatMeasure(value, kind, state.unitModes?.[kind], { compact: true });
+      const amounts = values.map(value => value === null ? "No data" : `${display(value)} ${_unit(kind)}`);
+      const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
+      const label = `${name} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
+      return { amounts, label, total: values[0] === null ? "—" : display(values[0]) };
+    };
+    const _precipLegend = kind => `Daily total (${_unit(kind)})`;
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, maximumDaily } = reportModel.precipitationTimeline(reports, options, today);
-      const mode = state.unitModes?.[kind];
-      const unit = _unit(kind);
-      const amountLabel = value => value === null ? "No data" : `${formatters.formatMeasure(value, kind, mode, { compact: true })} ${unit}`;
       const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
       const calendar = dates.map(({ date, offset }) => {
         const weekday = _formatDayLabel(date).split(" ")[1];
@@ -337,19 +348,17 @@
           const key = `${name}/${date}`;
           const selected = index === selectedIndex;
           const focusable = selectedIndex === -1 ? offset === 0 : selected;
-          const amounts = [day.total, ...day.amounts, day.mean].map(amountLabel);
-          const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
-          const label = `${_displayName(report)} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
+          const values = [day.total, ...day.amounts, day.mean];
+          const { amounts, label, total } = _precipLabels(kind, _displayName(report), date, values);
           if (selected) reading = renderPrecipReading(date, amounts);
-          const total = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
           const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
           return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
-            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
+            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-chart-values="${JSON.stringify(values)}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
               <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
               <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
             </button></td>`;
         }).join("");
-        return `<tbody${_filterAttrs(report)}>
+        return `<tbody${_filterAttrs(report)} data-chart-name="${_escapeHtml(_displayName(report))}">
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
           <tr>${cells}</tr>
@@ -359,7 +368,7 @@
       });
       if (!chartBodies.length) chartBodies.push(`<tbody>${_emptyStateRow(dates.length, emptyMessage)}</tbody>`);
       return `<div class="precip-legend">
-          <strong>${_escapeHtml(range)}</strong><span>Daily total (${unit})</span>${_favoriteAllButtonHtml(reports)}
+          <strong>${_escapeHtml(range)}</strong><span data-chart-unit>${_precipLegend(kind)}</span>${_favoriteAllButtonHtml(reports)}
         </div>
         <div class="precip-chart-wrap" tabindex="0" role="region" aria-label="${title} chart by resort">
           <div class="precip-chart-track" style="--date-count:${dates.length}">
@@ -382,21 +391,24 @@
       </section>`;
     };
 
+    const _tempDisplay = value => String(Number(formatters.formatMeasure(value, "temp", state.unitModes?.temp)));
+    const _tempLabel = (name, date, low, high) => {
+      const reading = value => value === null ? "No data" : _tempDisplay(value) + _unit("temp");
+      return `${name} · ${date} · Low: ${reading(low)} · High: ${reading(high)}`;
+    };
+    const _tempLegend = () => `Low–high (${_unit("temp")})`;
+    const _freezing = () => `${_tempDisplay(0)}° freezing`;
     const _renderTemperatureChart = (reports, emptyMessage) => {
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, minimum, maximum } = reportModel.temperatureTimeline(reports, today);
-      const mode = state.unitModes?.temp;
-      const unit = _unit("temp");
-      const display = value => String(Number(formatters.formatMeasure(value, "temp", mode)));
-      const reading = value => value === null ? "No data" : display(value) + unit;
       const percent = value => (value - minimum) * 100 / (maximum - minimum);
       const endpoint = (value, side) => value === null ? "" :
-        `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${display(value)}</span>`;
+        `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${_tempDisplay(value)}</span>`;
       const calendar = dates.map(({ date, offset }) => _chartCalendarLabel(date, offset === 0 ? "Today" : _formatDayLabel(date).split(" ")[1]));
       const chartRows = rows.map(({ report, days }) => {
         const cells = days.map(({ low, high }, index) => {
           const { date, offset } = dates[index];
-          const label = `${_displayName(report)} · ${date} · Low: ${reading(low)} · High: ${reading(high)}`;
+          const label = _tempLabel(_displayName(report), date, low, high);
           let bar = "";
           if (low !== null && high !== null) {
             const cold = high <= 0 ? 100 : low >= 0 ? 0 : -low * 100 / (high - low);
@@ -404,20 +416,20 @@
           }
           const mark = bar || (low === null && high === null ? '<span class="temp-missing">—</span>' :
             `<i class="temp-point" style="bottom:${percent(low ?? high)}%"></i>`);
-          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}"${offset === 0 ? ' aria-current="date"' : ""}>
+          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}"${offset === 0 ? ' aria-current="date"' : ""} data-date="${date}" data-chart-values="${JSON.stringify([low, high])}">
             <span class="sr-only">${_escapeHtml(label)}</span>
             <div class="temp-range-track" aria-hidden="true">${mark}${endpoint(high, "high")}${endpoint(low, "low")}</div>
             <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
           </td>`;
         }).join("");
-        return `<tbody${_filterAttrs(report)}>
+        return `<tbody${_filterAttrs(report)} data-chart-name="${_escapeHtml(_displayName(report))}">
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
           <tr>${cells}</tr></tbody>`;
       }).join("");
       const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
       return `<div class="precip-legend">
-          <strong>${range}</strong><span>Low–high (${unit})</span><span><i class="temp-freeze-key"></i>${display(0)}° freezing</span>${_favoriteAllButtonHtml(reports)}
+          <strong>${range}</strong><span data-chart-unit>${_tempLegend()}</span><span><i class="temp-freeze-key"></i><span data-freezing>${_freezing()}</span></span>${_favoriteAllButtonHtml(reports)}
         </div>
         <div class="precip-chart-wrap" tabindex="0" role="region" aria-label="Daily temperature ranges by resort">
           <table class="precip-chart temp-range-chart" style="--date-count:${dates.length};--freezing:${percent(0)}%">
@@ -508,21 +520,22 @@
           </div>`;
     };
 
+    const hhmm = (raw, mode = "metric") => {
+      const text = String(raw || "").trim();
+      if (!text) return "";
+      const value = text.includes("T") ? text.split("T", 2)[1].slice(0, 5) : text.slice(0, 5);
+      if (mode !== "imperial") return value;
+      const match = /^(\d{2}):(\d{2})$/.exec(value);
+      if (!match) return value;
+      const hour24 = Number(match[1]);
+      if (!Number.isFinite(hour24)) return value;
+      const minute = match[2];
+      const suffix = hour24 >= 12 ? "PM" : "AM";
+      const hour12 = hour24 % 12 || 12;
+      return `${hour12}:${minute} ${suffix}`;
+    };
+
     const _renderSunTable = (reports, emptyMessage) => {
-      const hhmm = (raw, mode = "metric") => {
-        const text = String(raw || "").trim();
-        if (!text) return "";
-        const value = text.includes("T") ? text.split("T", 2)[1].slice(0, 5) : text.slice(0, 5);
-        if (mode !== "imperial") return value;
-        const match = /^(\d{2}):(\d{2})$/.exec(value);
-        if (!match) return value;
-        const hour24 = Number(match[1]);
-        if (!Number.isFinite(hour24)) return value;
-        const minute = match[2];
-        const suffix = hour24 >= 12 ? "PM" : "AM";
-        const hour12 = hour24 % 12 || 12;
-        return `${hour12}:${minute} ${suffix}`;
-      };
       const timeCell = (time, dateClass) => {
         const classAttr = dateClass ? ` class="${dateClass}"` : "";
         const raw = hhmm(time);
@@ -568,8 +581,7 @@
       const renderers = {
         summary: () => {
           const modes = _summaryModes();
-          const units = ["temp", "snow", "rain"].map(kind => measureUnit(kind, modes[kind])).join(" / ");
-          return _tableSection("daily", _heading("Daily Summary", units), _renderCompactGridTable(reports, emptyMessage, modes));
+          return _tableSection("daily", _heading("Daily Summary", _summaryUnits(modes)), _renderCompactGridTable(reports, emptyMessage, modes));
         },
         snowfall: () => _renderPrecipSection("Snowfall", "snow", reports, {
           prefix: "snowfall", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.snowfall,
@@ -585,7 +597,7 @@
         }, emptyMessage),
         temperature: () => _renderTemperatureSection(reports, emptyMessage),
         weather: () => _tableSection("weather", "<h2>Weather</h2>", _renderWeatherTable(reports, emptyMessage)),
-        daylight: () => _tableSection("sun", _heading("Sunrise / Sunset", state.unitModes?.sun_time === "imperial" ? "12h" : "24h"),
+        daylight: () => _tableSection("sun", _heading("Sunrise / Sunset", _timeUnit()),
           _renderSunTable(reports, emptyMessage)),
       };
       const tabs = FORECAST_TABS.map(({ key, label }) => {
@@ -596,7 +608,80 @@
       const panels = FORECAST_TABS.map(({ key }) => `<div class="forecast-panel" id="forecast-panel-${key}" role="tabpanel" aria-labelledby="forecast-tab-${key}"${key === activeTab ? ' tabindex="0"' : ' hidden'}>${key === activeTab ? renderers[key]() : ""}</div>`).join("");
       return `${_renderForecastOverview(reports)}<div class="forecast-workspace"><div class="forecast-tabs" role="tablist" aria-label="Forecast view">${tabs}</div>${panels}</div>`;
     };
-    return { render, renderPrecipReading };
+
+    // Unit changes leave scroll containers, sticky sizing, focus and the selected day intact.
+    const setText = (node, text) => {
+      if (node && node.textContent !== text) node.textContent = text;
+    };
+
+    const updateSummary = (root, kind) => {
+      const all = kind === "compact_summary";
+      if (!all && _summaryOverride()) return;
+      const modes = _summaryModes();
+      const match = all ? "" : `="${kind}"`;
+      root.querySelectorAll(`[data-compact-unit-kind${match}]`).forEach(node => {
+        const key = node.dataset.compactUnitKind;
+        const value = Number(node.dataset.compactMetricValue);
+        const text = node.closest(".summary-amount")
+          ? formatters.formatMeasure(value, key, modes[key], { compact: true })
+          : compactDailySummary.formatValue(key, value, modes[key]);
+        setText(node, text);
+      });
+      root.querySelectorAll(`[data-compact-unit-label${match}]`).forEach(node => {
+        const key = node.dataset.compactUnitLabel;
+        setText(node, measureUnit(key, modes[key]));
+      });
+      if (state.forecastTab === "summary") setText(root.querySelector(".forecast-unit"), _summaryUnits(modes));
+    };
+
+    const updateChart = (root, kind) => {
+      const temp = kind === "temp";
+      setText(root.querySelector("[data-chart-unit]"), temp ? _tempLegend() : _precipLegend(kind));
+      if (temp) setText(root.querySelector("[data-freezing]"), _freezing());
+      root.querySelectorAll("[data-chart-name]").forEach(row => {
+        const name = row.dataset.chartName;
+        row.querySelectorAll("[data-chart-values]").forEach(day => {
+          const values = JSON.parse(day.dataset.chartValues);
+          const date = day.dataset.date;
+          if (temp) {
+            const [low, high] = values;
+            setText(day.querySelector(".sr-only"), _tempLabel(name, date, low, high));
+            if (low !== null) setText(day.querySelector(".temp-low"), _tempDisplay(low));
+            if (high !== null) setText(day.querySelector(".temp-high"), _tempDisplay(high));
+            return;
+          }
+          const { amounts, label, total } = _precipLabels(kind, name, date, values);
+          setText(day.querySelector(".precip-daily-mark span"), total);
+          day.setAttribute("aria-label", label);
+          day.dataset.amounts = amounts.join("|");
+          if (day.getAttribute("aria-pressed") === "true") {
+            row.querySelectorAll(".precip-reading dd").forEach((node, i) => setText(node, amounts[i]));
+          }
+        });
+      });
+    };
+
+    const updateUnits = (root, kind) => {
+      if (kind !== "sun_time") updateSummary(root, kind);
+      const tab = resolveTab(state.forecastTab);
+      const active = { snowfall: "snow", rainfall: "rain", temperature: "temp", daylight: "sun_time" }[tab];
+      if (active !== kind) return;
+      const mode = state.unitModes[kind];
+      if (kind === "sun_time") {
+        setText(root.querySelector(".forecast-unit"), _timeUnit());
+        root.querySelectorAll("[data-sun-time-raw]").forEach(node => setText(node, hhmm(node.dataset.sunTimeRaw, mode)));
+      } else if (root.querySelector(".precip-chart-wrap")) {
+        updateChart(root, kind);
+      } else {
+        setText(root.querySelector(".forecast-unit"), _unit(kind));
+        const showTrace = state.layoutMode === "compact";
+        root.querySelectorAll(`[data-kind="${kind}"][data-metric-value]`).forEach(node => {
+          setText(node, formatters.formatMeasure(Number(node.dataset.metricValue), kind, mode, { showTrace }));
+        });
+      }
+    };
+
+    return { render, renderPrecipReading, updateUnits };
   };
   return { FORECAST_TABS, resolveTab, tabForKey, createRenderer };
 }));
