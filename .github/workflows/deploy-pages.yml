@@ -46,11 +46,26 @@ jobs:
           key: snow-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: snow-history-v1-
 
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Recover published history on a cold cache
+        if: hashFiles('.cache/recent-snow.json') == ''
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p .cache
+          status=$(curl --silent --show-error --proto '=https' --max-time 30 --retry 2 \
+            --output .cache/recent-snow.json --write-out '%{http_code}' "${PAGES_URL%/}/snow-history.json")
+          case "$status" in
+            200) python -m json.tool .cache/recent-snow.json >/dev/null ;;
+            404) rm -f .cache/recent-snow.json ;;
+            *) echo "Cannot recover snow history (HTTP $status)" >&2; exit 1 ;;
+          esac
+
       - name: Record the last 24 validated builds
         run: python -m src.web.forecast_history --site site --archive .cache/recent-snow.json
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
