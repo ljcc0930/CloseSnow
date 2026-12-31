@@ -81,6 +81,23 @@
       </div>
       <div id="resort-timeline-root"></div>
     </section>
+    <details id="elevation-bands" class="raw-data-panel" hidden>
+      <summary>Base, middle and summit forecasts</summary>
+      <p class="hourly-meta">One resort coordinate adjusted for three elevations. Middle is halfway in height. Snowfall can be identical at each elevation. <a hidden target="_blank" rel="noopener noreferrer">Elevation source</a></p>
+      <form><fieldset>
+        <legend>Elevations in feet</legend>
+        <label>Base <input name="base" type="number" min="0" max="29999" required /></label>
+        <label>Summit <input name="summit" type="number" min="1" max="30000" required /></label>
+        <button type="submit">Compare heights</button>
+      </fieldset></form>
+      <p role="status" class="hourly-meta"></p>
+      <div class="table-wrap" role="region" aria-label="Weather by elevation" tabindex="0">
+        <table class="hourly-table">
+          <thead><tr><th>Date</th><th>Elevation</th><th>Low °C</th><th>High °C</th><th>Snow cm</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
     <section id="resort-airport-access-section" class="resort-airport-access-section" hidden>
       <div class="section-heading">
         <h2>Nearby airports</h2>
@@ -98,6 +115,7 @@
   <script src="{{asset_prefix}}/js/compact_daily_summary.js"></script>
   <script src="{{asset_prefix}}/js/resort_hourly_metrics.js"></script>
   <script src="{{asset_prefix}}/js/airport_travel_links.js"></script>
+  <script src="{{asset_prefix}}/js/elevation_bands.js"></script>
   <script src="{{asset_prefix}}/js/hourly_explorer.js"></script>
   <script src="{{asset_prefix}}/js/resort_hourly.js"></script>
 </body>

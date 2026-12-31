@@ -1255,3 +1255,20 @@ th .day-label-weekday {
     font-size: 12px;
   }
 }
+
+#elevation-bands fieldset {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+#elevation-bands input, #elevation-bands button {
+  padding: 8px;
+  color: var(--ink-950);
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: 6px;
+}
