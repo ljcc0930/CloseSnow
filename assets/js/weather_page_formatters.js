@@ -37,6 +37,13 @@
     return num.toFixed(1);
   };
 
+  const forecastAgeNotice = (stamp, now = Date.now()) => {
+    const age = now - Date.parse(stamp);
+    if (!Number.isFinite(age)) return "Update time unavailable";
+    if (age < 3 * 3600000) return "";
+    return `Forecast update delayed · ${Math.floor(age / 3600000)} h old`;
+  };
+
   const formatDayLabel = (dateText) => {
     const text = String(dateText || "").trim();
     if (!text) return "";
@@ -77,6 +84,7 @@
     dayLabelHtml,
     escapeHtml,
     formatDayLabel,
+    forecastAgeNotice,
     formatMeasure,
     formatTemp,
     isTruthyParam,
