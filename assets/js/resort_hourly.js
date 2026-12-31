@@ -20,6 +20,7 @@ const metaEl = document.getElementById("hourly-meta");
 const errorEl = document.getElementById("hourly-error");
 const chartErrorEl = document.getElementById("hourly-chart-error");
 const chartsEl = document.getElementById("hourly-charts");
+const rawDataPanel = document.getElementById("hourly-raw-data");
 const table = document.getElementById("hourly-table");
 const thead = table ? table.querySelector("thead") : null;
 const tbody = table ? table.querySelector("tbody") : null;
@@ -27,6 +28,7 @@ let metaState = null;
 let localTimeTimerId = null;
 let timelineAutoCentered = false;
 let lastHourlyPayload = null;
+let pendingTablePayload = null;
 let chartResizeRafId = null;
 
 const metricDefs = Array.isArray(hourlyMetricHelpers.metricDefs) ? hourlyMetricHelpers.metricDefs : [];
@@ -459,7 +461,9 @@ const renderHourlyTable = (payload) => {
   thead.innerHTML = `<tr>${["time", ...metricDefs.map((m) => m.label)].map((h) => `<th>${h}</th>`).join("")}</tr>`;
 
   const rows = times.map((time, idx) => {
-    const cells = [`<td>${time}</td>`];
+    const timestamp = String(time ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const heading = timestamp.replace(/^(\d{4}-\d{2}-\d{2})T/, '<span class="hour-date">$1</span><span class="hour-separator">T</span>');
+    const cells = [`<th scope="row">${heading}</th>`];
     metricDefs.forEach((metric) => {
       const values = Array.isArray(hourly[metric.key]) ? hourly[metric.key] : [];
       cells.push(`<td>${formatValue(values[idx])}</td>`);
@@ -467,6 +471,12 @@ const renderHourlyTable = (payload) => {
     return `<tr>${cells.join("")}</tr>`;
   });
   tbody.innerHTML = rows.join("");
+};
+
+const renderPendingHourlyTable = () => {
+  if (!pendingTablePayload || (rawDataPanel && !rawDataPanel.open)) return;
+  renderHourlyTable(pendingTablePayload);
+  pendingTablePayload = null;
 };
 
 const loadHourly = async () => {
@@ -513,7 +523,8 @@ const loadHourly = async () => {
     renderNearbyAirports(payload);
     renderMeta();
     syncLocalTimeTimer();
-    renderHourlyTable(payload);
+    pendingTablePayload = payload;
+    renderPendingHourlyTable();
     try {
       renderHourlyCharts(payload);
     } catch (chartErr) {
@@ -524,6 +535,7 @@ const loadHourly = async () => {
     setChartError("");
     metaState = null;
     lastHourlyPayload = null;
+    pendingTablePayload = null;
     syncLocalTimeTimer();
     renderLocalTime();
     renderWebsiteLink(null);
@@ -542,6 +554,7 @@ if (refreshBtn) {
 if (hoursSelect) {
   hoursSelect.addEventListener("change", loadHourly);
 }
+rawDataPanel?.addEventListener("toggle", renderPendingHourlyTable);
 window.addEventListener("resize", rerenderChartsForResize);
 
 renderResortSnapshot();

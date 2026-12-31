@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import sys
+import threading
+from contextlib import contextmanager
 from copy import deepcopy
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict
 
@@ -12,6 +15,23 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from src.contract import SCHEMA_VERSION  # noqa: E402
+
+
+@pytest.fixture
+def http_server():
+    @contextmanager
+    def serve(handler):
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            # shutdown() waits for the next poll, even after the last request has finished.
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            thread.start()
+            try:
+                yield f"http://127.0.0.1:{server.server_port}"
+            finally:
+                server.shutdown()
+                thread.join()
+
+    return serve
 
 
 def _build_sample_report() -> Dict[str, Any]:

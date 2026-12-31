@@ -47,16 +47,21 @@ def test_json_cache_load_invalid_file_falls_back(tmp_path):
     cache = JsonCache(str(cache_file))
     assert cache.data["version"] == 1
     assert cache.data["entries"] == {}
-
-
-def test_json_cache_save_round_trip(tmp_path):
-    cache_file = tmp_path / "cache.json"
-    cache = JsonCache(str(cache_file))
-    cache.set("k1", {"a": 1})
     cache.save()
-    parsed = json.loads(cache_file.read_text(encoding="utf-8"))
-    assert "entries" in parsed
-    assert "k1" in parsed["entries"]
+    assert json.loads(cache_file.read_text(encoding="utf-8")) == cache.data
+
+
+def test_json_cache_clean_reader_preserves_later_writes(tmp_path):
+    cache_file = tmp_path / "cache.json"
+    writer = JsonCache(str(cache_file))
+    writer.set("first", 1)
+    writer.save()
+    reader = JsonCache(str(cache_file))
+    assert reader.get("first", max_age_seconds=60) == 1
+    writer.set("second", 2)
+    writer.save()
+    reader.save()
+    assert JsonCache(str(cache_file)).get("second", max_age_seconds=60) == 2
 
 
 def test_resort_coordinate_cache_normalizes_query_and_saves_when_dirty(tmp_path):

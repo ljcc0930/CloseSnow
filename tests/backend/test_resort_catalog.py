@@ -15,12 +15,6 @@ from src.backend.services.resort_selection_service import load_supported_resort_
 from src.shared.config import DEFAULT_RESORTS_FILE
 
 
-def _load_curated_coordinate_cache() -> dict[str, dict]:
-    cache_path = Path(DEFAULT_RESORTS_FILE).resolve().parent / ".cache" / "resort_coordinates.json"
-    payload = json.loads(cache_path.read_text(encoding="utf-8"))
-    return payload["entries"]
-
-
 def test_load_resort_catalog_from_txt(tmp_path):
     p = tmp_path / "plain_resorts.txt"
     p.write_text("Snowbird, UT\n# comment\n\nSnowbird, UT\nSolitude, UT\n", encoding="utf-8")
@@ -111,6 +105,12 @@ def test_read_resort_queries_respects_default_enabled(tmp_path):
     )
     assert read_resort_queries(str(p)) == ["Snowbird, UT"]
     assert read_resort_queries(str(p), include_all=True) == ["Snowbird, UT", "Alpental, WA"]
+
+
+@pytest.mark.parametrize(("lat", "lon", "field"), [(90.1, 0, "latitude"), (0, -180.1, "longitude")])
+def test_validate_resort_catalog_rejects_out_of_range_coordinates(lat, lon, field):
+    errors = validate_resort_catalog([{"latitude": lat, "longitude": lon}])
+    assert any(f"invalid {field}" in error for error in errors)
 
 
 def test_validate_resort_catalog_reports_integrity_errors():
@@ -364,7 +364,7 @@ def test_default_catalog_uses_verified_ikon_destination_urls():
         "chamonix-mont-blanc-valley-france": "https://www.montblancnaturalresort.com/fr/",
         "shiga-kogen-mountain-resort-japan": "https://www.shigakogen-ski.or.jp/",
         "snow-valley-ca": "https://www.bigbearmountainresort.com/",
-        "yunding-snow-park-china": "http://www.secretgardenresorts.com",
+        "yunding-snow-park-china": "https://secretgardenresorts.com/",
     }
 
 
@@ -396,27 +396,23 @@ def test_default_catalog_includes_requested_non_default_independent_resorts():
         assert item["longitude"] is not None
 
 
-def test_curated_coordinate_cache_keeps_audited_public_locations():
-    cache_entries = _load_curated_coordinate_cache()
+def test_tracked_catalog_has_unique_queries_and_valid_forecast_locations():
+    rows = json.loads(Path(DEFAULT_RESORTS_FILE).read_text(encoding="utf-8"))
+    assert validate_resort_catalog(rows) == []
+    for row in rows:
+        assert row.get("latitude") is not None and row.get("longitude") is not None, row["resort_id"]
 
-    assert cache_entries["coronet peak, queenstown, new zealand"] == {
-        "name": "Coronet Peak",
-        "latitude": -44.9271,
-        "longitude": 168.7362,
-        "country": "NZ",
-        "admin1": None,
-    }
-    assert cache_entries["jackson hole mountain resort, wy"] == {
-        "name": "Jackson Hole Mountain Resort",
-        "latitude": 43.588635,
-        "longitude": -110.82826740000002,
-        "country": "US",
-        "admin1": "WY",
-    }
-    assert cache_entries["yunding snow park, china"] == {
-        "name": "Yunding Snow Park",
-        "latitude": 40.565488,
-        "longitude": 115.2681,
-        "country": "CN",
-        "admin1": None,
-    }
+
+@pytest.mark.parametrize(
+    ("resort_id", "latitude", "longitude"),
+    [
+        ("coronet-peak-new-zealand", -44.9271, 168.7362),
+        ("jackson-hole-mountain-resort-wy", 43.588635, -110.82826740000002),
+        ("yunding-snow-park-china", 40.94694, 115.42783),
+        ("killington-pico-vt", 43.66074, -72.84367),
+        ("the-summit-at-snoqualmie-wa", 47.42423, -121.41673),
+    ],
+)
+def test_default_catalog_keeps_audited_locations(resort_id, latitude, longitude):
+    row = next(row for row in load_resort_catalog(DEFAULT_RESORTS_FILE) if row["resort_id"] == resort_id)
+    assert (row["latitude"], row["longitude"]) == (latitude, longitude)

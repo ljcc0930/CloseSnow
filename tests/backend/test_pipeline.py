@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from dataclasses import FrozenInstanceError
 
@@ -126,20 +127,15 @@ def _patch_pipeline_primitives(monkeypatch, tmp_path):
     monkeypatch.setattr("src.backend.pipeline.JsonCache", _DummyJsonCache)
     monkeypatch.setattr("src.backend.pipeline.ResortCoordinateCache", _DummyCoordCache)
     seed_unified_calls = []
-    seed_catalog_calls = []
     monkeypatch.setattr(
         "src.backend.pipeline.seed_coordinate_cache_from_unified",
         lambda cache, path: seed_unified_calls.append(path),
     )
-    monkeypatch.setattr(
-        "src.backend.pipeline.seed_coordinate_cache_from_catalog",
-        lambda cache, path: seed_catalog_calls.append(path),
-    )
-    return seed_unified_calls, seed_catalog_calls
+    return seed_unified_calls
 
 
 def test_run_pipeline_builds_contract_and_dedupes(monkeypatch, tmp_path):
-    seed_unified_calls, seed_catalog_calls = _patch_pipeline_primitives(monkeypatch, tmp_path)
+    seed_unified_calls = _patch_pipeline_primitives(monkeypatch, tmp_path)
     captured = {}
     monkeypatch.setattr(
         "src.backend.pipeline.load_resort_catalog",
@@ -206,7 +202,6 @@ def test_run_pipeline_builds_contract_and_dedupes(monkeypatch, tmp_path):
     assert out["reports"][0]["ljcc_favorite"] is True
     assert out["reports"][0]["display_name"] == "Alpha Resort"
     assert ".cache/resorts_weather_unified.json" in seed_unified_calls
-    assert pipeline.DEFAULT_RESORTS_FILE in seed_catalog_calls
 
 
 def test_run_pipeline_writes_outputs_when_enabled(monkeypatch, tmp_path):
@@ -313,3 +308,39 @@ def test_run_pipeline_enriches_nearby_airports(monkeypatch, tmp_path):
     assert len(nearby) == 1
     assert nearby[0]["iata_code"] == "SLC"
     assert nearby[0]["distance_miles"] > 0
+
+
+@pytest.mark.parametrize("custom", [False, True], ids=["relative-default-path", "custom-overrides-default"])
+def test_pipeline_reads_each_catalog_once_and_preserves_precedence(monkeypatch, tmp_path, custom):
+    _patch_pipeline_primitives(monkeypatch, tmp_path)
+    monkeypatch.chdir(tmp_path)
+    default_file = tmp_path / "resorts.yml"
+    default_entry = {"query": "A", "display_name": "Default A", "latitude": 40, "longitude": -111}
+    disabled = {"query": "B", "default_enabled": False}
+    default_file.write_text(json.dumps([default_entry, disabled]), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "DEFAULT_RESORTS_FILE", str(default_file))
+    requested = default_file
+    expected = default_entry
+    if custom:
+        requested = tmp_path / "custom.json"
+        expected = {**default_entry, "display_name": "Custom A", "latitude": 41}
+        requested.write_text(json.dumps([expected, disabled]), encoding="utf-8")
+
+    reads = []
+    load_catalog = pipeline.load_resort_catalog
+
+    def count_read(path):
+        reads.append(path)
+        return load_catalog(path)
+
+    async def forecast(selected, coord_cache, **kwargs):
+        assert selected == ["A"]
+        assert dict(coord_cache.set_calls)["A"]["latitude"] == expected["latitude"]
+        return {"reports": [{"query": "A", "daily": []}], "failed": []}
+
+    monkeypatch.setattr(pipeline, "load_resort_catalog", count_read)
+    monkeypatch.setattr(pipeline, "_run_pipeline_async", forecast)
+    payload = pipeline.compute_pipeline_payload(resorts_file=requested.name)
+
+    assert reads == ([str(default_file), str(requested)] if custom else [str(default_file)])
+    assert payload["reports"][0]["display_name"] == expected["display_name"]

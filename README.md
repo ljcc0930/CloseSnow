@@ -300,6 +300,8 @@ This keeps static and dynamic page behavior aligned.
 
 Default source is `resorts.yml` (JSON-compatible list format). The old repo-root `resorts.txt` sample file is no longer part of the workflow; if needed, pass any custom plain-text file explicitly via `--resorts-file`.
 
+The 2026–27 catalog covers lift access on the full Ikon and Epic passes, including limited-day partners. Ikon Bonus Mountains can be found by searching for `Ikon Bonus Mountain`. Some destinations cover several ski areas. For example, Hakuba Valley uses Happo-One as its forecast point, while Boston Mills and Brandywine each have a forecast. Check the pass operator for dates, reservations, and lodging requirements. [Ikon Pass access](https://www.ikonpass.com/en/shop-passes/ikon-pass) · [Ikon Bonus Mountains](https://www.ikonpass.com/en/bonus-mountain-program) · [Epic Pass access](https://www.epicpass.com/pass-results/college.aspx) · [Epic partner terms](https://www.epicpass.com/regions/partner-resorts.aspx)
+
 Catalog fields:
 
 - `resort_id`
@@ -307,6 +309,8 @@ Catalog fields:
 - `name`
 - `display_name`
 - `website`
+- `city` and `address` identify a visitor access point for the ski area
+- `latitude` and `longitude` locate the forecast on the mountain or at a representative lift for multi-area destinations
 - `state`
 - `country`
 - `region`
@@ -316,6 +320,7 @@ Catalog fields:
 
 Notes:
 
+- Visitor locations come from resort operators and the [Ikon destination directory](https://www.ikonpass.com/en/destinations). Lift locations used for the coordinate audit come from [OpenSkiData / OpenSkiMap](https://www.openskidata.org/#license), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), [Skimap.org](https://skimap.org/), [Who's On First](https://whosonfirst.org/) and © [Mapterhorn](https://mapterhorn.com/).
 - Sync tooling manages Ikon/Epic/Indy metadata; independent entries are manually curated
 - Main page filter controls currently expose Ikon/Epic toggles
 - Runtime API/filter scope currently includes resorts that have Epic, Ikon, or independent pass types
@@ -354,7 +359,7 @@ Contract types are defined in `src/contract/weather_payload_v1.py`.
 
 - Base cache path: `.cache/open_meteo_cache.json`
 - Runtime date-suffixed cache: `.cache/open_meteo_cache_YYYY-MM-DD.json`
-- Coordinate cache: `.cache/resort_coordinates.json`
+- Daily and hourly forecasts seed their coordinates from `resorts.yml`. Geocoded locations for custom queries are cached locally in `.cache/runtime_resort_coordinates.json`.
 - Default TTL:
   - Geocode: `720` hours
   - Forecast/hourly: `3` hours
@@ -380,7 +385,7 @@ The sync script:
 - Pulls Ikon/Epic/Indy source lists
 - Merges into existing catalog (preserving `default_enabled`)
 - Validates catalog schema and pass coverage
-- Checks Ikon destination coverage against `https://www.ikonpass.com/en/destinations` (can be skipped)
+- Checks the Ikon destination directory (can be skipped). For a seasonal roster update, also compare both full-pass access lists and Ikon Bonus Mountains linked above. The sync sources can omit partners and retain past affiliations.
 
 ## Testing
 

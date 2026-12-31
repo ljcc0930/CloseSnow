@@ -576,6 +576,7 @@ def normalize_existing_entry(entry: Dict[str, Any]) -> Dict[str, Any] | None:
         default_enabled = bool(default_enabled_raw)
 
     return {
+        **entry,
         "resort_id": clean_text(entry.get("resort_id") or slugify(query)),
         "query": query,
         "name": name,

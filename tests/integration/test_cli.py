@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,27 +17,6 @@ from src.backend.constants import (
 from src.shared.config import DEFAULT_RESORTS_FILE
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.static_assets import copy_static_assets
-
-
-def test_build_parser_has_all_commands():
-    parser = cli.build_parser()
-    args = parser.parse_args(["fetch"])
-    assert args.command == "fetch"
-    assert args.api_retries == 2
-    args = parser.parse_args(["fetch", "--api-retries", "5"])
-    assert args.api_retries == 5
-    args = parser.parse_args(["render"])
-    assert args.command == "render"
-    args = parser.parse_args(["static"])
-    assert args.command == "static"
-    args = parser.parse_args(["serve-static"])
-    assert args.command == "serve-static"
-    args = parser.parse_args(["serve"])
-    assert args.command == "serve"
-    args = parser.parse_args(["serve-data"])
-    assert args.command == "serve-data"
-    args = parser.parse_args(["serve-web"])
-    assert args.command == "serve-web"
 
 
 def test_build_parser_shared_option_defaults_and_overrides():
@@ -142,98 +122,53 @@ def _fake_static_result(tmp_path: Path, *, fetched: bool = True, rendered: bool 
     return SimpleNamespace(fetch_result=fetch_result, render_result=render_result)
 
 
-def test_run_fetch(monkeypatch, tmp_path, capsys):
-    args = _build_fetch_like_args(tmp_path)
-    captured = {}
+def test_fetch_command_builds_requested_bundle(monkeypatch, tmp_path, capsys):
+    output = tmp_path / "data.json"
+    monkeypatch.setattr(
+        sys, "argv", ["closesnow", "fetch", "--output-json", str(output), "--include-all-resorts", "--api-retries", "5"]
+    )
 
-    def fake_fetch_static_bundle(request):  # noqa: ANN001
-        captured["request"] = request
-        return SimpleNamespace(
-            bundle=SimpleNamespace(input_json=Path(args.output_json)),
-            hourly_json_paths=(tmp_path / "resort" / "snowbird-ut" / "hourly.json",),
-        )
+    def fetch(request):
+        assert request.payload_request.output_json == str(output)
+        assert request.payload_request.include_all_resorts is True
+        assert request.payload_request.runtime.max_workers == DEFAULT_MAX_WORKERS
+        assert request.payload_request.runtime.api_retries == 5
+        return SimpleNamespace(hourly_json_paths=())
 
-    monkeypatch.setattr("src.cli.fetch_static_bundle", fake_fetch_static_bundle)
-    rc = cli.run_fetch(args)
-    out = capsys.readouterr().out
-    assert rc == 0
-    assert "Done:" in out
-    request = captured["request"].payload_request
-    assert request.output_json == args.output_json
-    assert request.runtime.max_workers == 8
+    monkeypatch.setattr(cli, "fetch_static_bundle", fetch)
+    assert cli.main() == 0
+    assert f"Done: {output}" in capsys.readouterr().out
 
 
-def test_payload_build_request_forwards_include_all_resorts(tmp_path):
-    args = _build_fetch_like_args(tmp_path)
-    args.include_all_resorts = True
-    request = cli._payload_build_request(args, output_json=args.output_json)
-    assert request.include_all_resorts is True
-    assert request.runtime.api_retries == 2
+def test_render_command_uses_requested_paths(monkeypatch, tmp_path, capsys):
+    source, output = tmp_path / "in.json", tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["closesnow", "render", "--input-json", str(source), "--output-dir", str(output)])
+
+    def render(request):
+        assert request.input_json == str(source)
+        assert request.output_dir == str(output)
+        return SimpleNamespace(hourly_page_paths=(), asset_directories=())
+
+    monkeypatch.setattr(cli, "render_static_bundle", render)
+    assert cli.main() == 0
+    assert str(output / "index.html") in capsys.readouterr().out
 
 
-def test_run_render(monkeypatch, tmp_path, capsys):
-    args = argparse.Namespace(input_json=str(tmp_path / "in.json"), output_dir=str(tmp_path / "out"))
-    captured = {}
+def test_static_command_builds_and_renders_in_output_directory(monkeypatch, tmp_path, capsys):
+    output = tmp_path / "site"
+    monkeypatch.setattr(sys, "argv", ["closesnow", "static", "--output-dir", str(output), "--max-workers", "5"])
 
-    def fake_render_static_bundle(request):  # noqa: ANN001
-        captured["request"] = request
-        return SimpleNamespace(
-            index_html=Path(args.output_dir) / "index.html",
-            hourly_page_paths=(),
-            asset_directories=(Path(args.output_dir) / "assets" / "css",),
-        )
+    def build(request):
+        assert request.skip_fetch is False
+        assert request.skip_render is False
+        assert request.fetch.payload_request.output_json == str(output / "data.json")
+        assert request.fetch.payload_request.runtime.max_workers == 5
+        assert request.render.resolved_output_dir == output
+        return _fake_static_result(output)
 
-    monkeypatch.setattr("src.cli.render_static_bundle", fake_render_static_bundle)
-    rc = cli.run_render(args)
-    out = capsys.readouterr().out
-    assert rc == 0
-    assert "Done:" in out
-    assert captured["request"].input_json == args.input_json
-    assert captured["request"].output_dir == args.output_dir
-
-
-def test_run_static_default(monkeypatch, tmp_path, capsys):
-    args = _build_fetch_like_args(tmp_path)
-    args.output_dir = str(tmp_path / "site")
-    args.output_json = None
-    args.skip_fetch = False
-    args.skip_render = False
-
-    captured = {}
-
-    def fake_build_static_site(request):  # noqa: ANN001
-        captured["request"] = request
-        return _fake_static_result(Path(args.output_dir))
-
-    monkeypatch.setattr("src.cli.build_static_site", fake_build_static_site)
-    rc = cli.run_static(args)
-    out = capsys.readouterr().out
-    assert rc == 0
-    assert "Done:" in out
-    assert captured["request"].skip_fetch is False
-    assert captured["request"].skip_render is False
-
-
-def test_run_static_forwards_max_workers_to_fetch_only(monkeypatch, tmp_path):
-    args = _build_fetch_like_args(tmp_path)
-    args.max_workers = 5
-    args.output_dir = str(tmp_path / "site")
-    args.output_json = None
-    args.skip_fetch = False
-    args.skip_render = False
-    captured = {}
-
-    def fake_build_static_site(request):  # noqa: ANN001
-        captured["request"] = request
-        return _fake_static_result(Path(args.output_dir))
-
-    monkeypatch.setattr("src.cli.build_static_site", fake_build_static_site)
-
-    rc = cli.run_static(args)
-
-    assert rc == 0
-    assert captured["request"].fetch.payload_request.runtime.max_workers == 5
-    assert not hasattr(captured["request"].render, "runtime")
+    monkeypatch.setattr(cli, "build_static_site", build)
+    assert cli.main() == 0
+    assert str(output / "index.html") in capsys.readouterr().out
 
 
 def test_run_static_skip_fetch(monkeypatch, tmp_path):
@@ -257,17 +192,6 @@ def test_run_static_skip_fetch(monkeypatch, tmp_path):
     assert captured["request"].skip_fetch is True
 
 
-def test_run_static_skip_fetch_reports_missing_payload(tmp_path):
-    args = _build_fetch_like_args(tmp_path)
-    args.output_dir = str(tmp_path / "site")
-    args.output_json = None
-    args.skip_fetch = True
-    args.skip_render = False
-
-    with pytest.raises(FileNotFoundError, match="static --skip-fetch"):
-        cli.run_static(args)
-
-
 def test_run_static_skip_render(monkeypatch, tmp_path):
     args = _build_fetch_like_args(tmp_path)
     args.output_dir = str(tmp_path / "site")
@@ -284,25 +208,6 @@ def test_run_static_skip_render(monkeypatch, tmp_path):
     rc = cli.run_static(args)
     assert rc == 0
     assert captured["request"].skip_render is True
-
-
-def test_run_static_uses_output_dir_for_json_and_html(monkeypatch, tmp_path):
-    args = _build_fetch_like_args(tmp_path)
-    args.output_dir = str(tmp_path / "site")
-    args.output_json = None
-    args.skip_fetch = False
-    args.skip_render = False
-    captured = {}
-
-    def fake_build_static_site(request):  # noqa: ANN001
-        captured["request"] = request
-        return _fake_static_result(Path(args.output_dir))
-
-    monkeypatch.setattr("src.cli.build_static_site", fake_build_static_site)
-    cli.run_static(args)
-    request = captured["request"]
-    assert request.fetch.payload_request.output_json == str(tmp_path / "site" / "data.json")
-    assert request.render.resolved_output_dir == tmp_path / "site"
 
 
 def test_run_static_server_boot_path(monkeypatch, tmp_path, capsys):
@@ -331,25 +236,10 @@ def test_run_static_server_boot_path(monkeypatch, tmp_path, capsys):
         output_html.write_text("<!doctype html>", encoding="utf-8")
         output_json.write_text("{}", encoding="utf-8")
 
-    args = argparse.Namespace(
-        host="127.0.0.1",
-        port=8011,
-        directory=str(tmp_path),
-        resort=[],
-        resorts_file="resorts.yml",
-        include_all_resorts=False,
-        cache_file=".cache/open_meteo_cache.json",
-        geocode_cache_hours=720,
-        forecast_cache_hours=3,
-        max_workers=8,
-        skip_fetch=False,
-        skip_render=False,
-        output_dir=None,
-        output_json=None,
-    )
+    monkeypatch.setattr(sys, "argv", ["closesnow", "serve-static", "--directory", str(tmp_path)])
     monkeypatch.setattr("src.cli.run_static", fake_run_static)
     monkeypatch.setattr("src.cli.ThreadingHTTPServer", DummyServer)
-    rc = cli.run_static_server(args)
+    rc = cli.main()
     out = capsys.readouterr().out
     assert rc == 0
     assert captured["output_dir"] == str(tmp_path)
@@ -424,172 +314,44 @@ def test_run_render_uses_input_parent_when_output_dir_missing(monkeypatch, tmp_p
     assert captured["request"].resolved_output_dir == input_json.parent.resolve()
 
 
-def test_run_server_boot_path(monkeypatch, capsys):
-    calls = {"closed": False, "served": False}
+@pytest.mark.parametrize(
+    ("command", "handler_name", "port", "banner"),
+    [
+        ("serve", "make_handler", 8010, "Serving dynamic page"),
+        ("serve-data", "make_data_handler", 8020, "Serving backend data API"),
+        ("serve-web", "make_handler", 8010, "Serving frontend web"),
+    ],
+)
+def test_server_command_starts_and_closes(monkeypatch, capsys, command, handler_name, port, banner):
+    monkeypatch.setattr(sys, "argv", ["closesnow", command])
+    handler = object()
+    monkeypatch.setattr(cli, handler_name, lambda **kwargs: handler)
+    events = []
 
-    class DummyServer:
-        def __init__(self, addr, handler):  # noqa: ANN001
-            assert addr == ("127.0.0.1", 8010)
-            assert handler == "handler"
+    class Server:
+        def __init__(self, address, request_handler):
+            assert address == ("127.0.0.1", port)
+            assert request_handler is handler
 
         def serve_forever(self):
-            calls["served"] = True
+            events.append("serve")
             raise KeyboardInterrupt
 
         def server_close(self):
-            calls["closed"] = True
+            events.append("close")
 
-    args = argparse.Namespace(
-        host="127.0.0.1",
-        port=8010,
-        cache_file=".cache/a.json",
-        geocode_cache_hours=720,
-        forecast_cache_hours=3,
-        max_workers=8,
-        api_retries=2,
-    )
-    monkeypatch.setattr("src.cli.make_handler", lambda **kwargs: "handler")
-    monkeypatch.setattr("src.cli.ThreadingHTTPServer", DummyServer)
-    rc = cli.run_server(args)
+    monkeypatch.setattr(cli, "ThreadingHTTPServer", Server)
+    assert cli.main() == 0
+    assert events == ["serve", "close"]
     out = capsys.readouterr().out
-    assert rc == 0
-    assert calls["served"] is True
-    assert calls["closed"] is True
-    assert "Serving dynamic page" in out
-
-
-def test_run_data_server_boot_path(monkeypatch, capsys):
-    calls = {"closed": False, "served": False}
-
-    class DummyServer:
-        def __init__(self, addr, handler):  # noqa: ANN001
-            assert addr == ("127.0.0.1", 8020)
-            assert handler == "handler"
-
-        def serve_forever(self):
-            calls["served"] = True
-            raise KeyboardInterrupt
-
-        def server_close(self):
-            calls["closed"] = True
-
-    args = argparse.Namespace(
-        host="127.0.0.1",
-        port=8020,
-        cache_file=".cache/a.json",
-        geocode_cache_hours=720,
-        forecast_cache_hours=3,
-        max_workers=8,
-        allow_origin="*",
-        api_retries=2,
-    )
-    monkeypatch.setattr("src.cli.make_data_handler", lambda **kwargs: "handler")
-    monkeypatch.setattr("src.cli.ThreadingHTTPServer", DummyServer)
-    rc = cli.run_data_server(args)
-    out = capsys.readouterr().out
-    assert rc == 0
-    assert calls["served"] is True
-    assert calls["closed"] is True
-    assert "Serving backend data API" in out
-
-
-def test_run_web_server_boot_path(monkeypatch, capsys):
-    calls = {"closed": False, "served": False}
-
-    class DummyServer:
-        def __init__(self, addr, handler):  # noqa: ANN001
-            assert addr == ("127.0.0.1", 8010)
-            assert handler == "handler"
-
-        def serve_forever(self):
-            calls["served"] = True
-            raise KeyboardInterrupt
-
-        def server_close(self):
-            calls["closed"] = True
-
-    args = argparse.Namespace(
-        host="127.0.0.1",
-        port=8010,
-        data_mode="api",
-        data_source="http://127.0.0.1:8020/api/data",
-        data_timeout=11,
-        cache_file=".cache/a.json",
-        geocode_cache_hours=720,
-        forecast_cache_hours=3,
-        max_workers=8,
-        api_retries=2,
-    )
-    monkeypatch.setattr("src.cli.make_handler", lambda **kwargs: "handler")
-    monkeypatch.setattr("src.cli.ThreadingHTTPServer", DummyServer)
-    rc = cli.run_web_server(args)
-    out = capsys.readouterr().out
-    assert rc == 0
-    assert calls["served"] is True
-    assert calls["closed"] is True
-    assert "Serving frontend web" in out
-    assert "Data mode: api" in out
-
-
-def test_main_dispatches_fetch(monkeypatch):
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: argparse.Namespace(command="fetch"))})(),
-    )
-    monkeypatch.setattr("src.cli.run_fetch", lambda args: 7)
-    assert cli.main() == 7
+    assert banner in out
+    if command == "serve-web":
+        assert "Data mode: api" in out
 
 
 def test_main_reports_static_missing_payload_without_traceback(monkeypatch, tmp_path, capsys):
-    args = _build_fetch_like_args(tmp_path)
-    args.command = "static"
-    args.output_dir = str(tmp_path / "site")
-    args.output_json = None
-    args.skip_fetch = True
-    args.skip_render = False
-
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: args)})(),
-    )
-
+    monkeypatch.setattr(sys, "argv", ["closesnow", "static", "--output-dir", str(tmp_path), "--skip-fetch"])
     assert cli.main() == 2
     err = capsys.readouterr().err
-    assert "Error:" in err
     assert "static --skip-fetch" in err
-
-
-def test_main_dispatches_serve_static(monkeypatch):
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: argparse.Namespace(command="serve-static"))})(),
-    )
-    monkeypatch.setattr("src.cli.run_static_server", lambda args: 8)
-    assert cli.main() == 8
-
-
-def test_main_dispatches_serve_data(monkeypatch):
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: argparse.Namespace(command="serve-data"))})(),
-    )
-    monkeypatch.setattr("src.cli.run_data_server", lambda args: 9)
-    assert cli.main() == 9
-
-
-def test_main_dispatches_serve_web(monkeypatch):
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: argparse.Namespace(command="serve-web"))})(),
-    )
-    monkeypatch.setattr("src.cli.run_web_server", lambda args: 10)
-    assert cli.main() == 10
-
-
-def test_main_raises_for_unknown_command(monkeypatch):
-    monkeypatch.setattr(
-        "src.cli.build_parser",
-        lambda: type("P", (), {"parse_args": staticmethod(lambda: argparse.Namespace(command="unknown"))})(),
-    )
-    with pytest.raises(ValueError, match="Unsupported command"):
-        cli.main()
+    assert "Traceback" not in err

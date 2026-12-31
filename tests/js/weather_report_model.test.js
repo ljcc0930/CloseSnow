@@ -13,6 +13,32 @@ const filters = (overrides = {}) => ({
 });
 const ids = (items) => items.map((report) => report.resort_id);
 
+test("mobile table history uses the published forecast boundary and aligns sparse resorts by date", () => {
+  const day = (date, snow) => ({ date, snowfall_cm: snow });
+  const data = [
+    { past_14d_daily: [day("2026-10-17", 99), day("2026-10-18", 0), day("2026-10-31", 8), day("2026-11-01", 90)],
+      daily: [day("2026-11-01", 3), day("2026-11-02", 0), day("2026-11-03", 15)] },
+    { daily: [day("2026-11-02", 4)] },
+    { past_14d_daily: [day("2026-10-31", 7)], daily: [{ snowfall_cm: 5 }] },
+  ];
+  const { history, forecast, rows } = model.forecastTableTimeline(data, 2, "2026-12-03");
+  assert.deepEqual(history, ["2026-10-18", "2026-10-31"]);
+  assert.deepEqual(forecast, ["2026-11-01", "2026-11-02"]);
+  assert.deepEqual(rows.map(row => row.days.map(d => d.snowfall_cm)), [
+    [0, 8, 3, 0], [undefined, undefined, undefined, 4], [undefined, 7, 5, undefined],
+  ]);
+});
+
+test("dated history can precede undated forecast columns or stand alone", () => {
+  const past = { date: "2026-01-11", snowfall_cm: 1 };
+  const legacy = { snowfall_cm: 0 };
+  const timeline = daily => model.forecastTableTimeline([{ past_14d_daily: [past], daily }], 2, "2026-01-12");
+  assert.deepEqual(timeline([legacy]).rows[0].days, [past, legacy, {}]);
+  assert.deepEqual(timeline([]).rows[0].days, [past]);
+  assert.deepEqual(timeline([]).forecast, []);
+  assert.deepEqual(model.forecastTableTimeline([{ past_14d_daily: [past] }], 2, "2026-12-03").history, [past.date]);
+});
+
 test("precipitation bars share a calendar and scale across resorts, even with gaps or short forecasts", () => {
   const dated = (date, snowfall_cm) => ({ date, snowfall_cm, blocks: [0, snowfall_cm, 0] });
   const { dates, rows, maximumDaily } = model.precipitationTimeline([
@@ -32,6 +58,24 @@ test("precipitation bars share a calendar and scale across resorts, even with ga
   assert.deepEqual(rows[0].days.slice(6, 10).map(day => day.total), [5, 1, null, 3]);
   assert.equal(rows[0].days[21].total, 2);
   assert.deepEqual(rows[1].days.slice(6, 10).map(day => day.total), [null, null, 10, null]);
+});
+
+test("temperature ranges preserve individual observations and include freezing in the shared scale", () => {
+  const today = new Date(2026, 10, 1);
+  const reading = (date, low, high) => ({ date, temperature_min_c: low, temperature_max_c: high });
+  const timeline = model.temperatureTimeline([{
+    past_14d_daily: [reading("2026-10-31", -8, -2)],
+    daily: [reading("2026-11-01", 0, 0), reading("2026-11-02", null, 4), reading("2026-11-03", 20, -5)],
+  }, { daily: [reading("2026-11-01", 3, 10)] }], today);
+  assert.equal(timeline.minimum, -8);
+  assert.equal(timeline.maximum, 10);
+  assert.equal(timeline.dates.length, 22);
+  assert.deepEqual(timeline.rows[0].days.slice(6, 10), [
+    { low: -8, high: -2 }, { low: 0, high: 0 }, { low: null, high: 4 }, { low: null, high: null },
+  ]);
+  const warm = model.temperatureTimeline([{ daily: [reading("2026-11-01", 3, 10)] }], today);
+  assert.equal(warm.minimum, 0);
+  assert.equal(warm.maximum, 10);
 });
 
 test("search all overrides saved scope but still matches indexed aliases", () => {

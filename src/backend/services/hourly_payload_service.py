@@ -8,12 +8,11 @@ from src.backend.cache import JsonCache, ResortCoordinateCache, dated_cache_path
 from src.backend.constants import (
     API_RETRY_TIMES,
     COORDINATES_CACHE_FILE,
-    CURATED_COORDINATES_CACHE_FILE,
     DEFAULT_MAX_WORKERS,
     DEFAULT_NEARBY_AIRPORT_RADIUS_MILES,
     ECMWF_MODEL,
 )
-from src.backend.io import seed_coordinate_cache_from_coordinate_cache_file, seed_coordinate_cache_from_entries
+from src.backend.io import seed_coordinate_cache_from_entries
 from src.backend.models import ResortLocation
 from src.backend.open_meteo import fetch_hourly_forecast, fetch_hourly_forecast_async, geocode, geocode_async
 from src.backend.services.resort_selection_service import load_supported_resort_catalog
@@ -168,25 +167,24 @@ async def build_hourly_payloads_for_resorts_async(
     max_workers: int = DEFAULT_MAX_WORKERS,
     api_retries: int = API_RETRY_TIMES,
 ) -> Dict[str, HourlyPayload | None]:
-    normalized_ids = [resort_id.strip() for resort_id in resort_ids if resort_id and resort_id.strip()]
-    if not normalized_ids:
-        return {}
+    payloads: Dict[str, HourlyPayload | None] = dict.fromkeys(
+        resort_id.strip() for resort_id in resort_ids if resort_id and resort_id.strip()
+    )
+    if not payloads:
+        return payloads
     catalog_by_id = _catalog_by_resort_id(load_supported_resort_catalog())
-    items = [catalog_by_id[resort_id] for resort_id in normalized_ids if resort_id in catalog_by_id]
-    out: Dict[str, HourlyPayload | None] = {resort_id: None for resort_id in normalized_ids}
+    items = {resort_id: catalog_by_id[resort_id] for resort_id in payloads if resort_id in catalog_by_id}
     if not items:
-        return out
+        return payloads
 
     cache_path = dated_cache_path(cache_file)
     cache = JsonCache(cache_path)
     coord_cache = ResortCoordinateCache(COORDINATES_CACHE_FILE)
-    seed_coordinate_cache_from_coordinate_cache_file(coord_cache, CURATED_COORDINATES_CACHE_FILE)
-    seed_coordinate_cache_from_entries(coord_cache, items)
+    seed_coordinate_cache_from_entries(coord_cache, items.values())
     airports = _load_airports_safely()
 
     try:
-        worker_count = min(max(1, int(max_workers)), len(items))
-        semaphore = asyncio.Semaphore(worker_count)
+        semaphore = asyncio.Semaphore(max(1, int(max_workers)))
 
         async def run_one(resort_id: str, item: Dict[str, object]) -> tuple[str, HourlyPayload]:
             async with semaphore:
@@ -210,17 +208,12 @@ async def build_hourly_payloads_for_resorts_async(
                         "query": query,
                     }
 
-        tasks = [
-            asyncio.create_task(run_one(resort_id, item))
-            for resort_id in normalized_ids
-            if (item := catalog_by_id.get(resort_id)) is not None
-        ]
-        for resort_id, payload in await asyncio.gather(*tasks):
-            out[resort_id] = payload
+        jobs = (run_one(resort_id, item) for resort_id, item in items.items())
+        payloads.update(await asyncio.gather(*jobs))
     finally:
         cache.save()
         coord_cache.save()
-    return out
+    return payloads
 
 
 def build_hourly_payloads_for_resorts(
@@ -267,7 +260,6 @@ def build_hourly_payload_for_resort(
     cache_path = dated_cache_path(cache_file)
     cache = JsonCache(cache_path)
     coord_cache = ResortCoordinateCache(COORDINATES_CACHE_FILE)
-    seed_coordinate_cache_from_coordinate_cache_file(coord_cache, CURATED_COORDINATES_CACHE_FILE)
     seed_coordinate_cache_from_entries(coord_cache, [item])
     try:
         return _build_hourly_payload_for_item(
