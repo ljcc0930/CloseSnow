@@ -520,6 +520,7 @@ const loadHourly = async () => {
     renderLocalTime();
     renderWebsiteLink(payload);
     renderResortLocationLink(payload);
+    window.CloseSnowElevation?.connect(payload);
     renderNearbyAirports(payload);
     renderMeta();
     syncLocalTimeTimer();

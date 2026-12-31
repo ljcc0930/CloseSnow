@@ -54,6 +54,7 @@ WEB_ASSET_MANIFEST: Final[tuple[WebAsset, ...]] = (
     WebAsset("assets/css/airport_travel_links.css", "text/css; charset=utf-8"),
     WebAsset("assets/js/resort_hourly_metrics.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/airport_travel_links.js", "application/javascript; charset=utf-8"),
+    WebAsset("assets/js/elevation_bands.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/hourly_explorer.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/resort_hourly.js", "application/javascript; charset=utf-8"),
 )

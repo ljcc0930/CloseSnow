@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from html import escape
 from pathlib import Path
 from typing import Any, Mapping
+
+from src.web.elevation_presets import ELEVATIONS
 
 _HOURLY_TEMPLATE = (Path(__file__).resolve().parent / "templates" / "resort_hourly_page.html").read_text(
     encoding="utf-8"
@@ -20,6 +23,8 @@ def render_hourly_page_html(
 ) -> str:
     """Render the shared hourly shell with paths supplied by its delivery mode."""
     context: dict[str, Any] = {"resortId": resort_id}
+    if preset := ELEVATIONS.get(resort_id):
+        context["elevationPreset"] = asdict(preset)
     if daily_summary:
         context["dailySummary"] = dict(daily_summary)
     if hourly_data_url is not None:
