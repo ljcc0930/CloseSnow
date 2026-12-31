@@ -106,13 +106,12 @@
       return MAX_DISPLAY_DAYS;
     };
 
-    const _dailyAt = reportModel.dailyAt;
+    const _today = () => state.previewDate || reportModel.calendarDate();
     const _weeklySnowfall = reportModel.weeklySnowfall;
 
     // Use a shared calendar, even when two resorts have different local dates.
     const _desktopCalendar = reports => {
-      const now = new Date();
-      const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+      const today = _today();
       const { forecast, history, rows } = reportModel.forecastTableTimeline(reports, _displayDays(), today);
       const labels = forecast.map((date, index) => {
         if (date === today) return "Today";
@@ -149,7 +148,7 @@
       const outlookLabel = hasSnow ? "7-day snow" : "7-day rain";
       const outlookUnit = hasSnow ? "cm" : "mm";
       const cards = candidates.map((report, index) => {
-        const today = _dailyAt(report, 0);
+        const today = reportModel.forecastOn(report, _today());
         const code = today.weather_code;
         const weatherTitle = weatherCode.descriptionForWeatherCode?.(code) || "Weather unavailable";
         return `
@@ -186,8 +185,7 @@
     const _mobileForecastTable = (reports, emptyMessage, rowDefs, groupTotals = () => "") => {
       if (!reports.length) return `<p class="mobile-table-empty">${_escapeHtml(emptyMessage)}</p>`;
       const count = Math.max(1, _displayDays());
-      const now = new Date();
-      const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+      const today = _today();
       const { history, forecast, rows } = reportModel.forecastTableTimeline(reports, count, today);
       const calendar = history.concat(forecast);
       const todayIndex = calendar.indexOf(today);

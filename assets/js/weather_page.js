@@ -368,7 +368,7 @@ const buildServerQueryParams = () => {
 };
 
 const _filteredReports = () => reportModel.selectReports(
-  _payloadReports(), appState.filterState, appState.favoriteResortIds,
+  _payloadReports(), appState.filterState, appState.favoriteResortIds, appState.previewDate,
 );
 
 const syncFilterSummary = (visibleReports) => {

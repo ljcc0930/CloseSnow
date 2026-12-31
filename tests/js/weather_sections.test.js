@@ -240,3 +240,19 @@ test("desktop tabs align different local dates even when the later resort sorts 
     }
   }
 });
+
+test("today's sort, weather card and table agree across midnight", () => {
+  const date = "2026-12-31";
+  const west = { query: "West", daily: [
+    { date: "2026-12-30", snowfall_cm: 25, temperature_max_c: -10 },
+    { date, snowfall_cm: 0, temperature_max_c: 6 },
+  ] };
+  const east = { query: "East", daily: [{ date, snowfall_cm: 9 }] };
+  const ahead = { query: "Ahead", daily: [{ date: "2027-01-01", snowfall_cm: 30 }] };
+  const sorted = reportModel.selectReports([ahead, west, east], { sortBy: "today_snow" }, new Set(), date);
+  assert.deepEqual(sorted, [east, west, ahead]);
+  const html = create({ previewDate: date }).renderer.render(sorted);
+  assert.match(html, /data-compact-metric-value="6.000000"/);
+  assert.doesNotMatch(html, /data-compact-metric-value="-10.000000"/);
+  assert.deepEqual(reportModel.forecastOn(ahead, date), {});
+});

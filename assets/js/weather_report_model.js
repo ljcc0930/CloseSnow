@@ -17,6 +17,12 @@
     const day = Array.isArray(report?.daily) ? report.daily[index] : null;
     return day && typeof day === "object" ? day : {};
   };
+  const calendarDate = (now = new Date()) =>
+    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+  const forecastOn = (report, date) => {
+    const daily = Array.isArray(report?.daily) ? report.daily : [];
+    return daily.find(day => day?.date === date) || (daily.some(day => day?.date) ? {} : dailyAt(report, 0));
+  };
   const timelineOffsets = Array.from({ length: 22 }, (_, index) => index - 7);
   // Advance civil dates in UTC so DST never skips or duplicates a column.
   const timelineDay = (today, offset) => {
@@ -166,18 +172,18 @@
     return bValue - aValue;
   };
   const snowSorts = {
-    today_snow: (report) => asNumber(dailyAt(report, 0).snowfall_cm),
+    today_snow: (report, today) => asNumber(forecastOn(report, today).snowfall_cm),
     week_snow: weeklySnowfall,
     next_week_snow: nextWeekSnowfall,
     two_week_snow: twoWeekSnowfall,
   };
-  const sortReports = (reports, sortBy, favoriteResortIds = new Set()) => [...reports].sort((a, b) => {
+  const sortReports = (reports, sortBy, favoriteResortIds = new Set(), today = calendarDate()) => [...reports].sort((a, b) => {
     if (sortBy === "favorites") {
       const delta = Number(isFavorite(b, favoriteResortIds)) - Number(isFavorite(a, favoriteResortIds));
       if (delta) return delta;
     }
     if (Object.prototype.hasOwnProperty.call(snowSorts, sortBy)) {
-      const delta = compareSnow(a, b, snowSorts[sortBy]);
+      const delta = compareSnow(a, b, report => snowSorts[sortBy](report, today));
       if (delta) return delta;
     }
     if (sortBy === "name") return displayName(a).localeCompare(displayName(b));
@@ -185,7 +191,7 @@
       || String(a.query || "").localeCompare(String(b.query || ""));
   });
 
-  const selectReports = (reports, filters, favoriteResortIds = new Set()) => {
+  const selectReports = (reports, filters, favoriteResortIds = new Set(), today) => {
     const keyword = normalize(filters.search);
     const searchAllActive = Boolean(keyword) && filters.searchAll;
     const passTypes = new Set(Array.from(filters.passTypes || [], normalize));
@@ -201,8 +207,8 @@
       if (subregions.size && !subregions.has(normalize(report.subregion || report.region))) return false;
       return true;
     });
-    return sortReports(visible, filters.sortBy, favoriteResortIds);
+    return sortReports(visible, filters.sortBy, favoriteResortIds, today);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { calendarDate, forecastOn, dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));
