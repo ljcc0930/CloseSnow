@@ -407,7 +407,7 @@ def _forecast_params(location: ResortLocation) -> Dict[str, Any]:
         "forecast_days": FORECAST_DAYS + 1,
         "timezone": "auto",
         "models": ECMWF_MODEL,
-        "daily": _DAILY_FIELDS,
+        "daily": _DAILY_FIELDS + ",wind_speed_10m_max",
         "hourly": "snowfall,rain",
     }
 

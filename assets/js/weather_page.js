@@ -485,6 +485,7 @@ const applyUnitModes = () => {
   });
   renderCompactSummaryValues();
   renderSunTimeValues();
+  window.CloseSnowPowder.update(_filteredReports(), appState.unitModes);
   syncToggleButtons();
   syncCompactSummaryToggle();
   syncSunTimeToggle();

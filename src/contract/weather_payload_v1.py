@@ -117,6 +117,7 @@ class WeatherReport(WeatherReportRequired, total=False):
     week1_total_rain_mm: JsonNumber
     week2_total_rain_mm: JsonNumber
     past_14d_daily: List[DailyForecastRow]
+    max_wind_kmh_by_date: dict[str, JsonNumber]
     default_resort: bool
     ljcc_favorite: bool
     website: str
