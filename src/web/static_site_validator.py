@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Final, Optional, Sequence
 
 from src.backend.resort_catalog import load_resort_catalog
+from src.contract.hourly_payload import is_hourly_payload
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.pipelines.static_site import resort_artifact_path
 
@@ -26,6 +29,34 @@ class StaticSiteValidationIssue:
 
     def render(self) -> str:
         return f"{self.path}: {self.message}"
+
+
+def _has_daily_forecast(rows: object) -> bool:
+    if not isinstance(rows, list) or not rows:
+        return False
+    try:
+        dates = [date.fromisoformat(row["date"]) for row in rows]
+    except (KeyError, TypeError, ValueError):
+        return False
+    return dates == sorted(set(dates)) and any(
+        type(value) in (int, float) and math.isfinite(value)
+        for row in rows
+        for value in (row.get("snowfall_cm"), row.get("rain_mm"), row.get("temperature_max_c"))
+    )
+
+
+def _has_hourly_forecast(path: Path, resort_id: str) -> bool:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not is_hourly_payload(payload, resort_id) or not payload["hours"]:
+            return False
+        hourly = payload["hourly"]
+        times = [datetime.fromisoformat(stamp) for stamp in hourly["time"]]
+        return times == sorted(set(times)) and any(
+            value is not None for key in ("snowfall", "rain", "wind_speed_10m") for value in hourly[key]
+        )
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def _pages_resort_ids(
@@ -64,6 +95,8 @@ def _pages_resort_ids(
         except ValueError as exc:
             issues.append(StaticSiteValidationIssue(data_path, f"reports[{index}] has unsafe resort_id: {exc}"))
             continue
+        if not _has_daily_forecast(report.get("daily")):
+            issues.append(StaticSiteValidationIssue(data_path, f"Missing or invalid daily forecast for {resort_id}"))
         if resort_id not in seen:
             seen.add(resort_id)
             resort_ids.append(resort_id)
@@ -77,7 +110,7 @@ def _pages_resort_ids(
                     data_path, f"Missing {len(missing)}/{len(expected_ids)} catalog resorts: {', '.join(missing)}"
                 )
             )
-    elif payload.get("failed_count") or payload.get("failed"):
+    if payload.get("failed_count") or payload.get("failed"):
         issues.append(StaticSiteValidationIssue(data_path, "Incomplete forecast: some resorts failed"))
     return tuple(resort_ids)
 
@@ -104,6 +137,8 @@ def _validate_pages_resort_artifacts(
                         f"missing Pages artifact for resort_id {resort_id}",
                     )
                 )
+            elif filename == "hourly.json" and not _has_hourly_forecast(path, resort_id):
+                issues.append(StaticSiteValidationIssue(path, f"Missing or invalid hourly forecast for {resort_id}"))
 
 
 def validate_static_site(

@@ -6,6 +6,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
+from src.contract.hourly_payload import HOURLY_METRIC_KEYS
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.static_assets import copy_static_assets
 from src.web.static_site_validator import main as validate_static_site_main
@@ -17,12 +18,15 @@ def _write_valid_pages_site(site_dir: Path) -> None:
     resort_dir.mkdir(parents=True)
     (site_dir / "index.html").write_text("<!doctype html><title>CloseSnow</title>", encoding="utf-8")
     (site_dir / "data.json").write_text(
-        json.dumps({"reports": [{"resort_id": "snowbird-ut"}]}),
+        json.dumps({"reports": [{"resort_id": "snowbird-ut", "daily": [{"date": "2026-12-31", "snowfall_cm": 0}]}]}),
         encoding="utf-8",
     )
     (site_dir / ".nojekyll").touch()
     (resort_dir / "index.html").write_text("<!doctype html><title>Snowbird</title>", encoding="utf-8")
-    (resort_dir / "hourly.json").write_text('{"hours":0,"hourly":{}}', encoding="utf-8")
+    hourly = {"time": ["2026-12-31T00:00"], **{key: [0] for key in HOURLY_METRIC_KEYS}}
+    (resort_dir / "hourly.json").write_text(
+        json.dumps({"resort_id": "snowbird-ut", "hours": 1, "hourly": hourly}), encoding="utf-8"
+    )
     copy_static_assets(str(site_dir))
 
 
@@ -127,3 +131,24 @@ def test_pages_reject_dropped_duplicate_or_empty_reports_even_with_leftover_file
         (tmp_path / "data.json").write_text(json.dumps(payload), encoding="utf-8")
         assert validate_static_site(tmp_path, require_pages_artifacts=True)
         assert not validate_static_site(tmp_path)
+
+
+def test_catalog_does_not_mask_failed_or_empty_forecasts(tmp_path):
+    _write_valid_pages_site(tmp_path)
+    data = tmp_path / "data.json"
+    valid = json.loads(data.read_text())
+
+    def issues():
+        return validate_static_site(tmp_path, require_pages_artifacts=True, expected_ids={"snowbird-ut"})
+
+    for extra in [{"failed_count": 1}, {"failed": [{"query": "A"}]}]:
+        data.write_text(json.dumps({**valid, **extra}))
+        assert any("Incomplete forecast" in e.message for e in issues())
+    for rows in ([], [{"date": "2026-12-31", "snowfall_cm": None}]):
+        data.write_text(json.dumps({"reports": [{"resort_id": "snowbird-ut", "daily": rows}]}))
+        assert any("daily forecast" in e.message for e in issues())
+    data.write_text(json.dumps(valid))
+    hourly = tmp_path / "resort" / "snowbird-ut" / "hourly.json"
+    for body in ("{", '{"resort_id":"snowbird-ut","hours":0,"hourly":{"time":[]}}'):
+        hourly.write_text(body)
+        assert any("hourly forecast" in e.message for e in issues())
