@@ -20,6 +20,31 @@
       return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
     };
   };
+  const metrics = ["snowfall", "rain", "wind_speed_10m", "visibility", "precipitation_probability"];
+  const loadFavorite = async (url, id, signal) => {
+    const response = await fetch(endpoint(url, id), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    });
+    if (!response.ok) throw Error("Unavailable");
+    const payload = await response.json();
+    const times = payload?.hourly?.time;
+    if (payload?.error || payload?.resort_id !== id || !Array.isArray(times) || !times.length
+      || (payload.hours != null && payload.hours !== times.length)) throw Error("Invalid hourly forecast");
+    const offset = payload.utc_offset_seconds;
+    if (offset != null && (!Number.isInteger(offset) || Math.abs(offset) > 86400)) throw Error("Invalid offset");
+    localClock(payload.timezone || "UTC");
+    for (const [i, stamp] of times.entries()) {
+      if (typeof stamp !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:00$/.test(stamp)
+        || !Number.isFinite(Date.parse(stamp + "Z")) || new Date(stamp + "Z").toISOString().slice(0, 16) !== stamp
+        || (i > 0 && stamp <= times[i - 1])) throw Error("Invalid hourly time");
+    }
+    for (const key of metrics) {
+      const values = payload.hourly[key];
+      if (!Array.isArray(values) || values.length !== times.length
+        || values.some(v => v !== null && !Number.isFinite(v))) throw Error("Invalid hourly readings");
+    }
+    return payload;
+  };
   const align = (payloads, key, now = Date.now()) => {
     const series = payloads.map(payload => {
       if (!payload?.hourly?.time?.length) return () => null;
@@ -78,6 +103,7 @@
     });
     const reset = () => {
       controller?.abort();
+      comparedAt = null;
       const count = selected().length;
       list.querySelectorAll("input").forEach(input => { input.disabled = count >= 4 && !input.checked; });
       compare.disabled = count < 2 || count > 4;
@@ -86,7 +112,7 @@
     };
     const draw = () => {
       const resorts = selected();
-      if (resorts.length < 2 || !resorts.every(r => results.has(r.resort_id))) return;
+      if (resorts.length < 2 || comparedAt == null) return;
       const payloads = resorts.map(r => results.get(r.resort_id));
       const key = metric.value;
       const unit = { snowfall: modes.snow === "imperial" ? "in" : "cm", rain: modes.rain === "imperial" ? "in" : "mm",
@@ -122,20 +148,19 @@
       compare.disabled = true;
       notice.textContent = "Loading hourly forecasts…";
       const resorts = selected();
-      const responses = await Promise.allSettled(resorts.map(async r => {
-        if (results.get(r.resort_id)) return results.get(r.resort_id);
-        const response = await fetch(endpoint(url, r.resort_id), { signal });
-        if (!response.ok) throw Error("Unavailable");
-        const payload = await response.json();
-        if (!payload.hourly?.time?.length || payload.resort_id !== r.resort_id) throw Error("Missing hours");
-        localClock(payload.timezone || "UTC");
-        return payload;
+      comparedAt = Date.now();
+      // Each resort has its own deadline. Render successes while slower resorts are pending.
+      const responses = await Promise.allSettled(resorts.map(async ({ resort_id: id }) => {
+        if (results.has(id)) return;
+        const payload = await loadFavorite(url, id, signal);
+        if (signal.aborted) return;
+        results.set(id, payload);
+        draw();
       }));
       if (signal.aborted) return;
-      comparedAt = Date.now();
-      responses.forEach((response, i) => results.set(resorts[i].resort_id, response.value || null));
-      notice.textContent = responses.some(r => r.status === "rejected")
-        ? "Some forecasts are unavailable. Compare again to retry." : "72 hours · Resort local times · Bars share a scale.";
+      if (responses.some(r => r.status === "rejected")) {
+        notice.textContent = "Some forecasts are unavailable. Compare again to retry.";
+      }
       compare.disabled = false;
       draw();
     };
