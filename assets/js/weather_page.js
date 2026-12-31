@@ -983,7 +983,7 @@ const initialize = async () => {
   appState.sunTimeToggleMode = getStoredUnitMode(SUN_TIME_TOGGLE_KIND);
   appState.favoriteResortIds = new Set(loadFavoriteResortIds());
   try {
-    appState.payload = initialPayload || await loadPayload();
+    appState.payload = reportModel.expandHomePayload(initialPayload) || await loadPayload();
     appState.reports = _payloadReports();
     appState.availableFilters = _availableFilters();
     updateFilterLabels();

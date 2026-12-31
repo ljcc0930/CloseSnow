@@ -130,3 +130,15 @@ test("payload and filter metadata tolerate invalid rows and normalize pass label
   assert.deepEqual(model.payloadReports({ reports: [null, false, [], ...reports] }), reports);
   assert.deepEqual(model.deriveAvailableFilters(reports).pass_type, { ikon: 2, epic: 1 });
 });
+
+test("compact static rows expand once without changing API data or losing zeroes", () => {
+  const packed = { home_day_fields: ["date", "snowfall_cm"], reports: [
+    { daily: [["2026-12-31", 0]], past_14d_daily: [["2026-12-30", null]] },
+  ] };
+  const expanded = model.expandHomePayload(packed);
+  assert.deepEqual(expanded.reports[0].daily, [{ date: "2026-12-31", snowfall_cm: 0 }]);
+  assert.equal(expanded.reports[0].past_14d_daily[0].snowfall_cm, null);
+  assert.equal(model.expandHomePayload(expanded), expanded);
+  assert.equal(model.expandHomePayload(null), null);
+  assert.equal(packed.reports[0].daily[0][1], 0);
+});

@@ -22,10 +22,41 @@ def write_payload_json(path: str, payload: Dict[str, Any]) -> Path:
     return out
 
 
+# Browser tables need the values but not the repeated object keys. Keep the
+# public JSON contract and the per-resort contexts intact, including airports.
+_HOME_FIELDS = (
+    "date",
+    "snowfall_cm",
+    "rain_mm",
+    "snowfall_8h_cm",
+    "rain_8h_mm",
+    "temperature_min_c",
+    "temperature_max_c",
+    "weather_code",
+    "sunrise_local_hhmm",
+    "sunset_local_hhmm",
+    "sunrise_iso",
+    "sunset_iso",
+    "precipitation_mm",
+    "above_0",
+)
+
+
+def _home_payload(payload: WeatherPayloadV1) -> dict:
+    reports = []
+    for report in payload["reports"]:
+        compact = {key: value for key, value in report.items() if key != "nearby_airports"}
+        for name in ("daily", "past_14d_daily"):
+            if isinstance(report.get(name), list):
+                compact[name] = [[day.get(field) for field in _HOME_FIELDS] for day in report[name]]
+        reports.append(compact)
+    return {**payload, "reports": reports, "home_day_fields": _HOME_FIELDS}
+
+
 def render_html(path: str, payload: WeatherPayloadV1, *, data_url: str = "./data.json") -> Path:
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render_payload_html(payload, data_url=data_url), encoding="utf-8")
+    out.write_text(render_payload_html(_home_payload(payload), data_url=data_url), encoding="utf-8")
     return out
 
 

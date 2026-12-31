@@ -6,6 +6,19 @@
 }(typeof window !== "undefined" ? window : null, function () {
   "use strict";
 
+  const expandHomePayload = payload => {
+    const fields = payload?.home_day_fields;
+    if (!Array.isArray(fields)) return payload;
+    const expand = values => Object.fromEntries(fields.map((field, index) => [field, values[index]]));
+    const reports = payload.reports.map(report => ({
+      ...report,
+      daily: report.daily.map(expand),
+      past_14d_daily: report.past_14d_daily?.map(expand),
+    }));
+    const { home_day_fields, ...rest } = payload;
+    return { ...rest, reports };
+  };
+
   const normalize = (value) => String(value || "").trim().toLowerCase();
   const asNumber = (value) => {
     if (value === null || value === undefined || value === "") return null;
@@ -204,5 +217,5 @@
     return sortReports(visible, filters.sortBy, favoriteResortIds);
   };
 
-  return { dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
+  return { expandHomePayload, dailyAt, displayName, weeklySnowfall, forecastTableTimeline, precipitationTimeline, temperatureTimeline, payloadReports, deriveAvailableFilters, searchText, sortReports, selectReports };
 }));
