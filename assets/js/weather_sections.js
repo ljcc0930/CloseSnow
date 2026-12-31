@@ -322,6 +322,18 @@
       slots.push({ renderCells, placeholder });
       return selected || slots.length <= 8 ? renderCells() : placeholder;
     };
+    // A focused or selected row can stay outside the observer margin long
+    // after its last intersection change. Recheck it when either moves.
+    let offscreen = new WeakSet();
+    const releaseChart = group => {
+      if (!offscreen.has(group) || group.matches(":focus-within")
+        || group.querySelector(".precip-detail-row:not([hidden])")) return;
+      const row = group.rows[1];
+      if (row.cells.length <= 1) return;
+      const height = row.getBoundingClientRect().height;
+      row.innerHTML = slots[Number(group.dataset.chartIndex)].placeholder;
+      if (height) row.cells[0].style.height = height + "px";
+    };
     const observeCharts = root => {
       if (!slots.length) return;
       const entries = slots;
@@ -333,20 +345,18 @@
         if (entries !== slots) return;
         for (const { target, isIntersecting } of changes) {
           if (isIntersecting) {
+            offscreen.delete(target);
             show(target);
-          } else if (!target.matches(":focus-within") && !target.querySelector('.precip-detail-row:not([hidden])')) {
-            const row = target.rows[1];
-            if (row.cells.length > 1) {
-              const height = row.getBoundingClientRect().height;
-              row.innerHTML = entries[Number(target.dataset.chartIndex)].placeholder;
-              if (height) row.cells[0].style.height = height + "px";
-            }
+          } else {
+            offscreen.add(target);
+            releaseChart(target);
           }
         }
       }, { rootMargin: "700px 0px" });
       root.querySelectorAll(".precip-chart tbody").forEach((group, index) => {
         group.dataset.chartIndex = index;
         group.addEventListener("focusin", () => show(group));
+        group.addEventListener("focusout", () => queueMicrotask(() => releaseChart(group)));
         observer.observe(group);
       });
     };
@@ -612,6 +622,7 @@
 
     const render = (reports, emptyMessage) => {
       observer?.disconnect();
+      offscreen = new WeakSet();
       slots = [];
       const activeTab = resolveTab(state.forecastTab);
       const renderers = {
@@ -646,7 +657,7 @@
       const panels = FORECAST_TABS.map(({ key }) => `<div class="forecast-panel" id="forecast-panel-${key}" role="tabpanel" aria-labelledby="forecast-tab-${key}"${key === activeTab ? ' tabindex="0"' : ' hidden'}>${key === activeTab ? renderers[key]() : ""}</div>`).join("");
       return `${_renderForecastOverview(reports)}<div class="forecast-workspace"><div class="forecast-tabs" role="tablist" aria-label="Forecast view">${tabs}</div>${panels}</div>`;
     };
-    return { render, renderPrecipReading, observeCharts };
+    return { render, renderPrecipReading, observeCharts, releaseChart };
   };
   return { FORECAST_TABS, resolveTab, tabForKey, createRenderer };
 }));

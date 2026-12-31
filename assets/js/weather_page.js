@@ -909,7 +909,11 @@ const bindControls = () => {
       const chart = day.closest(".forecast-section-precip");
       chart.querySelector('.precip-day[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
       const previousDetail = chart.querySelector(".precip-detail-row:not([hidden])");
-      if (previousDetail) previousDetail.hidden = true;
+      if (previousDetail) {
+        previousDetail.hidden = true;
+        const previousGroup = previousDetail.closest("tbody");
+        if (previousGroup !== day.closest("tbody")) sectionRenderer.releaseChart(previousGroup);
+      }
       day.closest("tr").querySelector('.precip-day[tabindex="0"]').tabIndex = -1;
       day.tabIndex = 0;
       day.setAttribute("aria-pressed", "true");

@@ -261,3 +261,64 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
 });
+
+test("offscreen charts release after both focus and selection move, without another intersection", async () => {
+  let intersect;
+  global.IntersectionObserver = class {
+    constructor(callback) { intersect = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const { renderer } = create({ layoutMode: "compact", forecastTab: "snowfall" });
+    const data = Array.from({ length: 170 }, (_, i) => ({ ...reports[0], resort_id: "r" + i }));
+    renderer.render(data);
+    const groups = data.map(() => {
+      const row = {
+        cells: [{ style: {} }],
+        getBoundingClientRect: () => ({ height: 93 }),
+        set innerHTML(value) {
+          this.cells = Array.from({ length: value.includes("precip-bar-cell") ? 22 : 1 }, () => ({ style: {} }));
+        },
+      };
+      return {
+        dataset: {}, rows: [{}, row], focused: false, selected: false,
+        addEventListener(event, fn) { this[event] = fn; },
+        matches() { return this.focused; },
+        querySelector() { return this.selected ? {} : null; },
+      };
+    });
+    renderer.observeCharts({ querySelectorAll: () => groups });
+    for (const [i, target] of groups.entries()) {
+      intersect([{ target, isIntersecting: true }]);
+      const row = target.rows[1];
+      target.focused = true;
+      target.selected = i % 2 === 0;
+      intersect([{ target, isIntersecting: false }]);
+      target.focusout(); // Focus moved within this row.
+      await Promise.resolve();
+      assert.equal(row.cells.length, 22);
+      target.focused = false;
+      target.focusout();
+      await Promise.resolve();
+      if (target.selected) {
+        assert.equal(row.cells.length, 22);
+        target.selected = false;
+        renderer.releaseChart(target);
+      }
+      assert.equal(row.cells.length, 1);
+      assert.equal(row.cells[0].style.height, "93px");
+    }
+    const target = groups[0];
+    target.focusin();
+    target.focusout();
+    intersect([{ target, isIntersecting: true }]);
+    await Promise.resolve();
+    assert.equal(target.rows[1].cells.length, 22);
+    renderer.render([]);
+    intersect([{ target, isIntersecting: false }]);
+    assert.equal(target.rows[1].cells.length, 22);
+  } finally {
+    delete global.IntersectionObserver;
+  }
+});
