@@ -2,14 +2,18 @@
   "use strict";
   const revisions = (builds, date) => {
     let previous = null;
-    return Object.keys(builds).sort().flatMap(stamp => {
-      if (!Object.prototype.hasOwnProperty.call(builds[stamp], date)) return [];
-      const raw = builds[stamp][date];
+    const items = [];
+    for (const stamp of Object.keys(builds).sort()) {
+      const raw = builds[stamp]?.[date];
       const snow = Number.isFinite(raw) ? raw : null;
+      // Ignore builds before this date entered the forecast. Preserve later
+      // gaps so changes never compare nonconsecutive measurements.
+      if (!items.length && snow === null) continue;
       const delta = previous == null || snow == null ? null : snow - previous;
       previous = snow;
-      return [{ stamp, snow, delta }];
-    }).reverse();
+      items.push({ stamp, snow, delta });
+    }
+    return items.reverse();
   };
   const connect = payload => {
     const panel = document.getElementById("snow-history");
@@ -32,6 +36,10 @@
         row.insertCell().textContent = stamp.slice(0, 16).replace("T", " ");
         row.insertCell().textContent = snow === null ? "—" : snow.toFixed(1);
         row.insertCell().textContent = delta === null ? "—" : (delta > 0 ? "+" : "") + delta.toFixed(1);
+      }
+      if (!items.length) {
+        panel.querySelector("p").textContent = "No snowfall forecast available for this date yet.";
+        return;
       }
       panel.querySelector("p").textContent = items.length > 1
         ? "Changes from the preceding build. These are predictions for one local date."
