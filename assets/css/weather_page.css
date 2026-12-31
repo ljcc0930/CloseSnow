@@ -484,6 +484,48 @@
   margin: 0;
 }
 
+/* The outgoing label is visual only. The new text sets the width throughout. */
+.unit-swap {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.unit-swap::before {
+  content: attr(data-previous) / "";
+  position: absolute;
+  top: 0;
+  left: var(--unit-offset, 0px);
+  width: max-content;
+  opacity: 0;
+  user-select: none;
+}
+
+.unit-swap > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .unit-swap::before {
+    animation: unit-exit 110ms ease-in both;
+  }
+
+  .unit-swap > span {
+    animation: unit-enter 150ms ease-out 30ms both;
+  }
+}
+
+@keyframes unit-exit {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(-0.18em); }
+}
+
+@keyframes unit-enter {
+  from { opacity: 0; transform: translateY(0.18em); }
+  to { opacity: 1; }
+}
+
 .forecast-unit {
   margin-left: 4px;
   color: var(--ink-700);

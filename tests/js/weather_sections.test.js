@@ -354,3 +354,74 @@ test("daylight switches back to the raw times without resetting the table", () =
   assert.equal(heading.textContent, "24h");
   assert.deepEqual(cells.map(cell => cell.textContent), ["00:00", "12:15", "19:30", ""]);
 });
+
+test("only changed readings in view animate and a rapid reversal keeps the latest value", () => {
+  const { state, renderer } = create({ forecastTab: "snowfall", unitModes: { snow: "imperial" } });
+  const bounds = { left: 0, top: 60, right: 440, bottom: 200 };
+  const scroller = { contains: () => true, getBoundingClientRect: () => bounds };
+  const doc = {
+    defaultView: { innerWidth: 800, innerHeight: 600, matchMedia: () => ({ matches: true }) },
+    createRange: () => ({
+      selectNodeContents(node) { this.node = node; },
+      getBoundingClientRect() { return { left: this.node.getBoundingClientRect().left + 8 }; },
+    }),
+    createElement: () => ({
+      dataset: {},
+      style: { setProperty(key, value) { this[key] = value; } },
+      getBoundingClientRect: () => ({ left: 120 }),
+      appendChild(child) { this.child = child; },
+      addEventListener(name, fn) { this[name] = fn; },
+      get firstChild() { return { textContent: this.textContent }; },
+    }),
+  };
+  const reading = (left, top) => ({
+    ownerDocument: doc, classList: { contains: () => false },
+    dataset: { metricValue: "127" }, textContent: "127.0",
+    getBoundingClientRect: () => ({ left, top, width: 60, height: 20, right: left + 60, bottom: top + 20 }),
+    replaceChildren(layer) {
+      this.layer = layer;
+      this.textContent = layer.child.textContent;
+      layer.replaceWith = text => {
+        if (this.layer !== layer) return;
+        this.textContent = text.textContent;
+        delete this.layer;
+      };
+    },
+  });
+  const visible = reading(100, 80);
+  const clipped = reading(460, 80);
+  const unchanged = { ...reading(200, 80), textContent: "50.0" };
+  const root = scope({
+    "[data-sticky-single-table-section], .mobile-forecast-wrap, .precip-chart-wrap": [scroller],
+    '[data-kind="snow"][data-metric-value]': [visible, clipped, unchanged],
+  });
+  root.ownerDocument = doc;
+  renderer.updateUnits(root, "snow");
+  const first = visible.layer;
+  assert.equal(first.dataset.previous, "127.0");
+  assert.equal(first.style["--unit-offset"], "-12px");
+  assert.equal(visible.textContent, "50.0");
+  assert.equal(clipped.textContent, "50.0");
+  assert.equal(clipped.layer, undefined);
+  assert.equal(unchanged.layer, undefined);
+
+  state.unitModes.snow = "metric";
+  renderer.updateUnits(root, "snow");
+  first.child.animationcancel();
+  assert.equal(visible.layer.dataset.previous, "50.0");
+  visible.layer.child.animationend();
+  assert.equal(visible.textContent, "127.0");
+  assert.equal(visible.layer, undefined);
+});
+
+test("reduced motion updates the final text immediately without measuring the layout", () => {
+  const { renderer } = create({ forecastTab: "snowfall", unitModes: { snow: "imperial" } });
+  const heading = { textContent: "cm" };
+  const root = scope({ ".forecast-unit": [heading] });
+  root.ownerDocument = { defaultView: { matchMedia(query) {
+    assert.equal(query, "(prefers-reduced-motion: no-preference)");
+    return { matches: false };
+  } } };
+  renderer.updateUnits(root, "snow");
+  assert.equal(heading.textContent, "in");
+});

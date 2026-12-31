@@ -454,7 +454,7 @@ col.col-favorite {
   color: var(--ink-900);
 }
 
-.precip-legend span {
+.precip-legend > span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -591,7 +591,7 @@ col.col-favorite {
   background: var(--bar-color);
 }
 
-.precip-daily-mark span {
+.precip-daily-mark > span {
   position: absolute;
   inset-inline: 0;
   bottom: calc(var(--bar-height) + 1px);

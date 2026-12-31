@@ -610,11 +610,61 @@
     };
 
     // Unit changes leave scroll containers, sticky sizing, focus and the selected day intact.
-    const setText = (node, text) => {
-      if (node && node.textContent !== text) node.textContent = text;
+    // Batch reads separately from writes. Only animate readings inside the
+    // viewport and their scroller, even for tables with thousands of cells.
+    const applyUnitText = (root, changes) => {
+      const view = root.ownerDocument?.defaultView;
+      const animate = view?.matchMedia?.("(prefers-reduced-motion: no-preference)").matches;
+      if (!animate || !changes.length) {
+        for (const { node, text } of changes) node.textContent = text;
+        return;
+      }
+
+      const range = root.ownerDocument.createRange();
+      const scroller = root.querySelector("[data-sticky-single-table-section], .mobile-forecast-wrap, .precip-chart-wrap");
+      const bounds = scroller?.getBoundingClientRect();
+      for (const change of changes) {
+        const { node } = change;
+        if (node.classList.contains("sr-only")) continue;
+        const rect = node.getBoundingClientRect();
+        if (!rect.width || !rect.height || rect.bottom <= 0 || rect.right <= 0 ||
+            rect.top >= view.innerHeight || rect.left >= view.innerWidth) continue;
+        if (bounds && scroller.contains(node) && (rect.bottom <= bounds.top || rect.top >= bounds.bottom ||
+            rect.right <= bounds.left || rect.left >= bounds.right)) continue;
+        // The old text may be right-aligned or share a line with a unit.
+        range.selectNodeContents(node);
+        change.left = range.getBoundingClientRect().left;
+      }
+      const layers = [];
+      for (const { node, text, left } of changes) {
+        if (left === undefined) {
+          node.textContent = text;
+          continue;
+        }
+        // Only the new value belongs to the DOM text. A second press replaces
+        // the transient layer, so an earlier animation cannot restore old data.
+        const layer = node.ownerDocument.createElement("span");
+        layer.className = "unit-swap";
+        layer.dataset.previous = node.textContent;
+        const current = node.ownerDocument.createElement("span");
+        current.textContent = text;
+        layer.appendChild(current);
+        const finish = () => layer.replaceWith(current.firstChild);
+        current.addEventListener("animationend", finish, { once: true });
+        current.addEventListener("animationcancel", finish, { once: true });
+        node.replaceChildren(layer);
+        layers.push({ layer, left });
+      }
+
+      // Keep outgoing digits and their units at their original positions when
+      // the converted reading has a different width (e.g. 152 cm to 60 in).
+      const offsets = layers.map(({ layer, left }) => left - layer.getBoundingClientRect().left);
+      layers.forEach(({ layer }, i) => {
+        if (Math.abs(offsets[i]) > 0.5) layer.style.setProperty("--unit-offset", `${offsets[i]}px`);
+      });
     };
 
-    const updateSummary = (root, kind) => {
+    const updateSummary = (root, kind, setText) => {
       const all = kind === "compact_summary";
       if (!all && _summaryOverride()) return;
       const modes = _summaryModes();
@@ -634,7 +684,7 @@
       if (state.forecastTab === "summary") setText(root.querySelector(".forecast-unit"), _summaryUnits(modes));
     };
 
-    const updateChart = (root, kind) => {
+    const updateChart = (root, kind, setText) => {
       const temp = kind === "temp";
       setText(root.querySelector("[data-chart-unit]"), temp ? _tempLegend() : _precipLegend(kind));
       if (temp) setText(root.querySelector("[data-freezing]"), _freezing());
@@ -662,16 +712,20 @@
     };
 
     const updateUnits = (root, kind) => {
-      if (kind !== "sun_time") updateSummary(root, kind);
+      const changes = [];
+      const setText = (node, text) => {
+        if (node && node.textContent !== text) changes.push({ node, text });
+      };
+      if (kind !== "sun_time") updateSummary(root, kind, setText);
       const tab = resolveTab(state.forecastTab);
       const active = { snowfall: "snow", rainfall: "rain", temperature: "temp", daylight: "sun_time" }[tab];
-      if (active !== kind) return;
+      if (active !== kind) return applyUnitText(root, changes);
       const mode = state.unitModes[kind];
       if (kind === "sun_time") {
         setText(root.querySelector(".forecast-unit"), _timeUnit());
         root.querySelectorAll("[data-sun-time-raw]").forEach(node => setText(node, hhmm(node.dataset.sunTimeRaw, mode)));
       } else if (root.querySelector(".precip-chart-wrap")) {
-        updateChart(root, kind);
+        updateChart(root, kind, setText);
       } else {
         setText(root.querySelector(".forecast-unit"), _unit(kind));
         const showTrace = state.layoutMode === "compact";
@@ -679,6 +733,7 @@
           setText(node, formatters.formatMeasure(Number(node.dataset.metricValue), kind, mode, { showTrace }));
         });
       }
+      applyUnitText(root, changes);
     };
 
     return { render, renderPrecipReading, updateUnits };

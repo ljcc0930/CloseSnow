@@ -15,10 +15,10 @@ const control = window.CloseSnowSlidingSwitch.create(document, {
   label: "Temperature in Fahrenheit",
   left: "°C",
   right: "°F",
-  checked: preferences.temp === "imperial",
+  checked: appState.unitModes.temp === "imperial",
   onChange(checked) {
-    preferences.temp = checked ? "imperial" : "metric";
-    renderForecast();
+    appState.unitModes.temp = checked ? "imperial" : "metric";
+    sectionRenderer.updateUnits(pageContentRoot, "temp");
   },
 });
 document.getElementById("temperature-switch").appendChild(control);
@@ -27,6 +27,7 @@ document.getElementById("temperature-switch").appendChild(control);
 - Give the switch a stable accessible name describing the right-hand state. The button exposes `aria-checked` and updates it before calling `onChange`.
 - Mount the button once outside the region that gets redrawn. Keep storage and rendering in the caller, as in [unit_switch.js](../assets/js/unit_switch.js).
 - Let the shared CSS animate the thumb. It uses the Day/Night palette and disables motion when the user requests reduced motion.
+- On the forecast page, use `sectionRenderer.updateUnits` to update existing readings. Only visible text that changes fades and slides into place over 180 ms. Keep the forecast and its scroll containers mounted.
 
 ## Check the interaction
 
