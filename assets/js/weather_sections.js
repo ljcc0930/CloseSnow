@@ -312,6 +312,45 @@
       const labels = [`${chartDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
       return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
     };
+    // Leave the heading, favorite and link in place for keyboard navigation.
+    // Only the expensive cells need to rotate as the page scrolls.
+    let observer;
+    let slots = [];
+    const chartCells = (rows, renderCells, count, height, selected = false) => {
+      if (rows.length <= 12 || typeof IntersectionObserver !== "function") return renderCells();
+      const placeholder = `<td colspan="${count}" aria-hidden="true" style="height:${height}px;padding:0"></td>`;
+      slots.push({ renderCells, placeholder });
+      return selected || slots.length <= 8 ? renderCells() : placeholder;
+    };
+    const observeCharts = root => {
+      if (!slots.length) return;
+      const entries = slots;
+      const show = group => {
+        const row = group.rows[1];
+        if (row.cells.length === 1) row.innerHTML = entries[Number(group.dataset.chartIndex)].renderCells();
+      };
+      observer = new IntersectionObserver(changes => {
+        if (entries !== slots) return;
+        for (const { target, isIntersecting } of changes) {
+          if (isIntersecting) {
+            show(target);
+          } else if (!target.matches(":focus-within") && !target.querySelector('.precip-detail-row:not([hidden])')) {
+            const row = target.rows[1];
+            if (row.cells.length > 1) {
+              const height = row.getBoundingClientRect().height;
+              row.innerHTML = entries[Number(target.dataset.chartIndex)].placeholder;
+              if (height) row.cells[0].style.height = height + "px";
+            }
+          }
+        }
+      }, { rootMargin: "700px 0px" });
+      root.querySelectorAll(".precip-chart tbody").forEach((group, index) => {
+        group.dataset.chartIndex = index;
+        group.addEventListener("focusin", () => show(group));
+        observer.observe(group);
+      });
+    };
+
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, maximumDaily } = reportModel.precipitationTimeline(reports, options, today);
@@ -327,7 +366,7 @@
         const name = report.resort_id || _displayName(report);
         const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
         let reading = "";
-        const cells = days.map((day, index) => {
+        const cells = chartCells(rows, () => days.map((day, index) => {
           const { date, offset } = dates[index];
           const key = `${name}/${date}`;
           const selected = index === selectedIndex;
@@ -343,7 +382,7 @@
               <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
               <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
             </button></td>`;
-        }).join("");
+        }).join(""), dates.length, 90, selectedIndex >= 0);
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
@@ -397,7 +436,7 @@
         `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${display(value)}</span>`;
       const calendar = dates.map(({ date, offset }) => _chartCalendarLabel(date, offset === 0 ? "Today" : _formatDayLabel(date).split(" ")[1]));
       const chartRows = rows.map(({ report, days }) => {
-        const cells = days.map(({ low, high }, index) => {
+        const cells = chartCells(rows, () => days.map(({ low, high }, index) => {
           const { date, offset } = dates[index];
           const label = `${_displayName(report)} · ${date} · Low: ${reading(low)} · High: ${reading(high)}`;
           let bar = "";
@@ -412,7 +451,7 @@
             <div class="temp-range-track" aria-hidden="true">${mark}${endpoint(high, "high")}${endpoint(low, "low")}</div>
             <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
           </td>`;
-        }).join("");
+        }).join(""), dates.length, 144);
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
@@ -568,6 +607,8 @@
     };
 
     const render = (reports, emptyMessage) => {
+      observer?.disconnect();
+      slots = [];
       const activeTab = resolveTab(state.forecastTab);
       const renderers = {
         summary: () => _tableSection("daily", "Daily Summary", _unitSwitchHtml({
@@ -601,7 +642,7 @@
       const panels = FORECAST_TABS.map(({ key }) => `<div class="forecast-panel" id="forecast-panel-${key}" role="tabpanel" aria-labelledby="forecast-tab-${key}"${key === activeTab ? ' tabindex="0"' : ' hidden'}>${key === activeTab ? renderers[key]() : ""}</div>`).join("");
       return `${_renderForecastOverview(reports)}<div class="forecast-workspace"><div class="forecast-tabs" role="tablist" aria-label="Forecast view">${tabs}</div>${panels}</div>`;
     };
-    return { render, renderPrecipReading };
+    return { render, renderPrecipReading, observeCharts };
   };
   return { FORECAST_TABS, resolveTab, tabForKey, createRenderer };
 }));

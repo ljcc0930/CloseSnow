@@ -29,6 +29,41 @@ const reports = [{
   daily: [{ date: "2026-09-12", snowfall_cm: 2.5, temperature_min_c: -4, temperature_max_c: 3, weather_code: 71, sunrise_local_hhmm: "06:30", sunset_local_hhmm: "19:15" }],
 }];
 
+test("large mobile charts window the bars and retain all keyboard-accessible resort links", () => {
+  let callback;
+  let disconnected = false;
+  global.IntersectionObserver = class {
+    constructor(fn) { callback = fn; }
+    observe() {}
+    disconnect() { disconnected = true; }
+  };
+  try {
+    const large = Array.from({ length: 170 }, (_, index) => ({ ...reports[0], resort_id: "r" + index }));
+    for (const forecastTab of ["snowfall", "rainfall", "temperature"]) {
+      const { renderer } = create({ layoutMode: "compact", forecastTab });
+      const html = renderer.render(large);
+      assert.equal((html.match(/class="precip-bar-cell/g) || []).length, 8 * 22);
+      assert.match(html, /resort\/r169/);
+      const groups = large.map(() => ({
+        dataset: {}, rows: [{}, { cells: [{}] }], addEventListener() {},
+        matches: () => false, querySelector: () => null,
+      }));
+      renderer.observeCharts({ querySelectorAll: () => groups });
+      const target = groups.at(-1);
+      callback([{ target, isIntersecting: true }]);
+      assert.equal((target.rows[1].innerHTML.match(/class="precip-bar-cell/g) || []).length, 22);
+      target.rows[1].cells.push({});
+      target.rows[1].getBoundingClientRect = () => ({ height: 0 });
+      callback([{ target, isIntersecting: false }]);
+      assert.doesNotMatch(target.rows[1].innerHTML, /precip-bar-cell/);
+      renderer.render([]);
+      assert.equal(disconnected, true);
+    }
+  } finally {
+    delete global.IntersectionObserver;
+  }
+});
+
 test("every forecast view renders exactly one table and a complete accessible tab set", () => {
   const { state, renderer } = create();
   for (const { key } of sections.FORECAST_TABS) {

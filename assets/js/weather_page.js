@@ -562,6 +562,7 @@ const renderPage = () => {
   const tabStripScrollLeft = pageContentRoot.querySelector(".forecast-tabs")?.scrollLeft || 0;
   updateLayoutMode();
   pageContentRoot.innerHTML = sectionRenderer.render(visibleReports, emptyMessage);
+  sectionRenderer.observeCharts(pageContentRoot);
   const tabStrip = pageContentRoot.querySelector(".forecast-tabs");
   if (tabStrip) tabStrip.scrollLeft = tabStripScrollLeft;
   applyLayout();
