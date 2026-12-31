@@ -221,3 +221,22 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
 });
+
+test("desktop tabs align different local dates even when the later resort sorts first", () => {
+  const { state, renderer } = create({ payload: { forecast_days: 3 }, previewDate: "2026-12-31" });
+  const day = (date, snowfall_cm) => ({ date, snowfall_cm });
+  const pair = [
+    { query: "East", daily: [day("2027-01-01", 7), day("2027-01-02", 9)] },
+    { query: "West", daily: [day("2026-12-31", 1), day("2027-01-01", 2)] },
+  ];
+  for (const { key } of sections.FORECAST_TABS) {
+    state.forecastTab = key;
+    const html = renderer.render(pair);
+    const header = html.split("<thead>")[1].split("</thead>")[0];
+    assert.match(header, /Today.*01-01.*01-02/s, key);
+    if (key === "snowfall") {
+      const first = html.split("<tbody>")[1].split("</tr>")[0];
+      assert.match(first, /class='day-col-cell'><\/td>.*data-metric-value='7.000000'.*data-metric-value='9.000000'/s);
+    }
+  }
+});

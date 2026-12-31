@@ -109,14 +109,18 @@
     const _dailyAt = reportModel.dailyAt;
     const _weeklySnowfall = reportModel.weeklySnowfall;
 
-    const _dayLabelFor = (report, index) => {
-      if (index === 0) return "Today";
-      const label = _formatDayLabel(_dailyAt(report, index).date);
-      if (label) return label;
-      return `day ${index + 1}`;
+    // Use a shared calendar, even when two resorts have different local dates.
+    const _desktopCalendar = reports => {
+      const now = new Date();
+      const today = state.previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+      const { forecast, history, rows } = reportModel.forecastTableTimeline(reports, _displayDays(), today);
+      const labels = forecast.map((date, index) => {
+        if (date === today) return "Today";
+        return _formatDayLabel(date) || `day ${index + 1}`;
+      });
+      const byReport = new Map(rows.map(row => [row.report, row.days.slice(history.length)]));
+      return { labels, displayDays: labels.length, dayAt: (report, index) => byReport.get(report)[index] };
     };
-
-    const _fallbackDayLabels = (count) => Array.from({ length: count }, (_, idx) => (idx === 0 ? "Today" : `day ${idx + 1}`));
 
     const _emptyStateRow = (colspan, message) => `<tr><td class="empty-state-cell" colspan="${colspan}">${_escapeHtml(message)}</td></tr>`;
 
@@ -240,13 +244,10 @@
         const styleAttr = style ? ` style='${style}'` : "";
         return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode })}</td>`;
       };
-      const displayDays = _displayDays();
-      const labels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => compactDailySummary.dayLabelFor(_dailyAt(reports[0], idx), idx))
-        : _fallbackDayLabels(displayDays);
+      const { labels, displayDays, dayAt } = _desktopCalendar(reports);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => dayCell(_dailyAt(report, idx))).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => dayCell(dayAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(2 + Math.max(1, displayDays), emptyMessage);
       return `<div
@@ -277,16 +278,13 @@
         };
         return _mobileForecastTable(reports, emptyMessage, [{ cell: daily }], totals);
       }
-      const displayDays = _displayDays();
-      const dayLabels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
-        : _fallbackDayLabels(displayDays);
+      const { labels: dayLabels, displayDays, dayAt } = _desktopCalendar(reports);
       const favoriteAllButton = _favoriteAllButtonHtml(reports);
       const resortHeader = `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
       const tableCell = (value, klass) => _metricHtml(_asFiniteNumber(value)?.toFixed(1), kind, options.color(value), klass);
       const rows = reports.map((report) => {
         const weekly = [options.week1(report), options.week2(report)].map(value => tableCell(value, "week-col-cell"));
-        const daily = dayLabels.map((_, index) => tableCell(options.daily(_dailyAt(report, index)), "day-col-cell"));
+        const daily = dayLabels.map((_, index) => tableCell(options.daily(dayAt(report, index)), "day-col-cell"));
         return `<tr${_filterAttrs(report)}>${_resortCellHtml(report)}${weekly.join("")}${daily.join("")}</tr>`;
       }).join("");
       return `<div class="${options.prefix}-sticky-wrap desktop-only" id="${options.prefix}-sticky-wrap"
@@ -439,13 +437,10 @@
         ]);
       }
       const cellsForDay = day => tempCell(day.temperature_min_c) + tempCell(day.temperature_max_c);
-      const displayDays = _displayDays();
-      const labels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
-        : _fallbackDayLabels(displayDays);
+      const { labels, displayDays, dayAt } = _desktopCalendar(reports);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(_dailyAt(report, idx))).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(dayAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(2 + Math.max(1, displayDays * 2), emptyMessage);
       return `<div
@@ -486,12 +481,9 @@
         };
         return _mobileForecastTable(reports, emptyMessage, [{ cell: condition }]);
       }
-      const displayDays = _displayDays();
-      const labels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
-        : _fallbackDayLabels(displayDays);
+      const { labels, displayDays, dayAt } = _desktopCalendar(reports);
       const weatherCells = (report) => Array.from({ length: displayDays }, (_, idx) => {
-        const code = _dailyAt(report, idx).weather_code;
+        const code = dayAt(report, idx).weather_code;
         const title = weatherCode.descriptionForWeatherCode?.(code) || "Weather unavailable";
         return `<td class='weather-emoji-cell' title='${_escapeHtml(title)}'>${_weatherEmoji(code)}</td>`;
       }).join("");
@@ -541,14 +533,11 @@
         ]);
       }
       const cellsForDay = day => sunrise(day) + sunset(day);
-      const displayDays = _displayDays();
-      const labels = reports.length
-        ? Array.from({ length: displayDays }, (_, idx) => _dayLabelFor(reports[0], idx))
-        : _fallbackDayLabels(displayDays);
+      const { labels, displayDays, dayAt } = _desktopCalendar(reports);
       const totalColumns = 2 + (displayDays * 2);
       const rows = reports.length ? reports.map((report) => {
         const attrs = _filterAttrs(report);
-        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(_dailyAt(report, idx))).join("");
+        const cells = Array.from({ length: displayDays }, (_, idx) => cellsForDay(dayAt(report, idx))).join("");
         return `<tr${attrs}>${_resortCellHtml(report)}${cells}</tr>`;
       }).join("") : _emptyStateRow(totalColumns, emptyMessage);
       return `<div
