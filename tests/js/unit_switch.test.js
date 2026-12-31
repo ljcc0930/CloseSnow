@@ -1,82 +1,111 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { sync, requestFor } = require("../../assets/js/unit_switch.js");
+const { bind, load } = require("../../assets/js/unit_switch.js");
 
-function control(attributes, legacy = false) {
-  const values = new Map(Object.entries({ "data-mode": "metric", role: legacy ? "group" : "switch", ...attributes }));
-  const options = ["metric", "imperial"].map((mode) => {
-    const attrs = new Map([["data-unit-mode", mode]]);
-    const classes = new Set();
+const mockStorage = (saved = {}) => ({
+  getItem: key => saved[key] ?? null,
+  setItem: (key, value) => { saved[key] = value; },
+});
+
+function settings(localStorage = mockStorage()) {
+  const window = { localStorage };
+  function element() {
+    const listeners = {};
     return {
-      tagName: legacy ? "BUTTON" : "SPAN",
-      textContent: mode === "metric" ? "Metric" : "Imperial",
-      getAttribute: (key) => attrs.get(key) ?? null,
-      setAttribute: (key, value) => attrs.set(key, value),
-      classList: { toggle(name, active) { if (active) classes.add(name); else classes.delete(name); } },
-      isActive: () => classes.has("is-active"),
+      addEventListener(name, listener) { listeners[name] = listener; },
+      emit(name, event = {}) { listeners[name](event); },
+      setAttribute(name, value) { this[name] = value; },
+      focus() { window.document.activeElement = this; },
     };
-  });
-  const toggle = {
-    disabled: false,
-    getAttribute: (key) => values.get(key) ?? null,
-    setAttribute: (key, value) => values.set(key, value),
-    hasAttribute: (key) => values.has(key),
-    querySelectorAll: () => options,
+  }
+  const trigger = element();
+  const close = element();
+  const inputs = ["snow", "rain", "temp", "sun_time"].flatMap(name =>
+    ["metric", "imperial"].map(value => ({ ...element(), name, value, type: "radio" })));
+  const summary = { name: "compact_summary", type: "select-one" };
+  const panel = {
+    ...element(), hidden: true,
+    querySelectorAll: () => [...inputs, summary],
+    querySelector: selector => selector === "input:checked" ? inputs.find(input => input.checked) : close,
   };
-  toggle.closest = (selector) => selector === ".unit-toggle" ? toggle : null;
-  options.forEach((option) => { option.closest = toggle.closest; });
-  return { toggle, options };
+  const container = {
+    ...element(),
+    querySelector: selector => selector === ".settings-trigger" ? trigger : panel,
+    contains: target => target === trigger || target === panel || inputs.includes(target),
+  };
+  const document = window.document = { ...element(), querySelector: () => container };
+  const modes = load(window);
+  const updates = [];
+  bind(window, modes, () => updates.push({ ...modes }));
+  return { window, container, trigger, panel, close, inputs, summary, modes, updates };
 }
 
-test("every unit family reverses the whole control regardless of which label is clicked", () => {
-  const groups = [
-    [{ "data-compact-summary-toggle": "1" }, { scope: "summary" }],
-    [{ "data-sun-time-toggle": "1" }, { scope: "sun" }],
-    ...["snow", "rain", "temp"].map((kind) => [{ "data-target-kind": kind }, { scope: "metric", kind }]),
-  ];
-  for (const [attributes, scope] of groups) {
-    for (const legacy of [false, true]) {
-      const { toggle, options } = control(attributes, legacy);
-      for (const current of ["metric", "imperial"]) {
-        sync(toggle, current);
-        const expected = { ...scope, mode: current === "metric" ? "imperial" : "metric" };
-        for (const target of [toggle, ...options]) assert.deepEqual(requestFor(target), expected);
-      }
-    }
+test("the header restores each existing table preference and rejects unknown values", () => {
+  const { inputs, summary, modes } = settings(mockStorage({
+    closesnow_unit_mode_snow: "imperial",
+    closesnow_unit_mode_rain: "bogus",
+    closesnow_unit_mode_temp: "auto",
+    closesnow_unit_mode_sun_time: "imperial",
+    closesnow_unit_mode_compact_summary: "metric",
+  }));
+  assert.deepEqual(modes, {
+    snow: "imperial", rain: "metric", temp: "metric", sun_time: "imperial", compact_summary: "metric",
+  });
+  assert.deepEqual(inputs.filter(input => input.checked).map(input => input.value),
+    ["imperial", "metric", "metric", "imperial"]);
+  assert.equal(summary.value, "metric");
+});
+
+test("changes apply immediately and persist independently even for inactive views", () => {
+  const { window, panel, updates, summary } = settings();
+  assert.equal(summary.value, "auto");
+  const change = (name, value) => panel.emit("change", { target: { name, value } });
+  change("temp", "imperial");
+  change("temp", "imperial");
+  change("snow", "auto");
+  change("unknown", "imperial");
+  assert.equal(updates.length, 1);
+  change("compact_summary", "imperial");
+  change("sun_time", "imperial");
+  change("compact_summary", "auto");
+  assert.deepEqual(load(window), {
+    snow: "metric", rain: "metric", temp: "imperial", sun_time: "imperial", compact_summary: "auto",
+  });
+  assert.deepEqual(updates.at(-1), load(window));
+});
+
+test("blocked storage still permits in-memory unit changes", () => {
+  const blocked = () => { throw new Error("Storage disabled"); };
+  const { panel, modes, updates } = settings({ getItem: blocked, setItem: blocked });
+  assert.equal(modes.snow, "metric");
+  panel.emit("change", { target: { name: "snow", value: "imperial" } });
+  assert.equal(updates[0].snow, "imperial");
+});
+
+test("the gear focuses the checked option and dismisses on Escape, close, outside click or focus", () => {
+  const { window, trigger, panel, close, container, inputs } = settings(mockStorage({ closesnow_unit_mode_snow: "imperial" }));
+  const { document } = window;
+  trigger.emit("click");
+  assert.equal(panel.hidden, false);
+  assert.equal(trigger["aria-expanded"], "true");
+  assert.equal(document.activeElement, inputs[1]);
+  document.emit("click", { target: inputs[1] });
+  assert.equal(panel.hidden, false);
+  container.emit("keydown", { key: "Escape" });
+  assert.equal(panel.hidden, true);
+  assert.equal(trigger["aria-expanded"], "false");
+  assert.equal(document.activeElement, trigger);
+  for (const button of [close, trigger]) {
+    trigger.emit("click");
+    button.emit("click");
+    assert.equal(panel.hidden, true);
+    assert.equal(document.activeElement, trigger);
   }
-});
-
-test("synchronization exposes the native switch state and preserves legacy button accessibility", () => {
-  const current = control({ "data-target-kind": "temp" });
-  sync(current.toggle, "imperial");
-  assert.equal(current.toggle.getAttribute("aria-checked"), "true");
-  assert.equal(current.toggle.getAttribute("title"), "Switch to Metric");
-  assert.deepEqual(current.options.map((option) => option.isActive()), [false, true]);
-  assert.equal(current.options[1].getAttribute("aria-pressed"), null, "Decorative spans do not acquire button states");
-  sync(current.toggle, "metric");
-  assert.equal(current.toggle.getAttribute("aria-checked"), "false");
-  const old = control({ "data-compact-summary-toggle": "1" }, true);
-  sync(old.toggle, "imperial");
-  assert.deepEqual(old.options.map((option) => option.getAttribute("aria-pressed")), ["false", "true"]);
-  assert.equal(old.toggle.getAttribute("aria-checked"), null, "A legacy group is not exposed as a switch");
-});
-
-test("rapid repeated presses alternate from the latest synchronized state", () => {
-  const { toggle, options } = control({ "data-target-kind": "rain" });
-  for (let press = 0; press < 9; press += 1) {
-    const request = requestFor(options[0]);
-    assert.equal(request.mode, press % 2 ? "metric" : "imperial");
-    sync(toggle, request.mode);
+  for (const event of ["click", "focusin"]) {
+    trigger.emit("click");
+    document.activeElement = {};
+    document.emit(event, { target: document.activeElement });
+    assert.equal(panel.hidden, true);
+    assert.notEqual(document.activeElement, trigger);
   }
-  assert.equal(toggle.getAttribute("data-mode"), "imperial");
-  assert.equal(toggle.getAttribute("aria-checked"), "true");
-});
-
-test("disabled controls, unrelated targets, and unsupported groups do not change units", () => {
-  const { toggle } = control({ "data-target-kind": "snow" });
-  toggle.disabled = true;
-  assert.equal(requestFor(toggle), null);
-  assert.equal(requestFor(control({ "data-target-kind": "unknown" }).toggle), null);
-  assert.equal(requestFor({ closest: () => null }), null);
-  assert.equal(requestFor(null), null);
 });

@@ -484,6 +484,14 @@
   margin: 0;
 }
 
+.forecast-unit {
+  margin-left: 4px;
+  color: var(--ink-700);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .section-header {
   display: flex;
   justify-content: space-between;

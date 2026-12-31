@@ -15,6 +15,7 @@ It fetches one unified payload contract (`weather_payload_v1`) and reuses that c
 - Per-resort hourly page: `/resort/<resort_id>` and hourly API `/api/resort-hourly`
 - Main page is shell-first: lightweight `index.html` + client-side render from payload JSON
 - Frontend filters are browser-side (URL state sync, no reload)
+- The gear next to the theme switch on the main page opens **Display settings**. Set snowfall, rainfall, temperature, and sunrise/sunset time independently. The daily summary and overview cards can match the tables or use one unit system. This browser remembers the choices.
 - Backend `/api/data` supports query-based filtering for API clients
 - Resort catalog metadata (`resorts.yml`): `resort_id`, `query`, `display_name`, `website`, `pass_types`, `region`, `subregion`, `country`, `default_enabled`
 - Concurrent resort processing via `--max-workers`
@@ -499,7 +500,8 @@ The homepage browser modules separate responsibilities:
 - `weather_report_model.js`: pure resort selection, sorting, and forecast accessors
 - `weather_sections.js`: forecast overview and the active metric tab, with explicit renderer dependencies
 - `weather_table_layout.js`: responsive column sizing and sticky-grid layout
-- `weather_page.js`: loading, filters, favorites, unit state, and accessible UI interactions
+- `unit_switch.js`: header display settings and stored unit preferences
+- `weather_page.js`: loading, filters, favorites, and accessible UI interactions
 
 Static and dynamic resort routes share `src/web/resort_hourly_renderer.py` for HTML and safe bootstrap serialization.
 The existing payload contract, CLI, local preferences, and route structure remain compatible.

@@ -190,9 +190,9 @@ def test_table_renderer_sections_and_empty_states():
     weather = render_weather_table([_weather_row()])
     sun = render_sun_table([_sun_row()])
     temp = render_temperature_table([_temp_row()])
-    assert 'data-target-kind="snow"' in snow
-    assert 'data-target-kind="rain"' in rain
-    assert 'data-target-kind="temp"' in temp
+    for table, unit in ((snow, "cm"), (rain, "mm"), (temp, "°C")):
+        assert f"<span>{unit}</span>" in table
+        assert "unit-toggle" not in table
     assert "<h2>Weather</h2>" in weather
     assert "weather-split-wrap" in weather
     assert "<h2>Sunrise / Sunset</h2>" in sun
@@ -218,9 +218,6 @@ def test_table_renderer_sections_and_empty_states():
     assert "class='favorite-btn'" in snow
     assert "favorite-all-btn" in snow
     assert "data-resort-id='snowbird-ut'" in snow
-    assert "cm" in snow and "in" in snow
-    assert "mm" in rain and "in" in rain
-    assert "°C" in temp and "°F" in temp
 
 
 def test_non_default_rows_emit_empty_default_marker():
@@ -256,6 +253,17 @@ def test_build_html_contains_meta_sections():
     for module in ("weather_report_model", "weather_sections", "weather_table_layout"):
         assert html.index(f'src="assets/js/{module}.js"') < html.index('src="assets/js/weather_page.js"')
     assert 'id="resort-search-input"' in html
+    header = html.split("</header>", 1)[0]
+    assert header.count('class="settings-trigger"') == 1
+    assert header.index("data-theme-toggle") < header.index('aria-controls="unit-settings-panel"')
+    assert (
+        'id="unit-settings-panel" class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden'
+        in header
+    )
+    for kind in ("snow", "rain", "temp", "sun_time"):
+        for mode in ("metric", "imperial"):
+            assert f'type="radio" name="{kind}" value="{mode}"' in header
+    assert '<select name="compact_summary">' in header
     assert 'id="filter-modal"' in html
     assert 'id="filter-sort-select"' in html
     assert 'id="filter-region-options"' in html

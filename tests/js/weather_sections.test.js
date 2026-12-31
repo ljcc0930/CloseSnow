@@ -14,7 +14,7 @@ for (const file of ["weather_colors.js", "weather_page_formatters.js", "compact_
 const create = (overrides = {}) => {
   const state = {
     payload: { forecast_days: 4 }, previewDate: "2026-09-12", layoutMode: "desktop",
-    favoriteResortIds: new Set(), compactSummaryUnitMode: "metric", sunTimeToggleMode: "metric",
+    favoriteResortIds: new Set(), unitModes: {},
     ...overrides,
   };
   return { state, renderer: sections.createRenderer({
@@ -54,7 +54,7 @@ test("tab navigation wraps and supports Home and End", () => {
 
 test("rendering reads current explicit state while preserving selected view", () => {
   const { state, renderer } = create({ forecastTab: "daylight" });
-  state.sunTimeToggleMode = "imperial";
+  state.unitModes.sun_time = "imperial";
   state.favoriteResortIds.add("test");
   const html = renderer.render(reports);
   assert.match(html, /6:30 AM/);
@@ -120,25 +120,43 @@ test("desktop precipitation tabs keep the weekly and daily tables", () => {
   }
 });
 
-test("all unit selectors expose one native keyboard button with a named binary state", () => {
-  for (const forecastTab of ["summary", "snowfall", "rainfall", "temperature", "daylight"]) {
-    for (const mode of ["metric", "imperial"]) {
-      const { renderer } = create({
-        forecastTab, compactSummaryUnitMode: mode, sunTimeToggleMode: mode,
-        unitModes: { snow: mode, rain: mode, temp: mode },
-      });
+test("forecast tabs show the current units without per-table unit buttons", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const { state, renderer } = create({
+      layoutMode, precipView: "table", temperatureView: "table",
+      unitModes: { snow: "imperial", rain: "metric", temp: "imperial", sun_time: "imperial" },
+    });
+    const units = { snowfall: "in", rainfall: "mm", temperature: "°F", daylight: "12h", summary: "°F / in / mm" };
+    for (const { key } of sections.FORECAST_TABS) {
+      state.forecastTab = key;
       const html = renderer.render(reports);
-      const switches = [...html.matchAll(/<button type="button" class="unit-toggle"([^>]*)>([\s\S]*?)<\/button>/g)];
-      assert.ok(switches.length > 0, forecastTab);
-      for (const [, attributes, content] of switches) {
-        assert.match(attributes, /role="switch"/);
-        assert.match(attributes, /aria-label="[^"]+"/);
-        assert.match(attributes, new RegExp(`aria-checked="${mode === "imperial"}"`));
-        assert.doesNotMatch(content, /<button\b/);
-        assert.equal((content.match(/aria-hidden="true"/g) || []).length, 2);
-      }
-      assert.doesNotMatch(html, /class="unit-btn/);
+      assert.doesNotMatch(html, /unit-toggle|unit-switch|data-target-kind/);
+      if (units[key]) assert.ok(html.includes(`class="forecast-unit">${units[key]}</span>`), key);
+      if (key === "snowfall") assert.match(html, /data-metric-value='12\.500000'>4\.9<\/\w+>/);
+      if (key === "temperature") assert.match(html, /data-metric-value='3\.000000'>37\.4<\/td>/);
+      if (key === "daylight") assert.match(html, />7:15 PM<\/td>/);
     }
+  }
+});
+
+test("summary and overview can follow mixed units or use an independent override", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const unitModes = { snow: "imperial", rain: "metric", temp: "metric", compact_summary: "auto" };
+    const { renderer } = create({ forecastTab: "summary", layoutMode, unitModes });
+    const data = [{ ...reports[0], daily: [{ ...reports[0].daily[0], snowfall_cm: 2.54, rain_mm: 25.4 }] }];
+    const mixed = renderer.render(data);
+    assert.match(mixed, /data-compact-unit-label="snow">in<\/em>/);
+    assert.match(mixed, /data-compact-metric-value="2\.540000">1(?:\.0)?<\/span>/);
+    assert.match(mixed, /data-compact-metric-value="25\.400000">25\.4<\/span>/);
+    assert.match(mixed, /data-compact-metric-value="3\.000000">3<\/span>/);
+    unitModes.compact_summary = "imperial";
+    const imperial = renderer.render(data);
+    assert.match(imperial, /data-compact-metric-value="25\.400000">1(?:\.00)?<\/span>/);
+    assert.match(imperial, /data-compact-metric-value="3\.000000">37<\/span>/);
+    unitModes.compact_summary = "metric";
+    assert.match(renderer.render(data), /data-compact-unit-label="snow">cm<\/em>/);
+    unitModes.compact_summary = "auto";
+    assert.equal(renderer.render(data), mixed);
   }
 });
 
@@ -209,15 +227,15 @@ test("phone temperature charts and tables have an independent view and preserve 
 
 test("mobile summary hides repeated labels and dry amounts, and keeps mixed precipitation and trace amounts", () => {
   const summary = browser.window.CloseSnowCompactDailySummary.mobileDayHtml;
-  const dry = summary({ weather_code: 0, temperature_max_c: 0, temperature_min_c: -4, snowfall_cm: 0, rain_mm: 0 }, "metric");
+  const dry = summary({ weather_code: 0, temperature_max_c: 0, temperature_min_c: -4, snowfall_cm: 0, rain_mm: 0 });
   assert.match(dry, /aria-label="Clear sky"/);
   assert.match(dry, /class="sr-only">High /);
   assert.match(dry, />0<\/span>°/);
   assert.doesNotMatch(dry, /summary-amount/);
-  const mixed = summary({ weather_code: 73, snowfall_cm: 2.54, rain_mm: 0.01 }, "imperial");
+  const mixed = summary({ weather_code: 73, snowfall_cm: 2.54, rain_mm: 0.01 }, { snow: "imperial", rain: "imperial" });
   assert.equal((mixed.match(/class="summary-amount"/g) || []).length, 2);
   assert.match(mixed, /data-compact-metric-value="2.540000">1<\/span>/);
   assert.match(mixed, /&lt;0.01/);
   assert.doesNotMatch(mixed, /summary-temperatures/);
-  assert.match(summary({}, "metric"), /aria-label="No data">—/);
+  assert.match(summary({}), /aria-label="No data">—/);
 });

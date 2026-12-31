@@ -30,11 +30,9 @@
     return compact ? String(Number(label)) : label;
   };
 
-  const formatTemp = (value) => {
-    const num = asFiniteNumber(value);
-    if (num === null) return "";
-    if (Number.isInteger(num)) return String(num);
-    return num.toFixed(1);
+  const measureUnit = (kind, mode) => {
+    if (kind === "temp") return mode === "imperial" ? "°F" : "°C";
+    return mode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
   };
 
   const forecastAgeNotice = (stamp, now = Date.now()) => {
@@ -68,14 +66,14 @@
 
   const { snowColor, rainColor, tempColor } = window.CloseSnowWeatherColors;
 
-  const metricHtml = (rawValue, kind, style = "", klass = "", { missing = "", tag = "td" } = {}) => {
+  const metricHtml = (rawValue, kind, style = "", klass = "", { missing = "", tag = "td", mode = "metric", showTrace = false } = {}) => {
     const klassAttr = klass ? ` class='${klass}'` : "";
     const styleAttr = style ? ` style='${style}'` : "";
     const numeric = asFiniteNumber(rawValue);
     if (numeric === null) {
       return `<${tag}${klassAttr}${styleAttr}>${escapeHtml(missing)}</${tag}>`;
     }
-    const value = kind === "temp" ? String(rawValue) : formatMeasure(numeric, kind, "metric");
+    const value = formatMeasure(numeric, kind, mode, { showTrace });
     return `<${tag}${klassAttr}${styleAttr} data-kind='${kind}' data-metric-value='${numeric.toFixed(6)}'>${escapeHtml(value)}</${tag}>`;
   };
 
@@ -86,7 +84,7 @@
     formatDayLabel,
     forecastAgeNotice,
     formatMeasure,
-    formatTemp,
+    measureUnit,
     isTruthyParam,
     metricHtml,
     metricCellHtml: metricHtml,

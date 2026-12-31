@@ -179,13 +179,13 @@ Pass criteria:
 
 ```bash
 rg -n "schema_version|reports|failed" site/data.json
-rg -n "Snowfall|Rainfall|Temperature|unit-toggle|api/data" site/index.html
+rg -n "Snowfall|Rainfall|Temperature|unit-settings-panel|api/data" site/index.html
 ```
 
 Pass criteria:
 
 1. Contract keys exist in JSON.
-2. Main sections and unit toggle markup are present in HTML.
+2. The header contains one display settings button and a hidden panel with unit choices.
 
 ---
 
@@ -314,7 +314,9 @@ Pass criteria:
 
 1. Open local page in browser and verify:
    - Desktop/mobile layout switch behavior.
-   - Per-table unit toggle state persistence.
+   - Open the gear next to the theme switch. Set snowfall to inches, rainfall to millimeters, and temperature to Celsius. Check the table headings, mobile charts, and the daily summary with **Match tables** selected.
+   - Set the summary to **Imperial** and daylight to **12h**. Reload and verify that those choices and the individual table units persist.
+   - Check both themes. Confirm that Escape returns focus to the gear and that clicking outside dismisses the panel.
    - No initial flicker on load.
 2. Confirm no console errors in browser devtools.
 

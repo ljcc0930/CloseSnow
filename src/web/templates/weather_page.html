@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/css/forecast_tables.css" />
   <link rel="stylesheet" href="assets/css/weather_page.css" />
 </head>
-<body class="units-pending">
+<body>
   <a class="skip-link" href="#explore-title">Skip to forecast</a>
   <header class="site-header">
     <div class="site-header-inner">
@@ -42,6 +42,59 @@
             <span class="theme-toggle-option theme-toggle-night"><svg class="theme-icon-night" viewBox="0 0 24 24"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg></span>
           </span>
         </button>
+        <div class="unit-settings">
+          <button type="button" class="settings-trigger" aria-label="Display settings" title="Display settings"
+            aria-haspopup="dialog" aria-controls="unit-settings-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.40 9.88 21.85 10.26 21.85 13.74 19.40 14.12 18.73 15.73 20.19 17.74 17.74 20.19 15.73 18.73 14.12 19.40 13.74 21.85 10.26 21.85 9.88 19.40 8.27 18.73 6.26 20.19 3.81 17.74 5.27 15.73 4.60 14.12 2.15 13.74 2.15 10.26 4.60 9.88 5.27 8.27 3.81 6.26 6.26 3.81 8.27 5.27 9.88 4.60 10.26 2.15 13.74 2.15 14.12 4.60 15.73 5.27 17.74 3.81 20.19 6.26 18.73 8.27Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg>
+          </button>
+          <div id="unit-settings-panel" class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden>
+            <div class="settings-heading">
+              <h2 id="settings-title">Display settings</h2>
+              <button type="button" class="settings-close" aria-label="Close settings">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="settings-columns" aria-hidden="true"><span>Metric</span><span>Imperial</span></div>
+            <div class="settings-row" role="group" aria-labelledby="snow-unit-label">
+              <span id="snow-unit-label">Snowfall</span>
+              <div class="settings-options">
+                <label><input class="sr-only" type="radio" name="snow" value="metric"><span>cm</span></label>
+                <label><input class="sr-only" type="radio" name="snow" value="imperial"><span>in</span></label>
+              </div>
+            </div>
+            <div class="settings-row" role="group" aria-labelledby="rain-unit-label">
+              <span id="rain-unit-label">Rainfall</span>
+              <div class="settings-options">
+                <label><input class="sr-only" type="radio" name="rain" value="metric"><span>mm</span></label>
+                <label><input class="sr-only" type="radio" name="rain" value="imperial"><span>in</span></label>
+              </div>
+            </div>
+            <div class="settings-row" role="group" aria-labelledby="temp-unit-label">
+              <span id="temp-unit-label">Temperature</span>
+              <div class="settings-options">
+                <label><input class="sr-only" type="radio" name="temp" value="metric"><span>°C</span></label>
+                <label><input class="sr-only" type="radio" name="temp" value="imperial"><span>°F</span></label>
+              </div>
+            </div>
+            <label class="settings-row settings-summary">Daily summary
+              <select name="compact_summary">
+                <option value="auto">Match tables</option>
+                <option value="metric">Metric</option>
+                <option value="imperial">Imperial</option>
+              </select>
+            </label>
+            <div class="settings-row" role="group" aria-labelledby="sun-time-label">
+              <span id="sun-time-label">Sunrise / sunset</span>
+              <div class="settings-options">
+                <label><input class="sr-only" type="radio" name="sun_time" value="metric"><span>24h</span></label>
+                <label><input class="sr-only" type="radio" name="sun_time" value="imperial"><span>12h</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>

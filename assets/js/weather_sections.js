@@ -38,20 +38,24 @@
       dayLabelHtml: _dayLabelHtml,
       escapeHtml: _escapeHtml,
       formatDayLabel: _formatDayLabel,
-      formatTemp: _formatTemp,
-      metricHtml: _metricHtml,
+      measureUnit,
       rainColor: _rainColor,
       snowColor: _snowColor,
       tempColor: _tempColor,
     } = formatters;
 
-    const _unitSwitchHtml = ({ label, metricLabel, imperialLabel, mode = "metric", attributes }) => {
-      const imperial = mode === "imperial";
-      return `<button type="button" class="unit-toggle" role="switch" aria-label="${_escapeHtml(label)}" aria-checked="${imperial}" data-mode="${imperial ? "imperial" : "metric"}" title="Switch to ${_escapeHtml(imperial ? metricLabel : imperialLabel)}" ${attributes}>
-        <span class="unit-toggle-option${imperial ? "" : " is-active"}" data-unit-mode="metric" aria-hidden="true">${_escapeHtml(metricLabel)}</span>
-        <span class="unit-toggle-option${imperial ? " is-active" : ""}" data-unit-mode="imperial" aria-hidden="true">${_escapeHtml(imperialLabel)}</span>
-      </button>`;
+    const _metricHtml = (value, kind, style, klass, options) => formatters.metricHtml(value, kind, style, klass, {
+      mode: state.unitModes?.[kind], showTrace: state.layoutMode === "compact", ...options,
+    });
+
+    const _unit = kind => measureUnit(kind, state.unitModes?.[kind]);
+    const _summaryModes = () => {
+      const mode = state.unitModes?.compact_summary;
+      return mode === "metric" || mode === "imperial"
+        ? { temp: mode, snow: mode, rain: mode }
+        : state.unitModes || {};
     };
+    const _heading = (title, unit) => `<h2>${title} <span class="forecast-unit">${unit}</span></h2>`;
 
     const _weatherEmoji = (rawCode) => {
       const helper = weatherCode.emojiForWeatherCode;
@@ -127,10 +131,10 @@
       return parts.join(", ") || String(report?.region || "Mountain forecast").trim();
     };
 
-    const _overviewValue = (kind, value, fallback = "--") => {
+    const _overviewValue = (kind, value, modes) => {
       const numeric = _asFiniteNumber(value);
-      if (numeric === null) return `<span class="overview-value">${fallback}</span>`;
-      const display = kind === "temp" ? String(Math.round(numeric)) : numeric.toFixed(1);
+      if (numeric === null) return `<span class="overview-value">--</span>`;
+      const display = compactDailySummary.formatValue(kind, numeric, modes[kind]);
       return `<span class="overview-value" data-compact-unit-kind="${kind}" data-compact-metric-value="${numeric.toFixed(6)}">${display}</span>`;
     };
 
@@ -143,7 +147,8 @@
         .slice(0, 3);
       const outlookKind = hasSnow ? "snow" : "rain";
       const outlookLabel = hasSnow ? "7-day snow" : "7-day rain";
-      const outlookUnit = hasSnow ? "cm" : "mm";
+      const modes = _summaryModes();
+      const outlookUnit = measureUnit(outlookKind, modes[outlookKind]);
       const cards = candidates.map((report, index) => {
         const today = _dailyAt(report, 0);
         const code = today.weather_code;
@@ -157,8 +162,8 @@
             <h3>${_resortLinkHtml(report)}</h3>
             <p>${_escapeHtml(_overviewLocation(report))}</p>
             <div class="snow-pick-metrics">
-              <span><small>${outlookLabel}</small><strong>${_overviewValue(outlookKind, hasSnow ? _weeklySnowfall(report) : report?.week1_total_rain_mm)}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
-              <span><small>Today high</small><strong>${_overviewValue("temp", today.temperature_max_c)}<em data-compact-unit-label="temp">°C</em></strong></span>
+              <span><small>${outlookLabel}</small><strong>${_overviewValue(outlookKind, hasSnow ? _weeklySnowfall(report) : report?.week1_total_rain_mm, modes)}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
+              <span><small>Today high</small><strong>${_overviewValue("temp", today.temperature_max_c, modes)}<em data-compact-unit-label="temp">${measureUnit("temp", modes.temp)}</em></strong></span>
             </div>
           </article>`;
       }).join("");
@@ -225,20 +230,20 @@
         </div>`;
     };
 
-    const _tableSection = (kind, title, control, table) => `<section class="forecast-section forecast-section-${kind}">
-        <div class="section-header"><h2>${title}</h2>${control}</div>
+    const _tableSection = (kind, heading, table) => `<section class="forecast-section forecast-section-${kind}">
+        <div class="section-header">${heading}</div>
         ${table}
       </section>`;
 
-    const _renderCompactGridTable = (reports, emptyMessage) => {
+    const _renderCompactGridTable = (reports, emptyMessage, unitModes) => {
       if (state.layoutMode === "compact") {
-        const cell = (day, dateClass) => `<td class="mobile-summary-day ${dateClass}">${compactDailySummary.mobileDayHtml(day, state.compactSummaryUnitMode)}</td>`;
+        const cell = (day, dateClass) => `<td class="mobile-summary-day ${dateClass}">${compactDailySummary.mobileDayHtml(day, unitModes)}</td>`;
         return _mobileForecastTable(reports, emptyMessage, [{ cell }]);
       }
       const dayCell = day => {
         const style = compactDailySummary.dayStyle(day);
         const styleAttr = style ? ` style='${style}'` : "";
-        return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitMode: state.compactSummaryUnitMode })}</td>`;
+        return `<td class='compact-day-cell'${styleAttr}>${compactDailySummary.dayCellHtml(day, { unitModes })}</td>`;
       };
       const displayDays = _displayDays();
       const labels = reports.length
@@ -283,7 +288,7 @@
         : _fallbackDayLabels(displayDays);
       const favoriteAllButton = _favoriteAllButtonHtml(reports);
       const resortHeader = `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
-      const tableCell = (value, klass) => _metricHtml(_asFiniteNumber(value)?.toFixed(1), kind, options.color(value), klass);
+      const tableCell = (value, klass) => _metricHtml(value, kind, options.color(value), klass);
       const rows = reports.map((report) => {
         const weekly = [options.week1(report), options.week2(report)].map(value => tableCell(value, "week-col-cell"));
         const daily = dayLabels.map((_, index) => tableCell(options.daily(_dailyAt(report, index)), "day-col-cell"));
@@ -316,7 +321,7 @@
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, maximumDaily } = reportModel.precipitationTimeline(reports, options, today);
       const mode = state.unitModes?.[kind];
-      const unit = mode === "imperial" ? "in" : kind === "snow" ? "cm" : "mm";
+      const unit = _unit(kind);
       const amountLabel = value => value === null ? "No data" : `${formatters.formatMeasure(value, kind, mode, { compact: true })} ${unit}`;
       const range = chartDateFormat.formatRange(new Date(dates[0].date), new Date(dates[dates.length - 1].date));
       const calendar = dates.map(({ date, offset }) => {
@@ -365,21 +370,13 @@
         </div>`;
     };
 
-    const _renderPrecipSection = (title, kind, metricUnit, imperialUnit, reports, options, emptyMessage) => {
-      if (state.layoutMode !== "compact") {
-        return `<section class="forecast-section forecast-section-precip">
-          <div class="section-header"><h2>${title}</h2>
-            ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `data-target-kind="${kind}"` })}
-          </div>
-          ${_renderPrecipTable(kind, reports, options, emptyMessage)}
-        </section>`;
-      }
-      const tableView = state.precipView === "table";
+    const _renderPrecipSection = (title, kind, reports, options, emptyMessage) => {
+      const compact = state.layoutMode === "compact";
+      const tableView = !compact || state.precipView === "table";
       return `<section class="forecast-section forecast-section-precip${tableView ? "" : " precip-chart-section"}">
-        <div class="section-header precip-header">
-          <h2>${title}</h2>
-          ${_chartViewToggle(kind, title, tableView)}
-          ${_unitSwitchHtml({ label: `${title} imperial units`, metricLabel: metricUnit, imperialLabel: imperialUnit, mode: state.unitModes?.[kind], attributes: `id="${kind}-unit-switch" data-target-kind="${kind}"` })}
+        <div class="section-header${compact ? " precip-header" : ""}">
+          ${tableView ? _heading(title, _unit(kind)) : `<h2>${title}</h2>`}
+          ${compact ? _chartViewToggle(kind, title, tableView) : ""}
         </div>
         ${tableView ? _renderPrecipTable(kind, reports, options, emptyMessage) : _renderPrecipChart(title, kind, reports, options, emptyMessage)}
       </section>`;
@@ -389,7 +386,7 @@
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, minimum, maximum } = reportModel.temperatureTimeline(reports, today);
       const mode = state.unitModes?.temp;
-      const unit = mode === "imperial" ? "°F" : "°C";
+      const unit = _unit("temp");
       const display = value => String(Number(formatters.formatMeasure(value, "temp", mode)));
       const reading = value => value === null ? "No data" : display(value) + unit;
       const percent = value => (value - minimum) * 100 / (maximum - minimum);
@@ -431,7 +428,7 @@
     };
 
     const _renderTemperatureTable = (reports, emptyMessage) => {
-      const tempCell = (value, dateClass = "") => _metricHtml(_formatTemp(value), "temp", _tempColor(value), dateClass, { missing: state.layoutMode === "compact" ? "—" : "" });
+      const tempCell = (value, dateClass = "") => _metricHtml(value, "temp", _tempColor(value), dateClass, { missing: state.layoutMode === "compact" ? "—" : "" });
       if (state.layoutMode === "compact") {
         return _mobileForecastTable(reports, emptyMessage, [
           { label: "High", cell: (day, dateClass) => tempCell(day.temperature_max_c, dateClass) },
@@ -468,9 +465,8 @@
       const compact = state.layoutMode === "compact";
       const tableView = !compact || state.temperatureView === "table";
       const header = `<div class="section-header${compact ? " precip-header" : ""}">
-        <h2>Temperature</h2>
+        ${tableView ? _heading("Temperature", _unit("temp")) : "<h2>Temperature</h2>"}
         ${compact ? _chartViewToggle("temp", "Temperature", tableView) : ""}
-        ${_unitSwitchHtml({ label: "Temperature in Fahrenheit", metricLabel: "°C", imperialLabel: "°F", mode: state.unitModes?.temp, attributes: 'id="temp-unit-switch" data-target-kind="temp"' })}
       </div>`;
       const body = tableView ? _renderTemperatureTable(reports, emptyMessage) : _renderTemperatureChart(reports, emptyMessage);
       return `<section class="forecast-section forecast-section-temperature${tableView ? "" : " precip-chart-section"}">${header}${body}</section>`;
@@ -531,7 +527,7 @@
         const classAttr = dateClass ? ` class="${dateClass}"` : "";
         const raw = hhmm(time);
         if (!raw && state.layoutMode === "compact") return `<td${classAttr}>—</td>`;
-        return `<td${classAttr} data-sun-time-raw="${_escapeHtml(raw)}">${_escapeHtml(hhmm(raw, state.sunTimeToggleMode))}</td>`;
+        return `<td${classAttr} data-sun-time-raw="${_escapeHtml(raw)}">${_escapeHtml(hhmm(raw, state.unitModes?.sun_time))}</td>`;
       };
       const sunrise = (day, dateClass) => timeCell(day.sunrise_local_hhmm || day.sunrise_iso, dateClass);
       const sunset = (day, dateClass) => timeCell(day.sunset_local_hhmm || day.sunset_iso, dateClass);
@@ -570,28 +566,27 @@
     const render = (reports, emptyMessage) => {
       const activeTab = resolveTab(state.forecastTab);
       const renderers = {
-        summary: () => _tableSection("daily", "Daily Summary", _unitSwitchHtml({
-          label: "Daily Summary imperial units", metricLabel: "Metric", imperialLabel: "Imperial",
-          mode: state.compactSummaryUnitMode, attributes: 'data-compact-summary-toggle="1"',
-        }), _renderCompactGridTable(reports, emptyMessage)),
-        snowfall: () => _renderPrecipSection("Snowfall", "snow", "cm", "in", reports, {
+        summary: () => {
+          const modes = _summaryModes();
+          const units = ["temp", "snow", "rain"].map(kind => measureUnit(kind, modes[kind])).join(" / ");
+          return _tableSection("daily", _heading("Daily Summary", units), _renderCompactGridTable(reports, emptyMessage, modes));
+        },
+        snowfall: () => _renderPrecipSection("Snowfall", "snow", reports, {
           prefix: "snowfall", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.snowfall,
           week1: (report) => report.week1_total_snowfall_cm,
           week2: (report) => report.week2_total_snowfall_cm,
           daily: (day) => day.snowfall_cm, blockField: "snowfall_8h_cm", color: _snowColor,
         }, emptyMessage),
-        rainfall: () => _renderPrecipSection("Rainfall", "rain", "mm", "in", reports, {
+        rainfall: () => _renderPrecipSection("Rainfall", "rain", reports, {
           prefix: "rain", sectionKey: STICKY_SINGLE_TABLE_SECTION_KEYS.rainfall,
           week1: (report) => report.week1_total_rain_mm,
           week2: (report) => report.week2_total_rain_mm,
           daily: (day) => day.rain_mm, blockField: "rain_8h_mm", color: _rainColor,
         }, emptyMessage),
         temperature: () => _renderTemperatureSection(reports, emptyMessage),
-        weather: () => _tableSection("weather", "Weather", "", _renderWeatherTable(reports, emptyMessage)),
-        daylight: () => _tableSection("sun", "Sunrise / Sunset", _unitSwitchHtml({
-          label: "Sunrise and sunset 12-hour time", metricLabel: "24h", imperialLabel: "12h",
-          mode: state.sunTimeToggleMode, attributes: 'data-sun-time-toggle="1"',
-        }), _renderSunTable(reports, emptyMessage)),
+        weather: () => _tableSection("weather", "<h2>Weather</h2>", _renderWeatherTable(reports, emptyMessage)),
+        daylight: () => _tableSection("sun", _heading("Sunrise / Sunset", state.unitModes?.sun_time === "imperial" ? "12h" : "24h"),
+          _renderSunTable(reports, emptyMessage)),
       };
       const tabs = FORECAST_TABS.map(({ key, label }) => {
         const selected = key === activeTab;
