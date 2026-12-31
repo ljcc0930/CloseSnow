@@ -108,6 +108,7 @@ class WeatherReport(WeatherReportRequired, total=False):
     pass_types: List[str]
     model: str
     forecast_timezone: str
+    overnight_snowfall_cm: dict[str, Optional[JsonNumber]]
     input_latitude: JsonNumber
     input_longitude: JsonNumber
     resolved_latitude: JsonNumber

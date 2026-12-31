@@ -6,6 +6,7 @@ from itertools import zip_longest
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
+from src.backend.compute.overnight import overnight_snow
 from src.backend.constants import DAYS_PER_WEEK, ECMWF_MODEL, FORECAST_DAYS, HISTORY_DAYS
 from src.backend.models import ResortLocation
 from src.contract.weather_payload_v1 import DailyForecastRow, WeatherReport
@@ -137,6 +138,7 @@ def build_report(
         "input_latitude": location.latitude,
         "input_longitude": location.longitude,
         "model": ECMWF_MODEL,
+        "overnight_snowfall_cm": overnight_snow(forecast, rows),
         "forecast_timezone": forecast.get("timezone"),
         "resolved_latitude": forecast.get("latitude"),
         "resolved_longitude": forecast.get("longitude"),

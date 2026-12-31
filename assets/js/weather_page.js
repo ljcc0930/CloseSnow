@@ -483,6 +483,7 @@ const applyUnitModes = () => {
   Object.entries(appState.unitModes).forEach(([kind, mode]) => {
     renderUnitValues(kind, mode);
   });
+  window.CloseSnowOvernight.bind(document.getElementById("overnight-panel"), _filteredReports(), appState.unitModes.snow);
   renderCompactSummaryValues();
   renderSunTimeValues();
   syncToggleButtons();

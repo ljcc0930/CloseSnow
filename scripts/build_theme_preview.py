@@ -102,6 +102,9 @@ def report_for(case: tuple, index: int) -> dict:
         "default_resort": True,
         "model": "synthetic-theme-qa",
         "forecast_timezone": "America/Denver",
+        "overnight_snowfall_cm": {
+            row["date"]: None if row["snowfall_cm"] is None else row["snowfall_cm"] * 0.6 for row in rows[1:8]
+        },
         "input_latitude": 40.0 + index / 10,
         "input_longitude": -110.0,
         "resolved_latitude": 40.0 + index / 10,
