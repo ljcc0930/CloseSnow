@@ -823,6 +823,9 @@ const applyFiltersImmediately = async () => {
 };
 
 const bindControls = () => {
+  document.getElementById("compare-favorites")?.addEventListener("click", () => {
+    window.CloseSnowFavoriteComparison.open(_payloadReports(), appState.favoriteResortIds, _resolvedDataUrl(), appState.unitModes);
+  });
   if (resortSearchInput) {
     resortSearchInput.addEventListener("input", () => {
       scheduleApplyFilters();

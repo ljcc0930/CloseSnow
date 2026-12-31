@@ -81,6 +81,7 @@
             <span>Favorites only</span>
           </label>
         </div>
+        <button type="button" id="compare-favorites" aria-haspopup="dialog">Compare favorites</button>
         <div class="toolbar-sort">
           <label for="filter-sort-select">Sort by</label>
           <select id="filter-sort-select">
@@ -135,6 +136,23 @@
       {{page_shell_placeholder}}
     </div>
   </main>
+  <dialog id="favorite-comparison" aria-label="Compare favorite resorts">
+    <form method="dialog"><button>Close</button></form>
+    <h2>Compare favorites</h2>
+    <fieldset></fieldset>
+    <label>Metric
+      <select>
+        <option value="snowfall">Snowfall</option>
+        <option value="rain">Rainfall</option>
+        <option value="wind_speed_10m">Wind</option>
+        <option value="visibility">Visibility</option>
+        <option value="precipitation_probability">Precipitation chance</option>
+      </select>
+    </label>
+    <button type="button" data-compare>Compare</button>
+    <p role="status"></p>
+    <div tabindex="0" role="region" aria-label="Hourly comparison"></div>
+  </dialog>
   <footer class="page-footer">
     <span><strong>CloseSnow</strong></span>
     <a href="https://github.com/ljcc0930/CloseSnow/issues/new?template=feature_request.yml" target="_blank" rel="noopener noreferrer">Request a feature</a>
@@ -149,6 +167,7 @@
   <script src="assets/js/compact_daily_summary.js"></script>
   <script src="assets/js/weather_filter_state.js"></script>
   <script src="assets/js/sticky_single_table_layout.js"></script>
+  <script src="assets/js/compare_favorites.js"></script>
   <script src="assets/js/weather_page_formatters.js"></script>
   <script src="assets/js/weather_report_model.js"></script>
   <script src="assets/js/unit_switch.js"></script>
