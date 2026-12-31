@@ -114,9 +114,17 @@ def test_build_report_contains_totals_and_history():
     assert report["matched_name"] == "Snowbird"
     assert report["forecast_timezone"] == "America/Denver"
     assert report["week1_total_snowfall_cm"] == 6.0
-    assert report["week2_total_snowfall_cm"] == 0.0
+    assert report["week2_total_snowfall_cm"] is None
     assert len(report["daily"]) == 3
     assert len(report["past_14d_daily"]) == 2
     assert report["daily"][0]["weather_code"] == 3
     assert report["daily"][0]["sunrise_local_hhmm"] == "06:55"
     assert report["daily"][0]["sunset_local_hhmm"] == "17:42"
+
+
+def test_precipitation_distinguishes_missing_from_dry():
+    assert safe_sum([]) is None
+    assert safe_sum([None, None]) is None
+    assert safe_sum([None, 0]) == 0
+    assert safe_sum([1, None, 2]) == 3
+    assert build_daily_rows({"time": ["2026-12-01"]})[0]["above_0"] is None

@@ -78,7 +78,8 @@ def _reports_to_metric_rows(
     for report in reports:
         row: Dict[str, str] = {"query": _display_label(report), **_filter_meta(report)}
         for out_key, report_key in weekly_mapping.items():
-            row[out_key] = f"{_as_float(report.get(report_key, 0.0)):.1f}"
+            value = report.get(report_key)
+            row[out_key] = "" if value is None else f"{_as_float(value):.1f}"
 
         daily = report.get("daily", [])
         for day_idx in range(display_days):

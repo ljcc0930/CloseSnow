@@ -61,3 +61,12 @@ def test_write_unified_json(tmp_path):
     write_unified_json(str(path), payload)
     parsed = json.loads(path.read_text(encoding="utf-8"))
     assert parsed == payload
+
+
+def test_missing_week_is_blank_in_snow_csv(tmp_path):
+    path = tmp_path / "snow.csv"
+    write_snow_csv(str(path), [{"query": "Test", "week1_total_snowfall_cm": 0, "week2_total_snowfall_cm": None}])
+    with path.open(encoding="utf-8") as source:
+        row = next(csv.DictReader(source))
+    assert row["week1_total_cm"] == "0.00"
+    assert row["week2_total_cm"] == ""

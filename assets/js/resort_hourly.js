@@ -355,8 +355,8 @@ const renderResortSnapshot = () => {
   }
   const high = toFiniteNumber(today.temperature_max_c);
   const low = toFiniteNumber(today.temperature_min_c);
-  const snow = daily.slice(0, 7).reduce((sum, day) => sum + (toFiniteNumber(day?.snowfall_cm) || 0), 0);
-  const rain = daily.slice(0, 7).reduce((sum, day) => sum + (toFiniteNumber(day?.rain_mm) || 0), 0);
+  const snow = hourlyMetricHelpers.weekAmount(daily, "snowfall_cm", "cm");
+  const rain = hourlyMetricHelpers.weekAmount(daily, "rain_mm", "mm");
   const weatherCode = today.weather_code;
   const weatherEmoji = window.CloseSnowWeatherCode?.emojiForWeatherCode
     ? window.CloseSnowWeatherCode.emojiForWeatherCode(weatherCode)
@@ -369,11 +369,11 @@ const renderResortSnapshot = () => {
     </article>
     <article class="snapshot-card">
       <span class="snapshot-icon snapshot-icon-snow" aria-hidden="true">❄</span>
-      <span><small>7-day snow</small><strong>${snow.toFixed(1)} cm</strong></span>
+      <span><small>7-day snow</small><strong>${snow}</strong></span>
     </article>
     <article class="snapshot-card">
       <span class="snapshot-icon snapshot-icon-rain" aria-hidden="true">◌</span>
-      <span><small>7-day rain</small><strong>${rain.toFixed(1)} mm</strong></span>
+      <span><small>7-day rain</small><strong>${rain}</strong></span>
     </article>`;
   snapshotEl.hidden = false;
 };

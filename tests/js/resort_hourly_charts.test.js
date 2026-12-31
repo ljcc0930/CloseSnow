@@ -375,3 +375,11 @@ test("selecting an offscreen metric reveals only its navigation strip", () => {
   snow.dispatch("click");
   assert.equal(nav.scrollLeft, 160);
 });
+
+test("resort snapshot preserves unknown, dry and partial weeks", () => {
+  const { weekAmount } = metricContext.window.CloseSnowResortHourlyMetrics;
+  const format = values => weekAmount(values.map(rain_mm => ({ rain_mm })), "rain_mm", "mm");
+  assert.equal(format([null, null]), "—");
+  assert.equal(format([0, null]), "0.0 mm");
+  assert.equal(format([1, null, 0.5, 0, 0, 0, 0, 99]), "1.5 mm");
+});

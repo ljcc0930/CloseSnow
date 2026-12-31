@@ -38,7 +38,15 @@
     };
   };
 
+  const weekAmount = (daily, key, unit) => {
+    const samples = daily.slice(0, 7).map(day => day?.[key]).filter(Number.isFinite);
+    if (!samples.length) return "—";
+    const total = samples.reduce((sum, value) => sum + value, 0);
+    return `${total.toFixed(1)} ${unit}`;
+  };
+
   window.CloseSnowResortHourlyMetrics = {
+    weekAmount,
     metricDefs,
     metricKeys: metricDefs.map((metric) => metric.key),
     trimHourlyPayload,
