@@ -101,6 +101,7 @@ def report_for(case: tuple, index: int) -> dict:
         "pass_types": ["ikon" if index % 2 else "epic"],
         "default_resort": True,
         "model": "synthetic-theme-qa",
+        "max_wind_kmh_by_date": {day["date"]: 10 + index * 4 for day in rows if day["snowfall_cm"] is not None},
         "forecast_timezone": "America/Denver",
         "input_latitude": 40.0 + index / 10,
         "input_longitude": -110.0,

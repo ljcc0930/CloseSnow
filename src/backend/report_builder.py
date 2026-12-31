@@ -134,6 +134,11 @@ def build_report(
         "matched_name": location.name,
         "country": location.country,
         "admin1": location.admin1,
+        "max_wind_kmh_by_date": {
+            date: wind
+            for date, wind in zip(daily.get("time", []), as_float_list(daily.get("wind_speed_10m_max", [])))
+            if date and wind is not None and math.isfinite(wind) and wind >= 0
+        },
         "input_latitude": location.latitude,
         "input_longitude": location.longitude,
         "model": ECMWF_MODEL,

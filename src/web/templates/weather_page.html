@@ -55,6 +55,12 @@
         <div id="report-date" class="report-generated" data-generated-utc="{{generated_utc_iso}}">Loading forecast time…</div>
       </div>
     </section>
+    <details id="powder-ranking" class="forecast-section" hidden>
+      <summary>Powder ranking · next 7 days</summary>
+      <label>Resort date <select aria-label="Powder day"></select></label>
+      <p>Snow in cm divided by 1 plus a penalty for each 5 mm of rain, 5 °C above freezing and 20 km/h of peak wind above 20 km/h. Higher scores favor cold, snowy days. Only complete forecasts with snow qualify.</p>
+      <div class="weather-table-wrap" tabindex="0" role="region" aria-label="Powder rankings"></div>
+    </details>
     <section class="control-panel" aria-labelledby="explore-title">
       <div class="control-panel-heading">
         <div>
@@ -146,6 +152,7 @@
   </script>
   <script src="assets/js/weather_code_emoji.js"></script>
   <script src="assets/js/weather_colors.js"></script>
+  <script src="assets/js/powder_ranking.js"></script>
   <script src="assets/js/compact_daily_summary.js"></script>
   <script src="assets/js/weather_filter_state.js"></script>
   <script src="assets/js/sticky_single_table_layout.js"></script>
