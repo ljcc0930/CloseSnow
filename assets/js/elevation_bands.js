@@ -1,13 +1,5 @@
 (function () {
   "use strict";
-  // Published base and summit elevations in feet. The midpoint is calculated.
-  const presets = {
-    "snowbird-ut": [7760, 11000, "https://www.onthesnow.com/utah/snowbird/ski-resort"],
-    "brighton-ut": [8755, 10500, "https://www.brightonresort.com/about"],
-    "solitude-mountain-resort-ut": [7994, 10488, "https://www.solitudemountain.com/mountain-and-village/mountain-information/solitude-by-the-numbers"],
-    "mammoth-mountain-ca": [7953, 11053, "https://www.mammothmountain.com/-/media/project/mammoth/library/pdfs/Fact-Sheets/26-27_Marketing_MMSA_Fact-Sheets_85x11"],
-    "palisades-tahoe-ca": [6200, 9050, "https://www.palisadestahoe.com/footer/mountain-statistics"],
-  };
   const bands = (base, summit) => {
     if (![base, summit].every(Number.isFinite) || base < 0 || summit > 30000 || summit <= base) {
       throw Error("Enter a summit above the base.");
@@ -25,11 +17,38 @@
     });
   };
   const rows = (data, heights) => {
-    if (!Array.isArray(data) || data.length !== 3 || data.some(r => !r.daily?.time?.length)) throw Error("Missing bands");
-    return data.flatMap(({ daily }, i) => daily.time.map((date, j) => [
-      date, ["Base", "Middle", "Summit"][i] + " · " + heights[i] + " ft",
-      daily.temperature_2m_min?.[j], daily.temperature_2m_max?.[j], daily.snowfall_sum?.[j],
-    ])).sort((a, b) => a[0].localeCompare(b[0]));
+    if (!Array.isArray(data) || data.length !== 3) throw Error("Missing bands");
+    const dates = data[0]?.daily?.time;
+    if (!Array.isArray(dates) || !dates.length || dates.length > 5 || dates.some((date, i) =>
+      typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
+      || (i > 0 && dates[i - 1] >= date))) throw Error("Invalid dates");
+
+    const readings = data.map((result, index) => {
+      const daily = result?.daily;
+      if (result?.error || !Array.isArray(daily?.time) || daily.time.length !== dates.length
+        || dates.some((date, j) => date !== daily.time[j])) throw Error("Misaligned forecast dates");
+      const label = ["Base", "Middle", "Summit"][index] + " · " + heights[index] + " ft";
+      const values = dates.map((date, j) => {
+        const read = key => {
+          const v = daily[key]?.[j];
+          return Array.isArray(daily[key]) && Number.isFinite(v) ? v : null;
+        };
+        const low = read("temperature_2m_min");
+        const high = read("temperature_2m_max");
+        const snow = read("snowfall_sum");
+        if (low !== null && high !== null && low > high) throw Error("Invalid temperature range");
+        return [date, label, low, high, snow < 0 ? null : snow];
+      });
+      if (!values.some(row => row.slice(2).some(Number.isFinite))) throw Error("No readings at this elevation");
+      return values;
+    });
+    return dates.flatMap((_, j) => readings.map(band => band[j]));
+  };
+  const loadBands = async (point, heights, request = fetch) => {
+    const response = await request(query(point, heights), { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw Error("Elevation forecast unavailable");
+    return rows(await response.json(), heights);
   };
   const connect = payload => {
     const panel = document.getElementById("elevation-bands");
@@ -38,15 +57,24 @@
     panel.dataset.ready = "1";
     panel.hidden = false;
     const synthetic = payload.model === "synthetic-theme-qa";
-    const preset = synthetic ? [7000, 10000] : presets[payload.resort_id];
+    const preset = synthetic ? { base_ft: 7000, summit_ft: 10000 } : window.CLOSESNOW_HOURLY_CONTEXT?.elevationPreset;
     const { base, summit } = form.elements;
     if (preset) {
-      [base.value, summit.value] = preset;
-      const source = panel.querySelector("a");
-      if (preset[2]) { source.href = preset[2]; source.hidden = false; }
+      base.value = preset.base_ft;
+      summit.value = preset.summit_ft;
+      if (preset.source) {
+        const source = panel.querySelector("a");
+        source.href = preset.source;
+        source.hidden = false;
+        if (preset.area) source.textContent = `Reference elevations · ${preset.area}`;
+      }
     }
     const message = panel.querySelector("[role=status]");
     const tbody = panel.querySelector("tbody");
+    form.oninput = () => {
+      tbody.replaceChildren();
+      message.textContent = "Compare heights to refresh the forecast.";
+    };
     form.onsubmit = async event => {
       event.preventDefault();
       const fields = form.querySelector("fieldset");
@@ -59,24 +87,26 @@
       message.textContent = "Loading forecasts…";
       try {
         const heights = bands(base.valueAsNumber, summit.valueAsNumber);
-        let results;
+        let readings;
         if (synthetic) {
           const days = window.CLOSESNOW_HOURLY_CONTEXT.dailySummary.daily.slice(0, 5);
-          results = heights.map((_, i) => {
+          const results = heights.map((_, i) => {
             const temperature = key => days.map(d => d[key] == null ? null : d[key] - 3 * i);
             return { daily: { time: days.map(d => d.date), temperature_2m_min: temperature("temperature_min_c"),
               temperature_2m_max: temperature("temperature_max_c"), snowfall_sum: days.map(d => d.snowfall_cm) } };
           });
+          readings = rows(results, heights);
         } else {
-          const response = await fetch(query(payload, heights), { signal: AbortSignal.timeout(15000) });
-          if (!response.ok) throw Error("Elevation forecast unavailable");
-          results = await response.json();
+          readings = await loadBands(payload, heights);
         }
-        for (const values of rows(results, heights)) {
+        for (const values of readings) {
           const row = tbody.insertRow();
           values.forEach((v, i) => { row.insertCell().textContent = i < 2 ? v : Number.isFinite(v) ? v.toFixed(1) : "—"; });
         }
         message.textContent = synthetic ? "Illustrative elevations and forecasts" : "Open-Meteo · ECMWF IFS · resort local dates";
+        if (readings.length < 15 || readings.some(row => row.includes(null))) {
+          message.textContent += " · Partial forecast. Missing readings shown as —.";
+        }
       } catch {
         message.textContent = "Unable to load all three elevations. Check your connection and retry.";
       } finally {
@@ -84,6 +114,6 @@
       }
     };
   };
-  if (typeof module === "object") module.exports = { bands, rows, query, presets };
+  if (typeof module === "object") module.exports = { bands, rows, query, loadBands };
   if (typeof window !== "undefined") window.CloseSnowElevation = { connect };
 }());

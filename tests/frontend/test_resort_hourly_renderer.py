@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
+from src.web.elevation_presets import ELEVATIONS
 from src.web.pipelines.static_site import render_hourly_pages
 from src.web.resort_hourly_renderer import render_hourly_page_html
 from src.web.weather_page_server import _render_hourly_page_html
@@ -73,4 +75,24 @@ def test_hourly_renderer_preserves_static_paths_and_data_source():
 
     assert 'src="../../assets/js/resort_hourly.js"' in html
     assert 'href="../../"' in html
-    assert _context_from_parsed_html(html) == {"resortId": "snowbird-ut", "hourlyDataUrl": "./hourly.json"}
+    context = _context_from_parsed_html(html)
+    preset = context.pop("elevationPreset")
+    assert context == {"resortId": "snowbird-ut", "hourlyDataUrl": "./hourly.json"}
+    assert (preset["base_ft"], preset["summit_ft"]) == (7760, 11000)
+    assert "snowbird" in preset["source"]
+
+
+def test_every_resort_has_an_editable_sourced_elevation_range():
+    resorts = json.loads((Path(__file__).resolve().parents[2] / "resorts.yml").read_text(encoding="utf-8"))
+    assert set(ELEVATIONS) == {resort["resort_id"] for resort in resorts}
+    for preset in ELEVATIONS.values():
+        assert 0 <= preset.base_ft < preset.summit_ft <= 30000
+        assert preset.source.startswith("https://")
+    assert ELEVATIONS["hakuba-valley-japan"].area == "Happo-One"
+    assert "songhua" in ELEVATIONS["lake-songhua-resort-china"].source
+    assert ELEVATIONS["rusutsu-resort-japan"].summit_ft == 3261
+
+
+def test_unknown_resorts_allow_manual_entry():
+    html = render_hourly_page_html("custom", asset_prefix="assets", back_href="./")
+    assert "elevationPreset" not in _context_from_parsed_html(html)
