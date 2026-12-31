@@ -44,6 +44,17 @@
         <div id="resort-snapshot" class="resort-snapshot" aria-label="Resort forecast overview"></div>
       </div>
     </section>
+    <details id="snow-history" class="raw-data-panel" hidden>
+      <summary>Snowfall forecast history</summary>
+      <label>Resort date <select></select></label>
+      <p role="status" class="hourly-meta"></p>
+      <div class="table-wrap" role="region" aria-label="Forecast changes" tabindex="0">
+        <table class="hourly-table">
+          <thead><tr><th>Build (UTC)</th><th>Snow (cm)</th><th>Change (cm)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
     <section class="hourly-workspace" aria-labelledby="hourly-section-title">
       <div class="hourly-workspace-heading">
         <div>
@@ -93,6 +104,7 @@
   <script>
     window.CLOSESNOW_HOURLY_CONTEXT = {{hourly_context_json}};
   </script>
+  <script src="{{asset_prefix}}/js/forecast_history.js"></script>
   <script src="{{asset_prefix}}/js/weather_code_emoji.js"></script>
   <script src="{{asset_prefix}}/js/weather_colors.js"></script>
   <script src="{{asset_prefix}}/js/compact_daily_summary.js"></script>

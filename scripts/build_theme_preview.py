@@ -165,7 +165,18 @@ def hourly_for(report: dict) -> dict:
             "input_longitude",
             "nearby_airports",
         )
-    } | {"timezone": report["forecast_timezone"], "hours": HOURS, "hourly": series}
+    } | {
+        "timezone": report["forecast_timezone"],
+        "hours": HOURS,
+        "hourly": series,
+        "snow_history": {
+            f"{START}T{hour:02d}:00:00Z": {
+                day["date"]: None if day["snowfall_cm"] is None else round(day["snowfall_cm"] * factor, 2)
+                for day in report["daily"]
+            }
+            for hour, factor in ((6, 0.8), (9, 1.1), (12, 1.0))
+        },
+    }
 
 
 def write_json(path: Path, value: dict) -> None:

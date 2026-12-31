@@ -39,6 +39,16 @@ jobs:
         run: |
           python -m src.web.static_site_validator --site-dir site --require-pages-artifacts
 
+      - name: Restore recent snow forecasts
+        uses: actions/cache@v5
+        with:
+          path: .cache/recent-snow.json
+          key: snow-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: snow-history-v1-
+
+      - name: Record the last 24 validated builds
+        run: python -m src.web.forecast_history --site site --archive .cache/recent-snow.json
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
