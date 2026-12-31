@@ -37,7 +37,7 @@ jobs:
 
       - name: Validate generated Pages artifact
         run: |
-          python -m src.web.static_site_validator --site-dir site --require-pages-artifacts
+          python -m src.web.static_site_validator --site-dir site --require-pages-artifacts --expected-catalog resorts.yml
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

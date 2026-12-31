@@ -13,7 +13,7 @@ from src.backend.runtime import WeatherPayloadBuildRequest
 from src.backend.services.hourly_payload_service import build_hourly_payloads_for_resorts
 from src.backend.services.weather_service import build_weather_payload_for_request
 from src.contract import HourlyPayload, WeatherPayloadV1
-from src.contract.hourly_payload import HOURLY_METRIC_KEYS
+from src.contract.hourly_payload import is_hourly_payload
 from src.web.asset_manifest import WEB_ASSET_MANIFEST
 from src.web.data_sources.static_json_source import load_static_payload
 from src.web.pipelines.static_site import (
@@ -173,29 +173,6 @@ def _site_manifest_path(output_dir: Path) -> Path:
     return output_dir / SITE_MANIFEST_FILENAME
 
 
-def _is_hourly_payload(payload: Any, resort_id: str) -> bool:
-    if not isinstance(payload, dict) or "error" in payload or payload.get("resort_id") != resort_id:
-        return False
-    hourly = payload.get("hourly")
-    if not isinstance(hourly, dict):
-        return False
-    times = hourly.get("time")
-    if not isinstance(times, list) or not all(isinstance(item, str) for item in times):
-        return False
-    hours = payload.get("hours")
-    if not isinstance(hours, int) or isinstance(hours, bool) or hours != len(times):
-        return False
-    for key in HOURLY_METRIC_KEYS:
-        values = hourly.get(key)
-        if not isinstance(values, list) or len(values) != len(times):
-            return False
-        if any(
-            value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)) for value in values
-        ):
-            return False
-    return True
-
-
 def _validated_resort_ids(payload: WeatherPayloadV1) -> list[str]:
     resort_ids = resort_ids_from_payload(payload)
     for resort_id in resort_ids:
@@ -284,7 +261,7 @@ def fetch_static_bundle(request: StaticFetchRequest) -> StaticFetchResult:
     hourly_payloads: dict[str, HourlyPayload | None] = {}
     for resort_id in resort_ids:
         hourly_payload = fetched_hourly.get(resort_id)
-        hourly_payloads[resort_id] = hourly_payload if _is_hourly_payload(hourly_payload, resort_id) else None
+        hourly_payloads[resort_id] = hourly_payload if is_hourly_payload(hourly_payload, resort_id) else None
 
     previously_owned_ids: set[str] = set()
     if previous_payload is not None:
@@ -343,7 +320,7 @@ def load_static_bundle(input_json: str) -> StaticBundle:
             hourly_payload = json.loads(hourly_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValueError, TypeError):
             continue
-        if _is_hourly_payload(hourly_payload, resort_id):
+        if is_hourly_payload(hourly_payload, resort_id):
             hourly_payloads[resort_id] = hourly_payload
 
     missing_ids = tuple(resort_id for resort_id in resort_ids if hourly_payloads[resort_id] is None)
