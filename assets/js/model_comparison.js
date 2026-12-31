@@ -9,7 +9,8 @@
   };
   const compare = daily => {
     if (!Array.isArray(daily?.time) || !daily.time.length) throw Error("No model forecasts available.");
-    const rows = daily.time.map((date, index) => {
+    const samples = new Map();
+    daily.time.forEach((date, index) => {
       if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
         || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date
         || (index > 0 && daily.time[index - 1] >= date)) throw Error("Invalid forecast date");
@@ -21,8 +22,16 @@
       const ecmwf = read("snowfall_sum_ecmwf_ifs025");
       const gfs = read("snowfall_sum_gfs_global");
       const spread = ecmwf === null || gfs === null ? null : Math.abs(ecmwf - gfs);
-      return [date, ecmwf, gfs, spread];
+      samples.set(date, [date, ecmwf, gfs, spread]);
     });
+    // Keep calendar slots fixed. A later sample cannot stand in for a missing day.
+    const start = Date.parse(daily.time[0]);
+    const end = Date.parse(daily.time[daily.time.length - 1]);
+    const rows = [];
+    for (let day = start; day <= end && rows.length < 7; day += 86400000) {
+      const date = new Date(day).toISOString().slice(0, 10);
+      rows.push(samples.get(date) ?? [date, null, null, null]);
+    }
     if (!rows.some(([, a, b]) => a !== null || b !== null)) throw Error("No snowfall readings");
     return rows;
   };

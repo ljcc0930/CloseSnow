@@ -40,3 +40,15 @@ if (process.env.CLOSESNOW_LIVE_TESTS === "1") {
     assert(rows.some(row => Number.isFinite(row[3])));
   });
 }
+
+test("a gap stays empty even when the provider supplies seven observations", () => {
+  const { availability } = require("../../assets/js/model_comparison.js");
+  const time = ["2026-12-30", "2026-12-31", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06"];
+  const rows = compare({ time, snowfall_sum_ecmwf_ifs025: [1, 2, 3, 4, 5, 6, 7], snowfall_sum_gfs_global: time.map(() => 0) });
+  assert.equal(rows.length, 7);
+  assert.deepEqual(rows[2], ["2027-01-01", null, null, null]);
+  assert.deepEqual(rows[3], ["2027-01-02", 3, 0, 3]);
+  assert.equal(rows[6][0], "2027-01-05");
+  assert.match(availability(rows), /Partial/);
+  assert.throws(() => compare({ time: ["2027-01-01", "2027-01-01"], snowfall_sum_gfs_global: [0, 1] }));
+});
