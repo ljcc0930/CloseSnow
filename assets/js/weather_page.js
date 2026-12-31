@@ -480,9 +480,6 @@ const syncToggleButtons = () => {
 };
 
 const applyUnitModes = () => {
-  const weekendUnits = document.getElementById("weekend-units");
-  const unit = (key, metric, imperial) => appState.unitModes[key] === "imperial" ? imperial : metric;
-  if (weekendUnits) weekendUnits.textContent = `Snow ${unit("snow", "cm", "in")} · Rain ${unit("rain", "mm", "in")} · High ${unit("temp", "°C", "°F")}`;
   Object.entries(appState.unitModes).forEach(([kind, mode]) => {
     renderUnitValues(kind, mode);
   });
@@ -571,7 +568,7 @@ const renderPage = () => {
   observeLayoutContainers();
   pageContentRoot.removeAttribute("data-loading");
   syncFilterSummary(visibleReports.length);
-  window.CloseSnowWeekend.render(visibleReports, appState.previewDate, applyUnitModes);
+  window.CloseSnowWeekend.render(visibleReports, appState.previewDate, appState.unitModes);
   renderReportDate();
   applyUnitModes();
   document.body.classList.remove("units-pending");

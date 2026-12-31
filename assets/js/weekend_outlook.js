@@ -14,10 +14,10 @@
     return { report, days, total };
   }).sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
 
-  const render = (reports, previewDate, applyUnits) => {
+  const render = (reports, previewDate, modes) => {
     const panel = document.getElementById("weekend-outlook");
     if (!panel) return;
-    const { escapeHtml, metricHtml } = window.CloseSnowWeatherPageFormatters;
+    const { escapeHtml, formatMeasure } = window.CloseSnowWeatherPageFormatters;
     const now = new Date();
     const today = previewDate || new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
     const dates = weekend(today);
@@ -31,7 +31,9 @@
         panel.querySelector("div").replaceChildren();
         return;
       }
-      const value = (n, kind) => metricHtml(n, kind, "", "", { missing: "—" });
+      const unit = (key, metric, imperial) => modes[key] === "imperial" ? imperial : metric;
+      panel.querySelector("#weekend-units").textContent = `Snow ${unit("snow", "cm", "in")} · Rain ${unit("rain", "mm", "in")} · High ${unit("temp", "°C", "°F")}`;
+      const value = (n, kind) => `<td>${Number.isFinite(n) ? escapeHtml(formatMeasure(n, kind, modes[kind], { compact: true })) : "—"}</td>`;
       const rows = compare(reports, dates).map(({ report, days, total }) => {
         const cells = days.map(day => value(day.snowfall_cm, "snow") + value(day.rain_mm, "rain")
           + value(day.temperature_max_c, "temp")).join("");
@@ -42,13 +44,15 @@
         ${heading.map(h => `<th colspan="3">${h}</th>`).join("")}</tr>
         <tr>${"<th>Snow</th><th>Rain</th><th>High</th>".repeat(2)}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
     };
-    panel.ontoggle = () => {
-      populate();
-      if (panel.open) applyUnits();
-    };
+    panel.ontoggle = populate;
     populate();
   };
   const api = { weekend, compare, render };
+  // Legacy table switches can change units without a full page render.
+  if (typeof document !== "undefined") document.addEventListener("click", event => {
+    if (!event.target.closest(".unit-toggle")) return;
+    queueMicrotask(() => document.getElementById("weekend-outlook")?.ontoggle?.());
+  });
   if (typeof module === "object") module.exports = api;
   if (typeof window !== "undefined") window.CloseSnowWeekend = api;
 }());
