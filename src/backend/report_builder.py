@@ -88,13 +88,14 @@ def _attach_precipitation_blocks(rows: List[DailyForecastRow], weather: Dict[str
     source_zone = timezone(timedelta(seconds=weather.get("utc_offset_seconds", 0)))
     local_zone = ZoneInfo(weather["timezone"]) if weather.get("timezone") else source_zone
     hourly_indices = {stamp: index for index, stamp in enumerate(hourly["time"])}
-    series = {key: as_float_list(hourly.get(key, [])) for key in ("snowfall", "rain")}
+    series = {key: as_float_list(hourly.get(key, [])) for key in ("snowfall", "rain", "precipitation")}
     for row in rows:
         if not row.get("date"):
             continue
         start = datetime.fromisoformat(row["date"]).replace(tzinfo=local_zone)
         bounds = [(start + timedelta(hours=h)).astimezone(source_zone) for h in (0, 8, 16, 24)]
-        row["snowfall_8h_cm"], row["rain_8h_mm"] = [], []
+        blocks = {key: [] for key in series}
+        row["snowfall_8h_cm"], row["rain_8h_mm"] = blocks["snowfall"], blocks["rain"]
         for left, right in zip(bounds, bounds[1:]):
             # Each value covers the preceding hour. Include the right endpoint.
             hours = int((right - left).total_seconds() // 3600)
@@ -102,22 +103,27 @@ def _attach_precipitation_blocks(rows: List[DailyForecastRow], weather: Dict[str
                 hourly_indices.get((left + timedelta(hours=i)).replace(tzinfo=None).isoformat(timespec="minutes"))
                 for i in range(1, hours + 1)
             ]
-            for source, target in (("snowfall", "snowfall_8h_cm"), ("rain", "rain_8h_mm")):
-                values = series[source]
+            for source, values in series.items():
                 samples = [values[i] for i in indices if i is not None and i < len(values)]
                 complete = (
                     right - left == timedelta(hours=hours)
                     and len(samples) == hours
                     and all(v is not None and math.isfinite(v) and v >= 0 for v in samples)
                 )
-                row[target].append(round(sum(samples), 6) if complete else None)
+                blocks[source].append(round(sum(samples), 6) if complete else None)
 
         # The provider's daily aggregate can use a different window. Prefer the
         # displayed local intervals only when they cover the entire civil day.
-        for blocks, total in (("snowfall_8h_cm", "snowfall_cm"), ("rain_8h_mm", "rain_mm")):
-            amounts = row[blocks]
-            if None not in amounts:
-                row[total] = round(sum(amounts), 6)
+        for key, total in (("snowfall", "snowfall_cm"), ("rain", "rain_mm"), ("precipitation", "precipitation_mm")):
+            if None not in blocks[key]:
+                row[total] = round(sum(blocks[key]), 6)
+        # Do not mix a provider aggregate from another window with local hours.
+        # Precipitation includes snow water equivalent, not snow depth in cm.
+        if any(None not in blocks[k] for k in ("rain", "snowfall")) and None in blocks["precipitation"]:
+            row["precipitation_mm"] = None
+        rain, precip = row["rain_mm"], row["precipitation_mm"]
+        if rain is not None and precip is not None and rain > precip:
+            row["precipitation_mm"] = None
 
 
 def build_report(
