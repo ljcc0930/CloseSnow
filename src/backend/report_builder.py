@@ -44,8 +44,9 @@ def extract_hhmm(raw: Any) -> Optional[str]:
     return None
 
 
-def safe_sum(values: List[Optional[float]]) -> float:
-    return float(sum(value for value in values if value is not None))
+def safe_sum(values: List[Optional[float]]) -> Optional[float]:
+    known = [value for value in values if value is not None and math.isfinite(value)]
+    return math.fsum(known) if known else None
 
 
 def build_daily_rows(daily: Dict[str, Any]) -> List[DailyForecastRow]:
@@ -73,7 +74,7 @@ def build_daily_rows(daily: Dict[str, Any]) -> List[DailyForecastRow]:
             "sunset_iso": sunset,
             "sunrise_local_hhmm": extract_hhmm(sunrise),
             "sunset_local_hhmm": extract_hhmm(sunset),
-            "above_0": int(high is not None and high > 0),
+            "above_0": int(high > 0) if high is not None else None,
         }
         for date, snow, rain, precip, high, low, code, sunrise, sunset in days
     ]

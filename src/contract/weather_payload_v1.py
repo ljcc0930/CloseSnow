@@ -112,10 +112,10 @@ class WeatherReport(WeatherReportRequired, total=False):
     input_longitude: JsonNumber
     resolved_latitude: JsonNumber
     resolved_longitude: JsonNumber
-    week1_total_snowfall_cm: JsonNumber
-    week2_total_snowfall_cm: JsonNumber
-    week1_total_rain_mm: JsonNumber
-    week2_total_rain_mm: JsonNumber
+    week1_total_snowfall_cm: Optional[JsonNumber]
+    week2_total_snowfall_cm: Optional[JsonNumber]
+    week1_total_rain_mm: Optional[JsonNumber]
+    week2_total_rain_mm: Optional[JsonNumber]
     past_14d_daily: List[DailyForecastRow]
     default_resort: bool
     ljcc_favorite: bool

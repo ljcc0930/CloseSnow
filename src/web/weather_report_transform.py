@@ -78,7 +78,8 @@ def _reports_to_metric_rows(
     for report in reports:
         row: Dict[str, str] = {"query": _display_label(report), **_filter_meta(report)}
         for out_key, report_key in weekly_mapping.items():
-            row[out_key] = f"{_as_float(report.get(report_key, 0.0)):.1f}"
+            value = report.get(report_key)
+            row[out_key] = "" if value is None else f"{_as_float(value):.1f}"
 
         daily = report.get("daily", [])
         for day_idx in range(display_days):
@@ -136,7 +137,7 @@ def reports_to_temp_rows(reports: List[Dict[str, Any]], display_days: int = 14) 
             min_value = day.get("temperature_min_c")
             row[f"day_{day_idx + 1}_max_c"] = "" if max_value is None else str(max_value)
             row[f"day_{day_idx + 1}_min_c"] = "" if min_value is None else str(min_value)
-            row[f"day_{day_idx + 1}_above_0"] = "1" if (max_value is not None and float(max_value) > 0) else "0"
+            row[f"day_{day_idx + 1}_above_0"] = "" if max_value is None else str(int(float(max_value) > 0))
             row[f"label_day_{day_idx + 1}"] = _day_label_from_date(day.get("date"))
         rows.append(row)
     return rows

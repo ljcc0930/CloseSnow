@@ -1013,3 +1013,6 @@ body.mobile-simple .forecast-section h2 {
   text-align: left;
   color: var(--ink-500);
 }
+
+.week-col-cell .week-coverage { display: block; }
+.week-coverage { font-size: 10px; font-weight: 400; }

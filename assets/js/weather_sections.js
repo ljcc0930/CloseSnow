@@ -134,16 +134,24 @@
       return `<span class="overview-value" data-compact-unit-kind="${kind}" data-compact-metric-value="${numeric.toFixed(6)}">${display}</span>`;
     };
 
+    const _coverage = (report, kind, week = 0) => {
+      const key = kind === "snow" ? "snowfall_cm" : "rain_mm";
+      const days = (report.daily || []).slice(week * 7, week * 7 + 7);
+      const known = days.filter(day => Number.isFinite(day?.[key])).length;
+      return known && known < 7 ? ` <small class="week-coverage">(${known}/7 days)</small>` : "";
+    };
+
     const _renderForecastOverview = (reports) => {
-      const snowSorted = [...reports].sort((a, b) => (_weeklySnowfall(b) || 0) - (_weeklySnowfall(a) || 0));
-      const hasSnow = snowSorted.some((report) => (_weeklySnowfall(report) || 0) > 0);
-      const candidates = (hasSnow
-        ? snowSorted
-        : [...reports].sort((a, b) => (Number(b?.week1_total_rain_mm) || 0) - (Number(a?.week1_total_rain_mm) || 0)))
+      const weeklyRain = report => _asFiniteNumber(report?.week1_total_rain_mm);
+      const useSnow = reports.some(report => _weeklySnowfall(report) > 0)
+        || !reports.some(report => weeklyRain(report) !== null);
+      const total = useSnow ? _weeklySnowfall : weeklyRain;
+      const candidates = reports.filter(report => total(report) !== null)
+        .sort((a, b) => total(b) - total(a))
         .slice(0, 3);
-      const outlookKind = hasSnow ? "snow" : "rain";
-      const outlookLabel = hasSnow ? "7-day snow" : "7-day rain";
-      const outlookUnit = hasSnow ? "cm" : "mm";
+      const outlookKind = useSnow ? "snow" : "rain";
+      const outlookLabel = useSnow ? "7-day snow" : "7-day rain";
+      const outlookUnit = useSnow ? "cm" : "mm";
       const cards = candidates.map((report, index) => {
         const today = _dailyAt(report, 0);
         const code = today.weather_code;
@@ -157,20 +165,20 @@
             <h3>${_resortLinkHtml(report)}</h3>
             <p>${_escapeHtml(_overviewLocation(report))}</p>
             <div class="snow-pick-metrics">
-              <span><small>${outlookLabel}</small><strong>${_overviewValue(outlookKind, hasSnow ? _weeklySnowfall(report) : report?.week1_total_rain_mm)}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
+              <span><small>${outlookLabel}${_coverage(report, outlookKind)}</small><strong>${_overviewValue(outlookKind, total(report))}<em data-compact-unit-label="${outlookKind}">${outlookUnit}</em></strong></span>
               <span><small>Today high</small><strong>${_overviewValue("temp", today.temperature_max_c)}<em data-compact-unit-label="temp">°C</em></strong></span>
             </div>
           </article>`;
       }).join("");
       const empty = `
         <div class="overview-empty">
-          <strong>No resorts found</strong>
-          <span>Try another search or adjust your filters.</span>
+          <strong>${reports.length ? "No weekly totals available" : "No resorts found"}</strong>
+          <span>${reports.length ? "Check the daily forecasts below." : "Try another search or adjust your filters."}</span>
         </div>`;
       return `
         <section class="forecast-overview" aria-labelledby="forecast-overview-title">
           <div class="overview-heading">
-            <h2 id="forecast-overview-title">${hasSnow ? "Most snow this week" : "Precipitation this week"}</h2>
+            <h2 id="forecast-overview-title">${useSnow && candidates.length ? "Most snow this week" : "Precipitation this week"}</h2>
           </div>
           <div class="snow-pick-grid">${cards || empty}</div>
         </section>`;
@@ -273,7 +281,7 @@
         };
         const totals = report => {
           const amount = value => _metricHtml(value, kind, "", "", { tag: "b", missing: "—" });
-          return `<span class="mobile-week-totals"><span>Week 1 ${amount(options.week1(report))}</span><span>Week 2 ${amount(options.week2(report))}</span></span>`;
+          return `<span class="mobile-week-totals"><span>Week 1 ${amount(options.week1(report))}${_coverage(report, kind)}</span><span>Week 2 ${amount(options.week2(report))}${_coverage(report, kind, 1)}</span></span>`;
         };
         return _mobileForecastTable(reports, emptyMessage, [{ cell: daily }], totals);
       }
@@ -285,7 +293,12 @@
       const resortHeader = `<th rowspan='2' class='favorite-col favorite-head'>${favoriteAllButton}</th><th rowspan='2' class='query-col'>Resort</th>`;
       const tableCell = (value, klass) => _metricHtml(_asFiniteNumber(value)?.toFixed(1), kind, options.color(value), klass);
       const rows = reports.map((report) => {
-        const weekly = [options.week1(report), options.week2(report)].map(value => tableCell(value, "week-col-cell"));
+        const weekly = [options.week1(report), options.week2(report)].map((value, week) => {
+          const coverage = _coverage(report, kind, week);
+          if (!coverage) return tableCell(value, "week-col-cell");
+          const amount = _metricHtml(value, kind, "", "", { tag: "span", missing: "—" });
+          return `<td class="week-col-cell" style="${options.color(value)}">${amount}${coverage}</td>`;
+        });
         const daily = dayLabels.map((_, index) => tableCell(options.daily(_dailyAt(report, index)), "day-col-cell"));
         return `<tr${_filterAttrs(report)}>${_resortCellHtml(report)}${weekly.join("")}${daily.join("")}</tr>`;
       }).join("");

@@ -142,3 +142,8 @@ def test_sun_rows_fallback_to_iso_strings_when_hhmm_missing():
     assert sun_rows[0]["day_1_sunset"] == "17:55"
     assert sun_rows[0]["day_2_sunrise"] == ""
     assert sun_rows[0]["day_2_sunset"] == ""
+
+
+def test_unknown_highs_have_no_thaw_flag():
+    rows = reports_to_temp_rows([{"daily": [{"temperature_max_c": None}, {"temperature_max_c": 0}]}], 3)
+    assert [rows[0][f"day_{i}_above_0"] for i in (1, 2, 3)] == ["", "0", ""]

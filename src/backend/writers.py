@@ -19,8 +19,12 @@ def write_snow_csv(path: str, reports: List[Dict[str, Any]]) -> None:
         for report in reports:
             row: Dict[str, Any] = {
                 "query": report["query"],
-                "week1_total_cm": f"{report['week1_total_snowfall_cm']:.2f}",
-                "week2_total_cm": f"{report['week2_total_snowfall_cm']:.2f}",
+                "week1_total_cm": ""
+                if report.get("week1_total_snowfall_cm") is None
+                else f"{report['week1_total_snowfall_cm']:.2f}",
+                "week2_total_cm": ""
+                if report.get("week2_total_snowfall_cm") is None
+                else f"{report['week2_total_snowfall_cm']:.2f}",
             }
             daily = report.get("daily", [])
             for idx in range(FORECAST_DAYS):
@@ -67,7 +71,7 @@ def write_temp_csv(path: str, reports: List[Dict[str, Any]]) -> None:
                 day = daily[idx] if idx < len(daily) else {}
                 row[f"day_{idx + 1}_max_c"] = day.get("temperature_max_c", "")
                 row[f"day_{idx + 1}_min_c"] = day.get("temperature_min_c", "")
-                row[f"day_{idx + 1}_above_0"] = day.get("above_0", 0)
+                row[f"day_{idx + 1}_above_0"] = day.get("above_0")
             writer.writerow(row)
 
 

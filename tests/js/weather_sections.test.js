@@ -221,3 +221,30 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
 });
+
+test("partial precipitation totals include coverage in cards and both tables", () => {
+  for (const layoutMode of ["desktop", "compact"]) {
+    const { renderer } = create({ layoutMode, forecastTab: "snowfall", precipView: "table" });
+    const html = renderer.render(reports);
+    assert.equal(html.split("(1/7 days)").length - 1, 2);
+    const full = renderer.render([{ ...reports[0], daily: Array(7).fill(reports[0].daily[0]) }]);
+    assert.doesNotMatch(full, /week-coverage/);
+  }
+});
+
+test("weekly picks rank measured zero ahead of missing snow and rain totals", () => {
+  const { renderer } = create();
+  for (const field of ["week1_total_snowfall_cm", "week1_total_rain_mm"]) {
+    const data = [null, 0, undefined, 10, 0].map((value, i) => ({
+      ...reports[0], resort_id: "pick" + i, week1_total_snowfall_cm: null,
+      week1_total_rain_mm: null, [field]: value,
+    }));
+    const overview = renderer.render(data).split("</section>")[0];
+    assert.deepEqual(overview.match(/pick\d/g), ["pick3", "pick1", "pick4"]);
+    const dry = renderer.render(data.slice(0, 3)).split("</section>")[0];
+    assert.deepEqual(dry.match(/pick\d/g), ["pick1"]);
+    assert.match(dry, /data-compact-metric-value="0\.000000"/);
+    assert.match(renderer.render(data.slice(0, 1)), /No weekly totals available/);
+  }
+  assert.match(renderer.render([]), /No resorts found/);
+});
