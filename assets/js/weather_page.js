@@ -485,7 +485,6 @@ const applyUnitModes = () => {
   });
   renderCompactSummaryValues();
   renderSunTimeValues();
-  window.CloseSnowPowder.update(_filteredReports(), appState.unitModes);
   syncToggleButtons();
   syncCompactSummaryToggle();
   syncSunTimeToggle();
@@ -561,6 +560,7 @@ const renderPage = () => {
       ? "No favorite resorts match the current filters."
       : "No resorts match the current filters.");
   const tabStripScrollLeft = pageContentRoot.querySelector(".forecast-tabs")?.scrollLeft || 0;
+  window.CloseSnowPowder.update(visibleReports, appState.unitModes);
   updateLayoutMode();
   pageContentRoot.innerHTML = sectionRenderer.render(visibleReports, emptyMessage);
   const tabStrip = pageContentRoot.querySelector(".forecast-tabs");

@@ -37,6 +37,11 @@
     };
     panel.ontoggle();
   };
+  // Legacy table switches can change units without a full page render.
+  if (typeof document !== "undefined") document.addEventListener("click", event => {
+    if (!event.target.closest(".unit-toggle")) return;
+    queueMicrotask(() => document.getElementById("powder-ranking")?.ontoggle?.());
+  });
   if (typeof module === "object") module.exports = { rank };
   if (typeof window !== "undefined") window.CloseSnowPowder = { update };
 }());
