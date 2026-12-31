@@ -112,6 +112,13 @@ def _attach_precipitation_blocks(rows: List[DailyForecastRow], weather: Dict[str
                 )
                 row[target].append(round(sum(samples), 6) if complete else None)
 
+        # The provider's daily aggregate can use a different window. Prefer the
+        # displayed local intervals only when they cover the entire civil day.
+        for blocks, total in (("snowfall_8h_cm", "snowfall_cm"), ("rain_8h_mm", "rain_mm")):
+            amounts = row[blocks]
+            if None not in amounts:
+                row[total] = round(sum(amounts), 6)
+
 
 def build_report(
     location: ResortLocation, forecast: Dict[str, Any], history: Optional[Dict[str, Any]] = None
