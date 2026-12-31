@@ -6,6 +6,7 @@ from typing import List, Optional, TypedDict
 
 from src.backend.cache import JsonCache, ResortCoordinateCache
 from src.backend.constants import API_RETRY_TIMES
+from src.backend.io.forecast_batch import batch_forecasts
 from src.backend.open_meteo import fetch_forecast_async, fetch_history_async, geocode_async
 from src.backend.report_builder import build_report
 from src.contract import FailedItem, WeatherReport
@@ -99,7 +100,8 @@ async def run_pipeline_async(
         for idx, resort in enumerate(selected, start=1)
     )
     # gather returns results in input order, including when a later resort finishes first.
-    results = await asyncio.gather(*jobs)
+    with batch_forecasts():
+        results = await asyncio.gather(*jobs)
     return {
         "reports": [result["report"] for result in results if result["report"] is not None],
         "failed": [result["failed"] for result in results if result["failed"] is not None],

@@ -13,6 +13,7 @@ from src.backend.constants import (
     ECMWF_MODEL,
 )
 from src.backend.io import seed_coordinate_cache_from_entries
+from src.backend.io.forecast_batch import batch_forecasts
 from src.backend.models import ResortLocation
 from src.backend.open_meteo import fetch_hourly_forecast, fetch_hourly_forecast_async, geocode, geocode_async
 from src.backend.services.resort_selection_service import load_supported_resort_catalog
@@ -209,7 +210,8 @@ async def build_hourly_payloads_for_resorts_async(
                     }
 
         jobs = (run_one(resort_id, item) for resort_id, item in items.items())
-        payloads.update(await asyncio.gather(*jobs))
+        with batch_forecasts():
+            payloads.update(await asyncio.gather(*jobs))
     finally:
         cache.save()
         coord_cache.save()
