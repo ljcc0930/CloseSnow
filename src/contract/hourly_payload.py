@@ -38,6 +38,7 @@ class HourlyPayload(TypedDict, total=False):
     subregion: object
     pass_types: object
     timezone: object
+    utc_offset_seconds: Optional[int]
     model: str
     input_latitude: JsonNumber
     input_longitude: JsonNumber

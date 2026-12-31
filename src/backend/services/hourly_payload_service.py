@@ -62,6 +62,7 @@ def _build_hourly_payload_from_forecast(
         "subregion": item.get("subregion"),
         "pass_types": item.get("pass_types", []),
         "timezone": forecast.get("timezone"),
+        "utc_offset_seconds": forecast.get("utc_offset_seconds"),
         "model": ECMWF_MODEL,
         "input_latitude": location.latitude,
         "input_longitude": location.longitude,
