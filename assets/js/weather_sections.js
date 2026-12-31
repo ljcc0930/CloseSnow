@@ -319,16 +319,23 @@
       `<span class="precip-weekday">${weekday}</span><span class="precip-date">${Number(date.slice(8))}</span>`;
     const PRECIP_PERIODS = ["00–08", "08–16", "16–24"];
     const chartDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-    const renderPrecipReading = (date, amounts) => {
+    const _precipValue = (kind, value) => formatters.formatMeasure(value, kind, state.unitModes?.[kind], { compact: true });
+
+    const renderPrecipReading = (date, values) => {
+      const kind = resolveTab(state.forecastTab) === "rainfall" ? "rain" : "snow";
       const labels = [`${chartDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
-      return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
+      return labels.map((label, index) => {
+        const value = values[index];
+        const reading = value === null ? "No data"
+          : `<span class="reading-value">${_escapeHtml(_precipValue(kind, value))}</span> <span class="reading-unit">${_unit(kind)}</span>`;
+        return `<div><dt>${_escapeHtml(label)}</dt><dd>${reading}</dd></div>`;
+      }).join("");
     };
     const _precipLabels = (kind, name, date, values) => {
-      const display = value => formatters.formatMeasure(value, kind, state.unitModes?.[kind], { compact: true });
-      const amounts = values.map(value => value === null ? "No data" : `${display(value)} ${_unit(kind)}`);
+      const amounts = values.map(value => value === null ? "No data" : `${_precipValue(kind, value)} ${_unit(kind)}`);
       const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
       const label = `${name} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
-      return { amounts, label, total: values[0] === null ? "—" : display(values[0]) };
+      return { label, total: values[0] === null ? "—" : _precipValue(kind, values[0]) };
     };
     const _precipLegend = kind => `Daily total (${_unit(kind)})`;
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
@@ -349,11 +356,11 @@
           const selected = index === selectedIndex;
           const focusable = selectedIndex === -1 ? offset === 0 : selected;
           const values = [day.total, ...day.amounts, day.mean];
-          const { amounts, label, total } = _precipLabels(kind, _displayName(report), date, values);
-          if (selected) reading = renderPrecipReading(date, amounts);
+          const { label, total } = _precipLabels(kind, _displayName(report), date, values);
+          if (selected) reading = renderPrecipReading(date, values);
           const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
           return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
-            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-chart-values="${JSON.stringify(values)}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
+            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-chart-values="${JSON.stringify(values)}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
               <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
               <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
             </button></td>`;
@@ -700,12 +707,15 @@
             if (high !== null) setText(day.querySelector(".temp-high"), _tempDisplay(high));
             return;
           }
-          const { amounts, label, total } = _precipLabels(kind, name, date, values);
+          const { label, total } = _precipLabels(kind, name, date, values);
           setText(day.querySelector(".precip-daily-mark span"), total);
           day.setAttribute("aria-label", label);
-          day.dataset.amounts = amounts.join("|");
           if (day.getAttribute("aria-pressed") === "true") {
-            row.querySelectorAll(".precip-reading dd").forEach((node, i) => setText(node, amounts[i]));
+            row.querySelectorAll(".precip-reading dd").forEach((node, i) => {
+              if (values[i] === null) return;
+              setText(node.querySelector(".reading-value"), _precipValue(kind, values[i]));
+              setText(node.querySelector(".reading-unit"), _unit(kind));
+            });
           }
         });
       });

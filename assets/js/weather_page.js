@@ -761,7 +761,7 @@ const bindControls = () => {
       day.setAttribute("aria-pressed", "true");
       const detail = day.closest("tbody").querySelector(".precip-detail-row");
       detail.hidden = false;
-      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, day.dataset.amounts.split("|"));
+      detail.querySelector(".precip-reading").innerHTML = sectionRenderer.renderPrecipReading(day.dataset.date, JSON.parse(day.dataset.chartValues));
       return;
     }
     const viewButton = event.target.closest(".precip-view-toggle");

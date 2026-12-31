@@ -306,7 +306,12 @@ test("the selected rain bar and its detail readings stay in sync across rapid re
     getAttribute(key) { return this[key]; },
     setAttribute(key, value) { this[key] = value; },
   };
-  const details = Array.from({ length: 5 }, () => ({}));
+  const details = Array.from({ length: 5 }, (_, i) => i >= 3 ? { textContent: "No data" } : {
+    ...scope({ ".reading-value": [{}], ".reading-unit": [{}] }),
+    get textContent() {
+      return `${this.querySelector(".reading-value").textContent} ${this.querySelector(".reading-unit").textContent}`;
+    },
+  });
   const row = {
     ...scope({ "[data-chart-values]": [day], ".precip-reading dd": details }),
     dataset: { chartName: "Test <Mountain>" },
@@ -317,7 +322,16 @@ test("the selected rain bar and its detail readings stay in sync across rapid re
     renderer.updateUnits(root, "rain");
     assert.equal(total.textContent, mode === "imperial" ? "1" : "25.4");
     assert.equal(day["aria-pressed"], "true");
-    assert.deepEqual(details.map(item => item.textContent), day.dataset.amounts.split("|"));
+    const expected = mode === "imperial"
+      ? ["1 in", "<0.01 in", "0 in", "No data", "No data"]
+      : ["25.4 mm", "0.1 mm", "0 mm", "No data", "No data"];
+    assert.deepEqual(details.map(item => item.textContent), expected);
+    const html = renderer.renderPrecipReading(day.dataset.date, JSON.parse(day.dataset.chartValues));
+    assert.equal((html.match(/class="reading-value"/g) || []).length, 3);
+    assert.equal((html.match(/<dd>No data<\/dd>/g) || []).length, 2);
+    assert.ok(html.includes(mode === "imperial"
+      ? 'class="reading-value">&lt;0.01</span> <span class="reading-unit">in</span>'
+      : 'class="reading-value">0.1</span> <span class="reading-unit">mm</span>'));
   }
   assert.equal(legend.textContent, "Daily total (in)");
   assert.match(day["aria-label"], /Total: 1 in · 00–08: <0.01 in · 08–16: 0 in · 16–24: No data/);
