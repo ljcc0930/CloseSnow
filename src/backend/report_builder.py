@@ -121,9 +121,9 @@ def build_report(
     _attach_precipitation_blocks(rows, forecast)
 
     snow_w1 = [row.get("snowfall_cm") for row in rows[0:DAYS_PER_WEEK]]
-    snow_w2 = [row.get("snowfall_cm") for row in rows[DAYS_PER_WEEK:FORECAST_DAYS]]
+    snow_w2 = [row.get("snowfall_cm") for row in rows[DAYS_PER_WEEK : 2 * DAYS_PER_WEEK]]
     rain_w1 = [row.get("rain_mm") for row in rows[0:DAYS_PER_WEEK]]
-    rain_w2 = [row.get("rain_mm") for row in rows[DAYS_PER_WEEK:FORECAST_DAYS]]
+    rain_w2 = [row.get("rain_mm") for row in rows[DAYS_PER_WEEK : 2 * DAYS_PER_WEEK]]
 
     history_daily = (history or {}).get("daily", {})
     history_rows = build_daily_rows(history_daily)[:HISTORY_DAYS]
