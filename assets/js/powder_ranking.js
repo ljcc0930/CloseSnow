@@ -30,7 +30,7 @@
     const { escapeHtml, formatMeasure } = window.CloseSnowWeatherPageFormatters;
     const amount = (value, key) => formatMeasure(value, key, modes[key], { compact: true });
     const unit = (key, metric, imperial) => modes[key] === "imperial" ? imperial : metric;
-    panel.ontoggle = select.onchange = () => {
+    const populate = () => {
       if (!panel.open) return;
       const result = rank(reports, select.value);
       const rows = result.map(({ report, score, snow, high, rain, wind }) =>
@@ -43,13 +43,10 @@
         <th>Wind (km/h)</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
         : "<p>No qualifying forecasts for this date.</p>";
     };
-    panel.ontoggle();
+    panel.ontoggle = select.onchange = populate;
+    populate();
+    return populate;
   };
-  // Legacy table switches can change units without a full page render.
-  if (typeof document !== "undefined") document.addEventListener("click", event => {
-    if (!event.target.closest(".unit-toggle")) return;
-    queueMicrotask(() => document.getElementById("powder-ranking")?.ontoggle?.());
-  });
   if (typeof module === "object") module.exports = { rank, rankingDates };
   if (typeof window !== "undefined") window.CloseSnowPowder = { update };
 }());
