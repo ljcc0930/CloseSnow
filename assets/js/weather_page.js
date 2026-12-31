@@ -490,6 +490,7 @@ const applyUnitModes = () => {
   syncSunTimeToggle();
 };
 
+let refreshOvernightUnits;
 const setUnitMode = (kind, mode) => {
   if (!VALID_UNIT_KINDS.has(kind)) return;
   appState.unitModes[kind] = mode === "imperial" ? "imperial" : "metric";
@@ -502,6 +503,7 @@ const setUnitMode = (kind, mode) => {
     renderPagePreservingScroll();
   } else {
     applyUnitModes();
+    if (kind === "snow") refreshOvernightUnits?.();
     applyLayout();
   }
 };
@@ -552,7 +554,7 @@ const renderPage = () => {
   if (!pageContentRoot || !appState.payload) return;
   pageRenderRevision += 1;
   const visibleReports = _filteredReports();
-  window.CloseSnowOvernight.bind(document.getElementById("overnight-panel"), visibleReports, appState.unitModes);
+  refreshOvernightUnits = window.CloseSnowOvernight.bind(document.getElementById("overnight-panel"), visibleReports, appState.unitModes);
   const keyword = _normalizeSearch(appState.filterState.search);
   const searchAllActive = Boolean(keyword) && appState.filterState.searchAll;
   const emptyMessage = !searchAllActive && appState.filterState.favoritesOnly && appState.favoriteResortIds.size === 0

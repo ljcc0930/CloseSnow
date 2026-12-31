@@ -12,7 +12,7 @@
     if (!panel) return;
     const { escapeHtml, formatMeasure } = window.CloseSnowWeatherPageFormatters;
     panel.hidden = !reports.some(r => Object.keys(r.overnight_snowfall_cm || {}).length);
-    panel.ontoggle = () => {
+    const populate = () => {
       if (!panel.open) return;
       const mode = modes.snow;
       const unit = mode === "imperial" ? "in" : "cm";
@@ -24,13 +24,10 @@
       });
       panel.querySelector("div").innerHTML = `<table class="weather-table"><thead><tr><th>Resort (${unit})</th>${header}</tr></thead><tbody>${table.join("")}</tbody></table>`;
     };
-    panel.ontoggle();
+    panel.ontoggle = populate;
+    populate();
+    return populate;
   };
-  // Legacy table switches can change units without a full page render.
-  if (typeof document !== "undefined") document.addEventListener("click", event => {
-    if (!event.target.closest(".unit-toggle")) return;
-    queueMicrotask(() => document.getElementById("overnight-panel")?.ontoggle?.());
-  });
   if (typeof module === "object") module.exports = { compare };
   if (typeof window !== "undefined") window.CloseSnowOvernight = { bind };
 }());
