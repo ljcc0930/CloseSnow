@@ -260,9 +260,10 @@ def test_build_html_contains_meta_sections():
         'id="unit-settings-panel" class="settings-panel" role="dialog" aria-labelledby="settings-title" hidden'
         in header
     )
+    assert html.index('src="assets/js/sliding_switch.js"') < html.index('src="assets/js/unit_switch.js"')
     for kind in ("snow", "rain", "temp", "sun_time"):
-        for mode in ("metric", "imperial"):
-            assert f'type="radio" name="{kind}" value="{mode}"' in header
+        assert header.count(f'data-unit="{kind}"') == 1
+    assert 'type="radio"' not in header
     assert '<select name="compact_summary">' in header
     assert 'id="filter-modal"' in html
     assert 'id="filter-sort-select"' in html

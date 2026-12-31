@@ -58,27 +58,9 @@
               </button>
             </div>
             <div class="settings-columns" aria-hidden="true"><span>Metric</span><span>Imperial</span></div>
-            <div class="settings-row" role="group" aria-labelledby="snow-unit-label">
-              <span id="snow-unit-label">Snowfall</span>
-              <div class="settings-options">
-                <label><input class="sr-only" type="radio" name="snow" value="metric"><span>cm</span></label>
-                <label><input class="sr-only" type="radio" name="snow" value="imperial"><span>in</span></label>
-              </div>
-            </div>
-            <div class="settings-row" role="group" aria-labelledby="rain-unit-label">
-              <span id="rain-unit-label">Rainfall</span>
-              <div class="settings-options">
-                <label><input class="sr-only" type="radio" name="rain" value="metric"><span>mm</span></label>
-                <label><input class="sr-only" type="radio" name="rain" value="imperial"><span>in</span></label>
-              </div>
-            </div>
-            <div class="settings-row" role="group" aria-labelledby="temp-unit-label">
-              <span id="temp-unit-label">Temperature</span>
-              <div class="settings-options">
-                <label><input class="sr-only" type="radio" name="temp" value="metric"><span>°C</span></label>
-                <label><input class="sr-only" type="radio" name="temp" value="imperial"><span>°F</span></label>
-              </div>
-            </div>
+            <div class="settings-row" data-unit="snow"><span>Snowfall</span></div>
+            <div class="settings-row" data-unit="rain"><span>Rainfall</span></div>
+            <div class="settings-row" data-unit="temp"><span>Temperature</span></div>
             <label class="settings-row settings-summary">Daily summary
               <select name="compact_summary">
                 <option value="auto">Match tables</option>
@@ -86,13 +68,7 @@
                 <option value="imperial">Imperial</option>
               </select>
             </label>
-            <div class="settings-row" role="group" aria-labelledby="sun-time-label">
-              <span id="sun-time-label">Sunrise / sunset</span>
-              <div class="settings-options">
-                <label><input class="sr-only" type="radio" name="sun_time" value="metric"><span>24h</span></label>
-                <label><input class="sr-only" type="radio" name="sun_time" value="imperial"><span>12h</span></label>
-              </div>
-            </div>
+            <div class="settings-row" data-unit="sun_time"><span>Sunrise / sunset</span></div>
           </div>
         </div>
       </div>
@@ -205,6 +181,7 @@
   <script src="assets/js/sticky_single_table_layout.js"></script>
   <script src="assets/js/weather_page_formatters.js"></script>
   <script src="assets/js/weather_report_model.js"></script>
+  <script src="assets/js/sliding_switch.js"></script>
   <script src="assets/js/unit_switch.js"></script>
   <script src="assets/js/weather_sections.js"></script>
   <script src="assets/js/weather_table_layout.js"></script>

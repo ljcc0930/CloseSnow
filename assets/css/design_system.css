@@ -312,13 +312,15 @@ h1, h2, h3 {
   background: var(--surface-soft);
 }
 
-.theme-toggle-thumb {
+.theme-toggle-thumb,
+.sliding-switch::before {
   position: absolute;
   inset: 3px auto 3px 3px;
   width: calc((100% - 6px) / 2);
   border-radius: 50%;
   background: var(--glacier-500);
   box-shadow: var(--shadow-control);
+  pointer-events: none;
   transition: transform 180ms ease-out;
 }
 
@@ -350,7 +352,8 @@ h1, h2, h3 {
   stroke-linejoin: round;
 }
 
-:root[data-theme="dark"] .theme-toggle-thumb {
+:root[data-theme="dark"] .theme-toggle-thumb,
+.sliding-switch[aria-checked="true"]::before {
   transform: translateX(100%);
 }
 
@@ -359,6 +362,40 @@ h1, h2, h3 {
 }
 
 :root[data-theme="dark"] .theme-toggle-night {
+  color: var(--on-accent);
+}
+
+/* Keep both labels on a single hit target, including the selected half. */
+.sliding-switch {
+  position: relative;
+  touch-action: manipulation;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-items: center;
+  min-height: 40px;
+  padding: 3px;
+  background: var(--surface-soft);
+  color: var(--ink-700);
+}
+
+.sliding-switch:hover {
+  background: var(--surface-soft);
+}
+
+.sliding-switch::before {
+  content: "";
+  border-radius: 5px;
+}
+
+.sliding-switch > span {
+  position: relative;
+  padding: 0 6px;
+  pointer-events: none;
+  transition: color 140ms ease-out;
+}
+
+.sliding-switch[aria-checked="false"] > :first-child,
+.sliding-switch[aria-checked="true"] > :last-child {
   color: var(--on-accent);
 }
 
@@ -441,43 +478,14 @@ h1, h2, h3 {
   margin-top: 8px;
 }
 
-.settings-columns,
-.settings-options {
+.settings-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  margin-left: 50%;
   text-align: center;
   color: var(--ink-700);
-  font-weight: 600;
-}
-
-.settings-columns {
-  margin-left: 50%;
   font-size: 12px;
-}
-
-.settings-options {
-  padding: 3px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.settings-options span {
-  display: block;
-  padding: 6px 0;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.settings-options input:checked + span {
-  color: var(--on-accent);
-  background: var(--glacier-500);
-  box-shadow: var(--shadow-control);
-}
-
-.settings-options input:focus-visible + span {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  font-weight: 600;
 }
 
 .settings-summary {
@@ -590,7 +598,9 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-toggle-thumb {
+  .theme-toggle-thumb,
+  .sliding-switch::before,
+  .sliding-switch > span {
     transition: none !important;
   }
 
