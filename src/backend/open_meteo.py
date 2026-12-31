@@ -408,7 +408,7 @@ def _forecast_params(location: ResortLocation) -> Dict[str, Any]:
         "timezone": "auto",
         "models": ECMWF_MODEL,
         "daily": _DAILY_FIELDS,
-        "hourly": "snowfall,rain",
+        "hourly": "snowfall,rain,precipitation",
     }
 
 
@@ -422,7 +422,7 @@ def _history_params(location: ResortLocation) -> Dict[str, Any]:
         "forecast_days": 1,
         "timezone": "auto",
         "daily": _DAILY_FIELDS,
-        "hourly": "snowfall,rain",
+        "hourly": "snowfall,rain,precipitation",
     }
 
 
