@@ -312,6 +312,55 @@
       const labels = [`${chartDateFormat.format(new Date(date))} · Total`, ...PRECIP_PERIODS, "Mean / 8h"];
       return labels.map((label, index) => `<div><dt>${_escapeHtml(label)}</dt><dd>${_escapeHtml(amounts[index])}</dd></div>`).join("");
     };
+    // Leave the heading, favorite and link in place for keyboard navigation.
+    // Only the expensive cells need to rotate as the page scrolls.
+    let observer;
+    let slots = [];
+    const chartCells = (rows, renderCells, count, height, selected = false) => {
+      if (rows.length <= 12 || typeof IntersectionObserver !== "function") return renderCells();
+      const placeholder = `<td colspan="${count}" aria-hidden="true" style="height:${height}px;padding:0"></td>`;
+      slots.push({ renderCells, placeholder });
+      return selected || slots.length <= 8 ? renderCells() : placeholder;
+    };
+    // A focused or selected row can stay outside the observer margin long
+    // after its last intersection change. Recheck it when either moves.
+    let offscreen = new WeakSet();
+    const releaseChart = group => {
+      if (!offscreen.has(group) || group.matches(":focus-within")
+        || group.querySelector(".precip-detail-row:not([hidden])")) return;
+      const row = group.rows[1];
+      if (row.cells.length <= 1) return;
+      const height = row.getBoundingClientRect().height;
+      row.innerHTML = slots[Number(group.dataset.chartIndex)].placeholder;
+      if (height) row.cells[0].style.height = height + "px";
+    };
+    const observeCharts = root => {
+      if (!slots.length) return;
+      const entries = slots;
+      const show = group => {
+        const row = group.rows[1];
+        if (row.cells.length === 1) row.innerHTML = entries[Number(group.dataset.chartIndex)].renderCells();
+      };
+      observer = new IntersectionObserver(changes => {
+        if (entries !== slots) return;
+        for (const { target, isIntersecting } of changes) {
+          if (isIntersecting) {
+            offscreen.delete(target);
+            show(target);
+          } else {
+            offscreen.add(target);
+            releaseChart(target);
+          }
+        }
+      }, { rootMargin: "700px 0px" });
+      root.querySelectorAll(".precip-chart tbody").forEach((group, index) => {
+        group.dataset.chartIndex = index;
+        group.addEventListener("focusin", () => show(group));
+        group.addEventListener("focusout", () => queueMicrotask(() => releaseChart(group)));
+        observer.observe(group);
+      });
+    };
+
     const _renderPrecipChart = (title, kind, reports, options, emptyMessage) => {
       const today = state.previewDate ? new Date(`${state.previewDate}T12:00:00`) : new Date();
       const { dates, rows, maximumDaily } = reportModel.precipitationTimeline(reports, options, today);
@@ -325,25 +374,29 @@
       });
       const chartBodies = rows.map(({ report, days }) => {
         const name = report.resort_id || _displayName(report);
-        const selectedIndex = dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
+        const selection = () => dates.findIndex(({ date }) => state.precipReading === `${name}/${date}`);
         let reading = "";
-        const cells = days.map((day, index) => {
-          const { date, offset } = dates[index];
-          const key = `${name}/${date}`;
-          const selected = index === selectedIndex;
-          const focusable = selectedIndex === -1 ? offset === 0 : selected;
-          const amounts = [day.total, ...day.amounts, day.mean].map(amountLabel);
-          const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
-          const label = `${_displayName(report)} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
-          if (selected) reading = renderPrecipReading(date, amounts);
-          const total = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
-          const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
-          return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
-            <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
-              <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
-              <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
-            </button></td>`;
-        }).join("");
+        const renderCells = () => {
+          const selectedIndex = selection();
+          return days.map((day, index) => {
+            const { date, offset } = dates[index];
+            const key = `${name}/${date}`;
+            const selected = index === selectedIndex;
+            const focusable = selectedIndex === -1 ? offset === 0 : selected;
+            const amounts = [day.total, ...day.amounts, day.mean].map(amountLabel);
+            const details = PRECIP_PERIODS.map((period, i) => `${period}: ${amounts[i + 1]}`);
+            const label = `${_displayName(report)} · ${date} · Total: ${amounts[0]} · ${details.join(" · ")} · Mean: ${amounts[4]}`;
+            if (selected) reading = renderPrecipReading(date, amounts);
+            const total = day.total === null ? "—" : formatters.formatMeasure(day.total, kind, mode, { compact: true });
+            const fraction = maximumDaily > 0 && day.total !== null ? day.total / maximumDaily : 0;
+            return `<td class="precip-bar-cell${offset === 0 ? " precip-today" : ""}">
+              <button class="precip-day" type="button"${offset === 0 ? ' aria-current="date"' : ""} data-reading-key="${_escapeHtml(key)}" data-date="${date}" data-amounts="${_escapeHtml(amounts.join("|"))}" aria-pressed="${selected}" tabindex="${focusable ? 0 : -1}" aria-label="${_escapeHtml(label)}">
+                <span class="precip-daily-mark" style="--fraction:${fraction}"><span>${_escapeHtml(total)}</span></span>
+                <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
+              </button></td>`;
+          }).join("");
+        };
+        const cells = chartCells(rows, renderCells, dates.length, 90, selection() >= 0);
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
@@ -397,7 +450,7 @@
         `<span class="temp-end temp-${side}" style="bottom:${percent(value)}%">${display(value)}</span>`;
       const calendar = dates.map(({ date, offset }) => _chartCalendarLabel(date, offset === 0 ? "Today" : _formatDayLabel(date).split(" ")[1]));
       const chartRows = rows.map(({ report, days }) => {
-        const cells = days.map(({ low, high }, index) => {
+        const cells = chartCells(rows, () => days.map(({ low, high }, index) => {
           const { date, offset } = dates[index];
           const label = `${_displayName(report)} · ${date} · Low: ${reading(low)} · High: ${reading(high)}`;
           let bar = "";
@@ -412,7 +465,7 @@
             <div class="temp-range-track" aria-hidden="true">${mark}${endpoint(high, "high")}${endpoint(low, "low")}</div>
             <span class="precip-calendar" aria-hidden="true">${calendar[index]}</span>
           </td>`;
-        }).join("");
+        }).join(""), dates.length, 144);
         return `<tbody${_filterAttrs(report)}>
           <tr><th scope="rowgroup" colspan="${dates.length}" class="precip-resort-heading">
             <div class="precip-pinned">${_resortLinkHtml(report)}${_favoriteButtonHtml(report)}</div></th></tr>
@@ -568,6 +621,9 @@
     };
 
     const render = (reports, emptyMessage) => {
+      observer?.disconnect();
+      offscreen = new WeakSet();
+      slots = [];
       const activeTab = resolveTab(state.forecastTab);
       const renderers = {
         summary: () => _tableSection("daily", "Daily Summary", _unitSwitchHtml({
@@ -601,7 +657,7 @@
       const panels = FORECAST_TABS.map(({ key }) => `<div class="forecast-panel" id="forecast-panel-${key}" role="tabpanel" aria-labelledby="forecast-tab-${key}"${key === activeTab ? ' tabindex="0"' : ' hidden'}>${key === activeTab ? renderers[key]() : ""}</div>`).join("");
       return `${_renderForecastOverview(reports)}<div class="forecast-workspace"><div class="forecast-tabs" role="tablist" aria-label="Forecast view">${tabs}</div>${panels}</div>`;
     };
-    return { render, renderPrecipReading };
+    return { render, renderPrecipReading, observeCharts, releaseChart };
   };
   return { FORECAST_TABS, resolveTab, tabForKey, createRenderer };
 }));

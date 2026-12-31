@@ -571,6 +571,7 @@ const renderPage = () => {
   const tabStripScrollLeft = pageContentRoot.querySelector(".forecast-tabs")?.scrollLeft || 0;
   updateLayoutMode();
   pageContentRoot.innerHTML = sectionRenderer.render(visibleReports, emptyMessage);
+  sectionRenderer.observeCharts(pageContentRoot);
   const tabStrip = pageContentRoot.querySelector(".forecast-tabs");
   if (tabStrip) tabStrip.scrollLeft = tabStripScrollLeft;
   applyLayout();
@@ -917,7 +918,11 @@ const bindControls = () => {
       const chart = day.closest(".forecast-section-precip");
       chart.querySelector('.precip-day[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
       const previousDetail = chart.querySelector(".precip-detail-row:not([hidden])");
-      if (previousDetail) previousDetail.hidden = true;
+      if (previousDetail) {
+        previousDetail.hidden = true;
+        const previousGroup = previousDetail.closest("tbody");
+        if (previousGroup !== day.closest("tbody")) sectionRenderer.releaseChart(previousGroup);
+      }
       day.closest("tr").querySelector('.precip-day[tabindex="0"]').tabIndex = -1;
       day.tabIndex = 0;
       day.setAttribute("aria-pressed", "true");

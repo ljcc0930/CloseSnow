@@ -29,6 +29,46 @@ const reports = [{
   daily: [{ date: "2026-09-12", snowfall_cm: 2.5, temperature_min_c: -4, temperature_max_c: 3, weather_code: 71, sunrise_local_hhmm: "06:30", sunset_local_hhmm: "19:15" }],
 }];
 
+test("large mobile charts window the bars and retain all keyboard-accessible resort links", () => {
+  let callback;
+  let disconnected = false;
+  global.IntersectionObserver = class {
+    constructor(fn) { callback = fn; }
+    observe() {}
+    disconnect() { disconnected = true; }
+  };
+  try {
+    const large = Array.from({ length: 170 }, (_, index) => ({ ...reports[0], resort_id: "r" + index }));
+    for (const forecastTab of ["snowfall", "rainfall", "temperature"]) {
+      const { renderer, state } = create({ layoutMode: "compact", forecastTab, precipReading: "r0/2026-09-13" });
+      const html = renderer.render(large);
+      assert.equal((html.match(/class="precip-bar-cell/g) || []).length, 8 * 22);
+      assert.match(html, /resort\/r169/);
+      const groups = large.map(() => ({
+        dataset: {}, rows: [{}, { cells: [{}] }], addEventListener() {},
+        matches: () => false, querySelector: () => null,
+      }));
+      renderer.observeCharts({ querySelectorAll: () => groups });
+      if (forecastTab === "snowfall") {
+        state.precipReading = "r169/2026-09-12";
+        callback([{ target: groups[0], isIntersecting: true }]);
+        assert.doesNotMatch(groups[0].rows[1].innerHTML, /aria-pressed="true"/);
+      }
+      const target = groups.at(-1);
+      callback([{ target, isIntersecting: true }]);
+      assert.equal((target.rows[1].innerHTML.match(/class="precip-bar-cell/g) || []).length, 22);
+      target.rows[1].cells.push({});
+      target.rows[1].getBoundingClientRect = () => ({ height: 0 });
+      callback([{ target, isIntersecting: false }]);
+      assert.doesNotMatch(target.rows[1].innerHTML, /precip-bar-cell/);
+      renderer.render([]);
+      assert.equal(disconnected, true);
+    }
+  } finally {
+    delete global.IntersectionObserver;
+  }
+});
+
 test("every forecast view renders exactly one table and a complete accessible tab set", () => {
   const { state, renderer } = create();
   for (const { key } of sections.FORECAST_TABS) {
@@ -98,7 +138,7 @@ test("rain charts distinguish trace amounts, dry days, and missing days in inche
 test("mobile precipitation charts share one horizontal scroller across independently rendered resorts", () => {
   const pair = [...reports, { ...reports[0], resort_id: "second", query: "Second Mountain" }];
   for (const forecastTab of ["snowfall", "rainfall"]) {
-    const { renderer } = create({ layoutMode: "compact", forecastTab });
+    const { renderer, state } = create({ layoutMode: "compact", forecastTab, precipReading: "r0/2026-09-13" });
     const html = renderer.render(pair);
     assert.equal((html.match(/class="precip-chart-wrap"/g) || []).length, 1);
     const groups = [...html.matchAll(/class="precip-chart-group">([\s\S]*?)<\/table>/g)];
@@ -220,4 +260,65 @@ test("mobile summary hides repeated labels and dry amounts, and keeps mixed prec
   assert.match(mixed, /&lt;0.01/);
   assert.doesNotMatch(mixed, /summary-temperatures/);
   assert.match(summary({}, "metric"), /aria-label="No data">—/);
+});
+
+test("offscreen charts release after both focus and selection move, without another intersection", async () => {
+  let intersect;
+  global.IntersectionObserver = class {
+    constructor(callback) { intersect = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const { renderer } = create({ layoutMode: "compact", forecastTab: "snowfall" });
+    const data = Array.from({ length: 170 }, (_, i) => ({ ...reports[0], resort_id: "r" + i }));
+    renderer.render(data);
+    const groups = data.map(() => {
+      const row = {
+        cells: [{ style: {} }],
+        getBoundingClientRect: () => ({ height: 93 }),
+        set innerHTML(value) {
+          this.cells = Array.from({ length: value.includes("precip-bar-cell") ? 22 : 1 }, () => ({ style: {} }));
+        },
+      };
+      return {
+        dataset: {}, rows: [{}, row], focused: false, selected: false,
+        addEventListener(event, fn) { this[event] = fn; },
+        matches() { return this.focused; },
+        querySelector() { return this.selected ? {} : null; },
+      };
+    });
+    renderer.observeCharts({ querySelectorAll: () => groups });
+    for (const [i, target] of groups.entries()) {
+      intersect([{ target, isIntersecting: true }]);
+      const row = target.rows[1];
+      target.focused = true;
+      target.selected = i % 2 === 0;
+      intersect([{ target, isIntersecting: false }]);
+      target.focusout(); // Focus moved within this row.
+      await Promise.resolve();
+      assert.equal(row.cells.length, 22);
+      target.focused = false;
+      target.focusout();
+      await Promise.resolve();
+      if (target.selected) {
+        assert.equal(row.cells.length, 22);
+        target.selected = false;
+        renderer.releaseChart(target);
+      }
+      assert.equal(row.cells.length, 1);
+      assert.equal(row.cells[0].style.height, "93px");
+    }
+    const target = groups[0];
+    target.focusin();
+    target.focusout();
+    intersect([{ target, isIntersecting: true }]);
+    await Promise.resolve();
+    assert.equal(target.rows[1].cells.length, 22);
+    renderer.render([]);
+    intersect([{ target, isIntersecting: false }]);
+    assert.equal(target.rows[1].cells.length, 22);
+  } finally {
+    delete global.IntersectionObserver;
+  }
 });
