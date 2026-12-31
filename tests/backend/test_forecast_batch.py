@@ -15,7 +15,7 @@ def test_batch_uses_ordered_coordinates_and_individual_cache_keys(tmp_path, monk
         q = parse_qs(urlsplit(url).query)
         calls.append(q)
         lats = q["latitude"][0].split(",")
-        results = [{"local": lat} for lat in lats]
+        results = [{"local": lat, "daily": {"time": ["2026-12-31"], q["daily"][0]: [0]}} for lat in lats]
         return results if len(results) > 1 else results[0]
 
     monkeypatch.setattr(open_meteo, "_request_json_async", request)
@@ -32,9 +32,9 @@ def test_batch_uses_ordered_coordinates_and_individual_cache_keys(tmp_path, monk
                 ]
             )
 
-    expected = [{"local": str(i)} for i in range(1, 10)] * 2
-    assert asyncio.run(run()) == expected
-    assert asyncio.run(run()) == expected
+    expected = [str(i) for i in range(1, 10)] * 2
+    for _ in range(2):
+        assert [v["local"] for v in asyncio.run(run())] == expected
     assert len(calls) == 4
     assert cache.hits == 18
     assert any(c["longitude"] == ["-1,-2,-3,-4,-5,-6,-7,-8"] for c in calls)
@@ -60,3 +60,78 @@ def test_bad_batches_fall_back_without_cross_assigning_forecasts(result):
         assert all(isinstance(v, TimeoutError) for v in values)
     else:
         assert values == [{"n": 1}, {"n": 2}]
+
+
+def test_cancel_first_subscriber_does_not_cancel_shared_transport():
+    async def run():
+        started = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def request(_):
+            started.set()
+            await finish.wait()
+            return [{"n": 1}, {"n": 2}]
+
+        with batch_forecasts():
+            first, second = [
+                asyncio.create_task(request_forecast({"latitude": i, "longitude": 0}, request)) for i in (1, 2)
+            ]
+            await started.wait()
+            first.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await first
+            finish.set()
+            assert await second == {"n": 2}
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "invalid", [{}, {"daily": {"time": []}}, {"daily": {"time": ["2026-12-31"], "snowfall_sum": []}}]
+)
+def test_invalid_result_never_poison_cache(tmp_path, monkeypatch, invalid):
+    cache = JsonCache(str(tmp_path / "cache.json"))
+    valid = {"daily": {"time": ["2026-12-31"], "snowfall_sum": [0]}}
+    calls = []
+
+    async def request(url, timeout):
+        lat = parse_qs(urlsplit(url).query)["latitude"][0]
+        calls.append(lat)
+        return [invalid, valid] if "," in lat else invalid
+
+    monkeypatch.setattr(open_meteo, "_request_json_async", request)
+
+    async def run():
+        with batch_forecasts():
+            return await asyncio.gather(
+                *(
+                    open_meteo.fetch_json_async(
+                        open_meteo.FORECAST_URL,
+                        {"latitude": i, "longitude": 0, "daily": "snowfall_sum"},
+                        cache,
+                        "forecast",
+                        120,
+                    )
+                    for i in (1, 2)
+                ),
+                return_exceptions=True,
+            )
+
+    for _ in range(2):
+        first, second = asyncio.run(run())
+        assert isinstance(first, ValueError) and second == valid
+    assert calls == ["1,2", "1", "1"]
+    assert cache.hits == 1
+
+
+def test_location_id_mismatch_retries_individually():
+    async def request(params):
+        if isinstance(params["latitude"], str):
+            return [{"location_id": 1}, {"location_id": 0}]
+        return {"n": params["latitude"]}
+
+    async def run():
+        with batch_forecasts():
+            return await asyncio.gather(*(request_forecast({"latitude": i, "longitude": 0}, request) for i in (1, 2)))
+
+    assert asyncio.run(run()) == [{"n": 1}, {"n": 2}]
