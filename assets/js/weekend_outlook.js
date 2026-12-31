@@ -46,13 +46,9 @@
     };
     panel.ontoggle = populate;
     populate();
+    return populate;
   };
   const api = { weekend, compare, render };
-  // Legacy table switches can change units without a full page render.
-  if (typeof document !== "undefined") document.addEventListener("click", event => {
-    if (!event.target.closest(".unit-toggle")) return;
-    queueMicrotask(() => document.getElementById("weekend-outlook")?.ontoggle?.());
-  });
   if (typeof module === "object") module.exports = api;
   if (typeof window !== "undefined") window.CloseSnowWeekend = api;
 }());

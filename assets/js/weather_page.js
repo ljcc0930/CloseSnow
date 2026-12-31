@@ -490,6 +490,7 @@ const applyUnitModes = () => {
   syncSunTimeToggle();
 };
 
+let refreshWeekendUnits;
 const setUnitMode = (kind, mode) => {
   if (!VALID_UNIT_KINDS.has(kind)) return;
   appState.unitModes[kind] = mode === "imperial" ? "imperial" : "metric";
@@ -502,6 +503,7 @@ const setUnitMode = (kind, mode) => {
     renderPagePreservingScroll();
   } else {
     applyUnitModes();
+    refreshWeekendUnits?.();
     applyLayout();
   }
 };
@@ -568,7 +570,7 @@ const renderPage = () => {
   observeLayoutContainers();
   pageContentRoot.removeAttribute("data-loading");
   syncFilterSummary(visibleReports.length);
-  window.CloseSnowWeekend.render(visibleReports, appState.previewDate, appState.unitModes);
+  refreshWeekendUnits = window.CloseSnowWeekend.render(visibleReports, appState.previewDate, appState.unitModes);
   renderReportDate();
   applyUnitModes();
   document.body.classList.remove("units-pending");
