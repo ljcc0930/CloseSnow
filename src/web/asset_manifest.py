@@ -45,6 +45,7 @@ WEB_ASSET_MANIFEST: Final[tuple[WebAsset, ...]] = (
     WebAsset("assets/js/weather_code_emoji.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/weather_filter_state.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/sticky_single_table_layout.js", "application/javascript; charset=utf-8"),
+    WebAsset("assets/js/compare_favorites.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/weather_page_formatters.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/weather_report_model.js", "application/javascript; charset=utf-8"),
     WebAsset("assets/js/weather_sections.js", "application/javascript; charset=utf-8"),
