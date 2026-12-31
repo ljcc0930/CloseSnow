@@ -523,6 +523,7 @@ const loadHourly = async () => {
     renderNearbyAirports(payload);
     renderMeta();
     syncLocalTimeTimer();
+    window.CloseSnowHistory?.connect(payload);
     pendingTablePayload = payload;
     renderPendingHourlyTable();
     try {
