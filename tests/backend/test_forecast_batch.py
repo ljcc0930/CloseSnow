@@ -87,7 +87,16 @@ def test_cancel_first_subscriber_does_not_cancel_shared_transport():
 
 
 @pytest.mark.parametrize(
-    "invalid", [{}, {"daily": {"time": []}}, {"daily": {"time": ["2026-12-31"], "snowfall_sum": []}}]
+    "invalid",
+    [
+        {},
+        {"daily": {"time": []}},
+        {"daily": {"time": ["2026-12-31"], "snowfall_sum": []}},
+        {"daily": {"time": ["2026-02-30"], "snowfall_sum": [0]}},
+        {"daily": {"time": ["2026-12-31", "2027-01-02"], "snowfall_sum": [1, 2]}},
+        {"daily": {"time": ["2026-12-31"], "snowfall_sum": [float("nan")]}},
+        {"daily": {"time": ["2026-12-31"], "snowfall_sum": ["invalid"]}},
+    ],
 )
 def test_invalid_result_never_poison_cache(tmp_path, monkeypatch, invalid):
     cache = JsonCache(str(tmp_path / "cache.json"))
@@ -135,3 +144,56 @@ def test_location_id_mismatch_retries_individually():
             return await asyncio.gather(*(request_forecast({"latitude": i, "longitude": 0}, request) for i in (1, 2)))
 
     assert asyncio.run(run()) == [{"n": 1}, {"n": 2}]
+
+
+def test_old_invalid_entry_is_replaced_on_success(tmp_path, monkeypatch):
+    cache = JsonCache(str(tmp_path / "cache.json"))
+    params = {"latitude": 1, "longitude": 0, "hourly": "snowfall"}
+    key = open_meteo._cache_key("forecast", open_meteo.FORECAST_URL, open_meteo.canonical_query(params))
+    cache.set(key, {"hourly": {"time": ["2026-12-31T00:00", "2026-12-31T00:00"], "snowfall": [1, 2]}})
+    valid = {"hourly": {"time": ["2026-12-31T00:00", "2026-12-31T01:00"], "snowfall": [None, 0]}}
+    calls = []
+
+    async def request(url, timeout):
+        calls.append(url)
+        return valid
+
+    monkeypatch.setattr(open_meteo, "_request_json_async", request)
+    for _ in range(2):
+        assert (
+            asyncio.run(open_meteo.fetch_json_async(open_meteo.FORECAST_URL, params, cache, "forecast", 120)) == valid
+        )
+    assert len(calls) == 1
+    assert cache.get(key, 120) == valid
+
+
+def test_batch_retries_only_the_invalid_calendar_member():
+    calls = []
+
+    async def request(params):
+        lat = params["latitude"]
+        calls.append(lat)
+
+        def day(stamp):
+            return {
+                "daily": {"time": [stamp], "sunrise": [stamp + "T07:00"], "sunset": [None], "temperature_2m_max": [-1]}
+            }
+
+        if isinstance(lat, str):
+            return [day("2026-02-30"), day("2026-02-28")]
+        return day("2026-03-01")
+
+    async def run():
+        with batch_forecasts():
+            return await asyncio.gather(
+                *(
+                    request_forecast(
+                        {"latitude": i, "longitude": 0, "daily": "sunrise,sunset,temperature_2m_max"}, request
+                    )
+                    for i in [1, 2]
+                )
+            )
+
+    data = asyncio.run(run())
+    assert [item["daily"]["time"][0] for item in data] == ["2026-03-01", "2026-02-28"]
+    assert calls == ["1,2", 1]

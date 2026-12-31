@@ -23,7 +23,7 @@ from src.backend.constants import (
     MAX_HOURLY_FORECAST_DAYS,
     NOMINATIM_URL,
 )
-from src.backend.io.forecast_batch import request_forecast
+from src.backend.io.forecast_batch import request_forecast, valid_forecast_response
 from src.backend.models import ResortLocation
 from src.contract.hourly_payload import HOURLY_METRIC_KEYS
 from src.shared.retry import with_retry, with_retry_async
@@ -208,7 +208,7 @@ def fetch_json(
     query = canonical_query(params)
     key = _cache_key(namespace, url, query)
     cached = cache.get(key, ttl_seconds)
-    if cached is not None:
+    if cached is not None and (url != FORECAST_URL or valid_forecast_response(cached, params)):
         return cached
 
     req = urllib.request.Request(
@@ -224,6 +224,8 @@ def fetch_json(
             return json.loads(resp.read().decode("utf-8"))
 
     payload = with_retry(do_request, retries=api_retries, retry_delay_seconds=API_RETRY_DELAY_SECONDS)
+    if url == FORECAST_URL and not valid_forecast_response(payload, params):
+        raise ValueError("Missing or malformed Open-Meteo forecast")
     cache.set(key, payload)
     return payload
 
@@ -240,7 +242,7 @@ async def fetch_json_async(
     query = canonical_query(params)
     key = _cache_key(namespace, url, query)
     cached = cache.get(key, ttl_seconds)
-    if cached is not None:
+    if cached is not None and (url != FORECAST_URL or valid_forecast_response(cached, params)):
         return cached
 
     async def request(values):

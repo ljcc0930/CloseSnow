@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import urllib.error
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import date, datetime, timedelta
 
 from src.backend.cache import canonical_query
 
@@ -22,7 +24,43 @@ def batch_forecasts():
         _pending.reset(token)
 
 
-def _valid_response(result, params):
+def _valid_times(times, daily):
+    if not isinstance(times, list) or not times:
+        return False
+    try:
+        if daily:
+            stamps = [date.fromisoformat(t) for t in times]
+            if any(stamp.isoformat() != t for stamp, t in zip(stamps, times)):
+                return False
+            interval = timedelta(days=1)
+        else:
+            # Open-Meteo labels hourly samples using the response's fixed offset.
+            stamps = [datetime.fromisoformat(t) for t in times]
+            if any(stamp.minute or stamp.isoformat(timespec="minutes") != t for stamp, t in zip(stamps, times)):
+                return False
+            interval = timedelta(hours=1)
+        return all(b - a == interval for a, b in zip(stamps, stamps[1:]))
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
+def _valid_values(field, values):
+    try:
+        for value in values:
+            if value is None:
+                continue
+            if field in ("sunrise", "sunset"):
+                if not isinstance(value, str) or "T" not in value:
+                    return False
+                datetime.fromisoformat(value)
+            elif type(value) not in (float, int) or not math.isfinite(value):
+                return False
+        return True
+    except (ValueError, OverflowError):
+        return False
+
+
+def valid_forecast_response(result, params):
     if not isinstance(result, dict) or not result or result.get("error"):
         return False
     for key in ("daily", "hourly"):
@@ -30,18 +68,18 @@ def _valid_response(result, params):
             continue
         section = result.get(key)
         times = section.get("time") if isinstance(section, dict) else None
-        if not isinstance(times, list) or not times or not all(isinstance(t, str) and t for t in times):
+        if not _valid_times(times, key == "daily"):
             return False
         for field in params[key].split(","):
             values = section.get(field)
-            if not isinstance(values, list) or len(values) != len(times):
+            if not isinstance(values, list) or len(values) != len(times) or not _valid_values(field, values):
                 return False
     return True
 
 
 async def _single(params, request):
     result = await request(params)
-    if not _valid_response(result, params):
+    if not valid_forecast_response(result, params):
         raise ValueError("Missing or malformed Open-Meteo forecast")
     return result
 
@@ -72,7 +110,7 @@ class _Batch:
         # An explicit location id that contradicts the order makes the whole batch ambiguous.
         if any(isinstance(item, dict) and item.get("location_id", i) != i for i, item in enumerate(results)):
             return [None] * len(self.points)
-        return [item if _valid_response(item, shared) else None for item in results]
+        return [item if valid_forecast_response(item, shared) else None for item in results]
 
 
 async def request_forecast(params, request):
